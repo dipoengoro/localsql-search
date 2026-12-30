@@ -140,9 +140,8 @@ code {
   justify-content: center;
   inline-size: 26px;
   block-size: 26px;
-  border-radius: 6px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-radius: 7px;
+  flex-shrink: 0;
 }
 
 .version-pill {
@@ -602,9 +601,16 @@ code {
   background: var(--accent-soft);
 }
 
-.dropzone-icon {
-  color: var(--accent);
-  margin-block-end: 10px;
+.empty-brand {
+  display: flex;
+  justify-content: center;
+  margin-block-end: 12px;
+}
+
+.empty-logo {
+  display: inline-flex;
+  border-radius: 11px;
+  box-shadow: 0 6px 18px light-dark(rgba(37, 99, 235, 0.25), rgba(0, 0, 0, 0.45));
 }
 
 .empty-title {
