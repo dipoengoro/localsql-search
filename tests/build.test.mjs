@@ -21,6 +21,7 @@ test('dist/localsql.html is a self-contained classic HTML file with matching ver
   assert.ok(!/<script[^>]+src=/i.test(html), 'Tidak boleh ada external <script src=...>');
   assert.ok(!/<link[^>]+rel=["']stylesheet["']/i.test(html), 'Tidak boleh ada external stylesheet');
   assert.ok(!/<script[^>]+type=["']module["']/i.test(html), 'Tidak boleh ada <script type="module">');
+  assert.ok(/\[hidden\]\s*\{[^}]*display:\s*none\s*!important/i.test(html), 'CSS harus memaksa [hidden] { display: none !important }');
   assert.ok(html.length < 5 * 1024 * 1024, 'Ukuran bundle harus < 5 MB');
 });
 
