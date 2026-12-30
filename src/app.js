@@ -2194,12 +2194,16 @@
 
   // --- Bind Events ---
   function bindEvents() {
-    // Sidebar toggle
+    // Sidebar toggle (integrated into brand logo icon)
     $('btn-toggle-sidebar').addEventListener('click', () => {
       const sb = $('sidebar');
       const nextHidden = !sb.hidden;
       sb.hidden = nextHidden;
-      $('btn-toggle-sidebar').setAttribute('aria-expanded', String(!nextHidden));
+      const btn = $('btn-toggle-sidebar');
+      btn.setAttribute('aria-expanded', String(!nextHidden));
+      const label = nextHidden ? 'Tampilkan Sidebar' : 'Sembunyikan Sidebar';
+      btn.setAttribute('title', label);
+      btn.setAttribute('aria-label', label.toLowerCase());
     });
 
     // Header actions

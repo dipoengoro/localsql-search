@@ -134,14 +134,68 @@ code {
   letter-spacing: -0.01em;
 }
 
-.brand-mark {
+.brand-toggle {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 26px;
-  block-size: 26px;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  border: 1px solid transparent;
   border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
   flex-shrink: 0;
+}
+
+.brand-logo-svg,
+.brand-toggle-icon {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.brand-toggle-icon {
+  opacity: 0;
+  transform: scale(0.86);
+}
+
+.brand-toggle:hover,
+.brand-toggle:focus-visible {
+  background: var(--surface-hover);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.brand-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.brand-toggle:hover .brand-logo-svg,
+.brand-toggle:focus-visible .brand-logo-svg {
+  opacity: 0;
+  transform: scale(0.86);
+}
+
+.brand-toggle[aria-expanded="true"]:hover .icon-shrink,
+.brand-toggle[aria-expanded="true"]:focus-visible .icon-shrink,
+.brand-toggle[aria-expanded="false"]:hover .icon-expand,
+.brand-toggle[aria-expanded="false"]:focus-visible .icon-expand {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-logo-svg,
+  .brand-toggle-icon {
+    transition: none;
+  }
 }
 
 .version-pill {
