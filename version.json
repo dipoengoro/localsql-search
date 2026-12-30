@@ -1,7 +1,7 @@
 {
-  "version": "1.2.1",
+  "version": "1.2.2",
   "releasedAt": "2026-12-30",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
-  "notes": "Perbaikan parsing CSV dengan direktif pemisah Excel (sep=,) dan UTF-8 BOM, termasuk field multi-baris ber-kutip."
+  "notes": "Perbaikan scroll modal Detail Baris agar semua kolom tampil lengkap, ditambah filter kolom/isi dan highlight kolom yang diklik."
 }
