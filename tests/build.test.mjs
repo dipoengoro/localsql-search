@@ -145,4 +145,23 @@ test('LocalSqlAnalytics palette has 16 unique colors, HSL fallback, and neutral 
   assert.ok(c16.startsWith('hsl(') && c17.startsWith('hsl('), 'Fallback >= 16 harus memakai HSL');
   assert.notEqual(c16, c17, 'Warna HSL berurutan tidak boleh sama');
   assert.notEqual(c16, api.PALETTE[0], 'Warna ke-17 tidak boleh mengulang PALETTE[0]');
+
+  assert.equal(typeof api.computeExportViewBox, 'function', 'computeExportViewBox harus diekspor');
+  const cropped = api.computeExportViewBox({
+    getAttribute: () => '0 0 1300 320',
+    getBBox: () => ({ x: 88.3, y: 24.2, width: 491.4, height: 256.5 })
+  });
+  assert.deepEqual({ ...cropped }, { x: 68, y: 4, width: 532, height: 297 }, 'Auto-crop harus memangkas ruang kosong dengan padding 20px');
+
+  const fallbackZero = api.computeExportViewBox({
+    getAttribute: () => '0 0 1300 320',
+    getBBox: () => ({ x: 0, y: 0, width: 0, height: 0 })
+  });
+  assert.deepEqual({ ...fallbackZero }, { x: 0, y: 0, width: 1300, height: 320 }, 'Fallback ke viewBox asli saat getBBox bernilai 0x0');
+
+  const fallbackErr = api.computeExportViewBox({
+    getAttribute: () => '0 0 1300 320',
+    getBBox: () => { throw new Error('hidden'); }
+  });
+  assert.deepEqual({ ...fallbackErr }, { x: 0, y: 0, width: 1300, height: 320 }, 'Fallback ke viewBox asli saat getBBox melempar error');
 });

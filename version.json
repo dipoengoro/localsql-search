@@ -1,7 +1,7 @@
 {
-  "version": "1.4.6",
+  "version": "1.4.7",
   "releasedAt": "2026-12-30",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
-  "notes": "Perluas palet warna grafik Pivot & Chart menjadi 16 warna kontras tinggi dengan generator HSL otomatis untuk seri ke-17+ serta warna netral khusus untuk kategori (Lainnya)."
+  "notes": "Auto-crop otomatis berbasis bounding box SVG (padding 20px) saat menyalin atau mengunduh grafik Pivot & Chart agar ruang kosong di sekitar donut/grafik ikut terpotong rapi."
 }

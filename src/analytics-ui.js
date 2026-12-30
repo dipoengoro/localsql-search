@@ -465,19 +465,51 @@
     return svg;
   }
 
+  function computeExportViewBox(svgEl, padding = 20) {
+    const vb = (svgEl.getAttribute('viewBox') || '0 0 720 320').trim().split(/\s+/).map(Number);
+    let x = Number.isFinite(vb[0]) ? vb[0] : 0;
+    let y = Number.isFinite(vb[1]) ? vb[1] : 0;
+    let width = Number.isFinite(vb[2]) && vb[2] > 0 ? vb[2] : 720;
+    let height = Number.isFinite(vb[3]) && vb[3] > 0 ? vb[3] : 320;
+    const pad = Number.isFinite(padding) && padding >= 0 ? padding : 20;
+
+    if (typeof svgEl.getBBox === 'function') {
+      try {
+        const bbox = svgEl.getBBox();
+        if (
+          bbox &&
+          Number.isFinite(bbox.x) &&
+          Number.isFinite(bbox.y) &&
+          Number.isFinite(bbox.width) &&
+          Number.isFinite(bbox.height) &&
+          bbox.width > 0 &&
+          bbox.height > 0
+        ) {
+          x = Math.floor(bbox.x - pad);
+          y = Math.floor(bbox.y - pad);
+          const right = Math.ceil(bbox.x + bbox.width + pad);
+          const bottom = Math.ceil(bbox.y + bbox.height + pad);
+          width = right - x;
+          height = bottom - y;
+        }
+      } catch (_e) {}
+    }
+
+    return { x, y, width, height };
+  }
+
   function serializeSvgWithBg(svgEl) {
     const clone = svgEl.cloneNode(true);
     const theme = getThemeColors();
-    const vb = (clone.getAttribute('viewBox') || '0 0 720 320').split(/\s+/).map(Number);
-    const w = vb[2] || 720;
-    const h = vb[3] || 320;
+    const { x, y, width: w, height: h } = computeExportViewBox(svgEl, 20);
     clone.setAttribute('xmlns', SVG_NS);
+    clone.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
     clone.setAttribute('width', String(w));
     clone.setAttribute('height', String(h));
     clone.style.fontFamily = 'ui-sans-serif, system-ui, sans-serif';
     const bg = svgEl.ownerDocument.createElementNS(SVG_NS, 'rect');
-    bg.setAttribute('x', '0');
-    bg.setAttribute('y', '0');
+    bg.setAttribute('x', String(x));
+    bg.setAttribute('y', String(y));
     bg.setAttribute('width', String(w));
     bg.setAttribute('height', String(h));
     bg.setAttribute('fill', theme.surface);
@@ -579,6 +611,7 @@
   root.LocalSqlAnalytics = {
     PALETTE,
     getSeriesColor,
+    computeExportViewBox,
     renderPivotChart,
     renderMiniHistogram: (bins) => renderMiniBars(bins, 'count', 'label'),
     renderMiniTrend: (trend) => renderMiniBars(trend, 'count', 'bucket'),

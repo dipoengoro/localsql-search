@@ -1,6 +1,6 @@
 {
   "name": "localsql-search",
-  "version": "1.4.6",
+  "version": "1.4.7",
   "private": true,
   "description": "Aplikasi pencarian CSV offline-first berbasis single-file HTML + SQLite WASM untuk file:///",
   "type": "module",
