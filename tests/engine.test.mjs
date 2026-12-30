@@ -437,3 +437,28 @@ test('strips Excel sep= directive with UTF-8 BOM and handles multiline quoted fi
 
   eng.close();
 });
+
+test('sequential updateTableColumns preserves hidden columns and resized widths', async () => {
+  const eng = createEngine();
+  const csv = 'c1,c2,c3,c4\n1,2,3,4\n';
+  const imp = await eng.importCsv({ fileOrText: csv, fileName: 'cols.csv', mode: 'new' });
+  const t = imp.table.tableName;
+
+  // Hide c2
+  let cols = eng.getTableMeta(t).columns.map((c) => (c.name === 'c2' ? { ...c, visible: false } : c));
+  eng.updateTableColumns(t, cols);
+
+  // Hide c4 based on latest persisted state
+  cols = eng.getTableMeta(t).columns.map((c) => (c.name === 'c4' ? { ...c, visible: false } : c));
+  eng.updateTableColumns(t, cols);
+
+  // Resize c1 based on latest persisted state
+  cols = eng.getTableMeta(t).columns.map((c) => (c.name === 'c1' ? { ...c, width: 92 } : c));
+  const after = eng.updateTableColumns(t, cols);
+
+  assert.equal(after.columns.find((c) => c.name === 'c1').width, 92);
+  assert.equal(after.columns.find((c) => c.name === 'c2').visible, false);
+  assert.equal(after.columns.find((c) => c.name === 'c3').visible, true);
+  assert.equal(after.columns.find((c) => c.name === 'c4').visible, false);
+  eng.close();
+});

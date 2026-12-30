@@ -89,7 +89,7 @@
       </div>
       <div class="update-banner-actions">
         <button type="button" id="btn-download-update" class="btn btn-primary btn-sm">Download Update (.html)</button>
-        <button type="button" id="btn-dismiss-update" class="btn btn-ghost btn-sm" aria-label="Tutup pemberitahuan update">Nanti</button>
+        <button type="button" id="btn-dismiss-update" class="btn btn-ghost btn-sm btn-danger-hover" aria-label="Tutup pemberitahuan update">Nanti</button>
       </div>
     </div>
 
@@ -204,6 +204,10 @@
                 <option value="__all__">Semua Kolom</option>
               </select>
               <div class="search-input-wrap">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
                 <input
                   type="search"
                   id="search-input"
@@ -223,15 +227,15 @@
             </div>
 
             <div class="toolbar-buttons">
-              <button type="button" id="btn-toggle-filters" class="btn btn-sm" aria-expanded="false" aria-controls="filter-panel">
+              <button type="button" id="btn-toggle-filters" class="btn" aria-expanded="false" aria-controls="filter-panel">
                 <span>+ Filter Kolom</span>
                 <span id="filter-count-badge" class="count-badge" hidden>0</span>
               </button>
-              <button type="button" id="btn-column-manager" class="btn btn-sm" popovertarget="column-popover">
+              <button type="button" id="btn-column-manager" class="btn" popovertarget="column-popover">
                 <span>Atur Kolom</span>
                 <span id="column-count-badge" class="count-badge count-badge-muted"></span>
               </button>
-              <button type="button" id="btn-export-csv" class="btn btn-sm">Export CSV</button>
+              <button type="button" id="btn-export-csv" class="btn">Export CSV</button>
             </div>
           </div>
 
@@ -252,7 +256,7 @@
               </div>
               <div class="filter-panel-actions">
                 <button type="button" id="btn-add-filter-row" class="btn btn-sm">+ Tambah Kondisi</button>
-                <button type="button" id="btn-clear-filters" class="btn btn-sm btn-ghost">Reset Filter</button>
+                <button type="button" id="btn-clear-filters" class="btn btn-sm btn-ghost btn-danger-hover">Reset Filter</button>
               </div>
             </div>
             <div id="filter-rows" class="filter-rows"></div>
@@ -267,7 +271,7 @@
             </table>
             <div id="table-empty-results" class="table-empty-results" hidden>
               <p>Tidak ada baris yang cocok dengan pencarian atau filter saat ini.</p>
-              <button type="button" id="btn-reset-search-empty" class="btn btn-sm">Hapus Pencarian &amp; Filter</button>
+              <button type="button" id="btn-reset-search-empty" class="btn btn-sm btn-danger-hover">Hapus Pencarian &amp; Filter</button>
             </div>
           </div>
 
@@ -317,10 +321,10 @@
     <input type="search" id="col-manager-search" class="field-input field-input-sm" placeholder="Cari nama kolom..." aria-label="Filter daftar kolom">
     <div class="popover-quick-actions">
       <button type="button" id="btn-cols-show-all" class="btn btn-xs">Tampilkan Semua</button>
-      <button type="button" id="btn-cols-hide-all" class="btn btn-xs">Sembunyikan Semua</button>
+      <button type="button" id="btn-cols-hide-all" class="btn btn-xs btn-danger-hover">Sembunyikan Semua</button>
       <button type="button" id="btn-cols-shrink-all" class="btn btn-xs">Shrink (90px)</button>
       <button type="button" id="btn-cols-normal-all" class="btn btn-xs">Normal (180px)</button>
-      <button type="button" id="btn-cols-reset" class="btn btn-xs btn-ghost">Reset</button>
+      <button type="button" id="btn-cols-reset" class="btn btn-xs btn-ghost btn-danger-hover">Reset</button>
     </div>
     <div id="col-manager-list" class="col-manager-list"></div>
     <p class="popover-foot muted">Tip: seret tepi header kolom untuk ubah lebar, atau double-click tepinya untuk shrink/lebarkan cepat.</p>
@@ -430,7 +434,7 @@
         <div class="custom-headers-actions">
           <button type="button" id="btn-custom-hdr-from-row1" class="btn btn-xs">Isi dari Baris 1</button>
           <button type="button" id="btn-custom-hdr-from-table" class="btn btn-xs" hidden>Samakan dengan Tabel Tujuan</button>
-          <button type="button" id="btn-custom-hdr-reset" class="btn btn-xs btn-ghost">Reset (col_1..)</button>
+          <button type="button" id="btn-custom-hdr-reset" class="btn btn-xs btn-ghost btn-danger-hover">Reset (col_1..)</button>
         </div>
         <label class="checkbox-row">
           <input type="checkbox" id="import-custom-skip-first">

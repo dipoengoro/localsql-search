@@ -266,8 +266,20 @@ code {
   background: transparent;
 }
 
-.btn-danger-ghost:hover:not(:disabled) {
+.btn-danger-ghost:hover:not(:disabled),
+.btn-danger-ghost:focus-visible:not(:disabled),
+.btn-danger-hover:hover:not(:disabled),
+.btn-danger-hover:focus-visible:not(:disabled) {
   background: var(--danger-bg);
+  border-color: light-dark(#f2b8b5, rgba(244, 112, 103, 0.45));
+  color: var(--danger);
+}
+
+.btn-danger-ghost:active:not(:disabled),
+.btn-danger-hover:active:not(:disabled) {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
 }
 
 .btn-ghost {
@@ -710,10 +722,10 @@ code {
   gap: 6px;
 }
 
-/* Search Toolbar (VS Code style) */
+/* Search Toolbar (VS Code style, dominant primary control) */
 .search-toolbar {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
@@ -724,24 +736,27 @@ code {
   align-items: stretch;
   flex: 1;
   min-inline-size: 280px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  min-block-size: 42px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: 0 1px 3px light-dark(rgba(15, 23, 42, 0.06), rgba(0, 0, 0, 0.28));
   overflow: hidden;
 }
 
 .search-combo:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .search-scope {
   border: 0;
   border-inline-end: 1px solid var(--border);
   background: var(--surface-alt);
-  padding: 6px 8px;
-  font-size: 12.5px;
-  max-inline-size: 185px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  max-inline-size: 195px;
   cursor: pointer;
 }
 
@@ -757,14 +772,20 @@ code {
   padding-inline-end: 4px;
 }
 
+.search-icon {
+  margin-inline-start: 10px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
 .search-input {
   flex: 1;
   min-inline-size: 0;
   border: 0;
   background: transparent;
-  padding: 6px 10px;
+  padding: 8px 10px;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 14.5px;
 }
 
 .search-input:focus {
@@ -774,7 +795,8 @@ code {
 .search-toggles {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
+  padding-inline-end: 6px;
   flex-shrink: 0;
 }
 
@@ -792,6 +814,12 @@ code {
   cursor: pointer;
 }
 
+.search-toggles .toggle-chip {
+  min-inline-size: 30px;
+  block-size: 28px;
+  font-size: 12px;
+}
+
 .toggle-chip:hover {
   background: var(--surface-hover);
   color: var(--text);
@@ -805,9 +833,16 @@ code {
 
 .toolbar-buttons {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.toolbar-buttons .btn {
+  min-block-size: 42px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  border-radius: var(--radius);
 }
 
 .count-badge {

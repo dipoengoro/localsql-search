@@ -241,6 +241,7 @@
     totalPages: 1,
     lastRows: [],
     lastQuerySeq: 0,
+    columnsSaveSeq: 0,
     importFile: null,
     importPreview: null,
     importCustomHeaders: [],
@@ -611,7 +612,7 @@
         className: 'col-resizer',
         title: 'Seret untuk ubah lebar, double-click untuk shrink/normal'
       });
-      bindResizer(resizer, th, col);
+      bindResizer(resizer, th, col.name);
 
       th.appendChild(sortBtn);
       th.appendChild(resizer);
@@ -674,18 +675,32 @@
     runQuery();
   }
 
-  function bindResizer(resizer, th, col) {
+  function mutateActiveColumn(colName, mutator) {
+    const meta = getActiveTableMeta();
+    if (!meta) return null;
+    const liveCol = meta.columns.find((c) => c.name === colName);
+    if (!liveCol) return meta;
+    mutator(liveCol, meta);
+    return meta;
+  }
+
+  function bindResizer(resizer, th, colName) {
     resizer.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      const meta = getActiveTableMeta();
+      const liveCol = meta && meta.columns.find((c) => c.name === colName);
+      if (!liveCol) return;
       const startX = e.clientX;
-      const startWidth = col.width;
+      const startWidth = liveCol.width;
       resizer.classList.add('dragging');
       resizer.setPointerCapture(e.pointerId);
 
       const onMove = (ev) => {
         const nextWidth = Math.max(56, Math.min(900, Math.round(startWidth + (ev.clientX - startX))));
-        col.width = nextWidth;
+        mutateActiveColumn(colName, (c) => {
+          c.width = nextWidth;
+        });
         th.style.width = nextWidth + 'px';
         th.style.minWidth = nextWidth + 'px';
         th.style.maxWidth = nextWidth + 'px';
@@ -709,9 +724,12 @@
     resizer.addEventListener('dblclick', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      col.width = col.width <= 105 ? 200 : 90;
+      const liveMeta = mutateActiveColumn(colName, (c) => {
+        c.width = c.width <= 105 ? 200 : 90;
+      });
+      if (!liveMeta) return;
       persistColumnsConfig();
-      renderTable(getActiveTableMeta(), state.lastRows);
+      renderTable(liveMeta, state.lastRows);
       renderColumnManager();
     });
   }
@@ -719,14 +737,24 @@
   async function persistColumnsConfig() {
     const meta = getActiveTableMeta();
     if (!meta) return;
+    const seq = ++state.columnsSaveSeq;
+    const columnsSnapshot = meta.columns.map((c) => ({ ...c }));
+    const tableName = meta.tableName;
     try {
       const res = await state.worker.call('updateTableColumns', {
-        tableName: meta.tableName,
-        columns: meta.columns
+        tableName,
+        columns: columnsSnapshot
       });
-      state.tables = res.tables;
+      if (seq === state.columnsSaveSeq) {
+        const idx = state.tables.findIndex((t) => t.tableName === tableName);
+        if (idx !== -1) {
+          state.tables[idx].columns = res.table.columns;
+        } else {
+          state.tables = res.tables;
+        }
+        updateColumnCountBadge(res.table);
+      }
       markDirty(true);
-      updateColumnCountBadge(res.table);
     } catch (err) {
       showToast('Gagal menyimpan konfigurasi kolom: ' + err.message, 'error');
     }
@@ -756,18 +784,22 @@
     const cols = meta.columns;
 
     cols.forEach((col, idx) => {
-      if (filter && !(col.label || col.name).toLowerCase().includes(filter)) return;
+      const colName = col.name;
+      if (filter && !(col.label || colName).toLowerCase().includes(filter)) return;
 
       const checkbox = el('input', {
         type: 'checkbox',
-        checked: col.visible,
         onChange: () => {
-          col.visible = checkbox.checked;
+          const liveMeta = mutateActiveColumn(colName, (c) => {
+            c.visible = checkbox.checked;
+          });
+          if (!liveMeta) return;
           persistColumnsConfig();
-          renderTable(meta, state.lastRows);
-          updateColumnCountBadge(meta);
+          renderTable(liveMeta, state.lastRows);
+          updateColumnCountBadge(liveMeta);
         }
       });
+      checkbox.checked = Boolean(col.visible);
 
       const widthInput = el('input', {
         type: 'number',
@@ -775,13 +807,16 @@
         min: '56',
         max: '900',
         value: String(col.width),
-        'aria-label': `Lebar kolom ${col.label || col.name}`,
+        'aria-label': `Lebar kolom ${col.label || colName}`,
         onChange: () => {
           const val = Math.max(56, Math.min(900, parseInt(widthInput.value, 10) || 180));
-          col.width = val;
           widthInput.value = String(val);
+          const liveMeta = mutateActiveColumn(colName, (c) => {
+            c.width = val;
+          });
+          if (!liveMeta) return;
           persistColumnsConfig();
-          renderTable(meta, state.lastRows);
+          renderTable(liveMeta, state.lastRows);
         }
       });
 
@@ -936,7 +971,7 @@
 
       const rmBtn = el('button', {
         type: 'button',
-        className: 'icon-btn icon-btn-sm',
+        className: 'icon-btn icon-btn-sm icon-btn-close',
         title: 'Hapus filter',
         'aria-label': 'Hapus kondisi filter',
         textContent: '×',

@@ -281,8 +281,20 @@ code {
   background: transparent;
 }
 
-.btn-danger-ghost:hover:not(:disabled) {
+.btn-danger-ghost:hover:not(:disabled),
+.btn-danger-ghost:focus-visible:not(:disabled),
+.btn-danger-hover:hover:not(:disabled),
+.btn-danger-hover:focus-visible:not(:disabled) {
   background: var(--danger-bg);
+  border-color: light-dark(#f2b8b5, rgba(244, 112, 103, 0.45));
+  color: var(--danger);
+}
+
+.btn-danger-ghost:active:not(:disabled),
+.btn-danger-hover:active:not(:disabled) {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
 }
 
 .btn-ghost {
@@ -725,10 +737,10 @@ code {
   gap: 6px;
 }
 
-/* Search Toolbar (VS Code style) */
+/* Search Toolbar (VS Code style, dominant primary control) */
 .search-toolbar {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
@@ -739,24 +751,27 @@ code {
   align-items: stretch;
   flex: 1;
   min-inline-size: 280px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  min-block-size: 42px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: 0 1px 3px light-dark(rgba(15, 23, 42, 0.06), rgba(0, 0, 0, 0.28));
   overflow: hidden;
 }
 
 .search-combo:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .search-scope {
   border: 0;
   border-inline-end: 1px solid var(--border);
   background: var(--surface-alt);
-  padding: 6px 8px;
-  font-size: 12.5px;
-  max-inline-size: 185px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  max-inline-size: 195px;
   cursor: pointer;
 }
 
@@ -772,14 +787,20 @@ code {
   padding-inline-end: 4px;
 }
 
+.search-icon {
+  margin-inline-start: 10px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
 .search-input {
   flex: 1;
   min-inline-size: 0;
   border: 0;
   background: transparent;
-  padding: 6px 10px;
+  padding: 8px 10px;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 14.5px;
 }
 
 .search-input:focus {
@@ -789,7 +810,8 @@ code {
 .search-toggles {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
+  padding-inline-end: 6px;
   flex-shrink: 0;
 }
 
@@ -807,6 +829,12 @@ code {
   cursor: pointer;
 }
 
+.search-toggles .toggle-chip {
+  min-inline-size: 30px;
+  block-size: 28px;
+  font-size: 12px;
+}
+
 .toggle-chip:hover {
   background: var(--surface-hover);
   color: var(--text);
@@ -820,9 +848,16 @@ code {
 
 .toolbar-buttons {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.toolbar-buttons .btn {
+  min-block-size: 42px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  border-radius: var(--radius);
 }
 
 .count-badge {
@@ -1872,7 +1907,7 @@ dialog::backdrop {
       </div>
       <div class="update-banner-actions">
         <button type="button" id="btn-download-update" class="btn btn-primary btn-sm">Download Update (.html)</button>
-        <button type="button" id="btn-dismiss-update" class="btn btn-ghost btn-sm" aria-label="Tutup pemberitahuan update">Nanti</button>
+        <button type="button" id="btn-dismiss-update" class="btn btn-ghost btn-sm btn-danger-hover" aria-label="Tutup pemberitahuan update">Nanti</button>
       </div>
     </div>
 
@@ -1987,6 +2022,10 @@ dialog::backdrop {
                 <option value="__all__">Semua Kolom</option>
               </select>
               <div class="search-input-wrap">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
                 <input
                   type="search"
                   id="search-input"
@@ -2006,15 +2045,15 @@ dialog::backdrop {
             </div>
 
             <div class="toolbar-buttons">
-              <button type="button" id="btn-toggle-filters" class="btn btn-sm" aria-expanded="false" aria-controls="filter-panel">
+              <button type="button" id="btn-toggle-filters" class="btn" aria-expanded="false" aria-controls="filter-panel">
                 <span>+ Filter Kolom</span>
                 <span id="filter-count-badge" class="count-badge" hidden>0</span>
               </button>
-              <button type="button" id="btn-column-manager" class="btn btn-sm" popovertarget="column-popover">
+              <button type="button" id="btn-column-manager" class="btn" popovertarget="column-popover">
                 <span>Atur Kolom</span>
                 <span id="column-count-badge" class="count-badge count-badge-muted"></span>
               </button>
-              <button type="button" id="btn-export-csv" class="btn btn-sm">Export CSV</button>
+              <button type="button" id="btn-export-csv" class="btn">Export CSV</button>
             </div>
           </div>
 
@@ -2035,7 +2074,7 @@ dialog::backdrop {
               </div>
               <div class="filter-panel-actions">
                 <button type="button" id="btn-add-filter-row" class="btn btn-sm">+ Tambah Kondisi</button>
-                <button type="button" id="btn-clear-filters" class="btn btn-sm btn-ghost">Reset Filter</button>
+                <button type="button" id="btn-clear-filters" class="btn btn-sm btn-ghost btn-danger-hover">Reset Filter</button>
               </div>
             </div>
             <div id="filter-rows" class="filter-rows"></div>
@@ -2050,7 +2089,7 @@ dialog::backdrop {
             </table>
             <div id="table-empty-results" class="table-empty-results" hidden>
               <p>Tidak ada baris yang cocok dengan pencarian atau filter saat ini.</p>
-              <button type="button" id="btn-reset-search-empty" class="btn btn-sm">Hapus Pencarian &amp; Filter</button>
+              <button type="button" id="btn-reset-search-empty" class="btn btn-sm btn-danger-hover">Hapus Pencarian &amp; Filter</button>
             </div>
           </div>
 
@@ -2100,10 +2139,10 @@ dialog::backdrop {
     <input type="search" id="col-manager-search" class="field-input field-input-sm" placeholder="Cari nama kolom..." aria-label="Filter daftar kolom">
     <div class="popover-quick-actions">
       <button type="button" id="btn-cols-show-all" class="btn btn-xs">Tampilkan Semua</button>
-      <button type="button" id="btn-cols-hide-all" class="btn btn-xs">Sembunyikan Semua</button>
+      <button type="button" id="btn-cols-hide-all" class="btn btn-xs btn-danger-hover">Sembunyikan Semua</button>
       <button type="button" id="btn-cols-shrink-all" class="btn btn-xs">Shrink (90px)</button>
       <button type="button" id="btn-cols-normal-all" class="btn btn-xs">Normal (180px)</button>
-      <button type="button" id="btn-cols-reset" class="btn btn-xs btn-ghost">Reset</button>
+      <button type="button" id="btn-cols-reset" class="btn btn-xs btn-ghost btn-danger-hover">Reset</button>
     </div>
     <div id="col-manager-list" class="col-manager-list"></div>
     <p class="popover-foot muted">Tip: seret tepi header kolom untuk ubah lebar, atau double-click tepinya untuk shrink/lebarkan cepat.</p>
@@ -2213,7 +2252,7 @@ dialog::backdrop {
         <div class="custom-headers-actions">
           <button type="button" id="btn-custom-hdr-from-row1" class="btn btn-xs">Isi dari Baris 1</button>
           <button type="button" id="btn-custom-hdr-from-table" class="btn btn-xs" hidden>Samakan dengan Tabel Tujuan</button>
-          <button type="button" id="btn-custom-hdr-reset" class="btn btn-xs btn-ghost">Reset (col_1..)</button>
+          <button type="button" id="btn-custom-hdr-reset" class="btn btn-xs btn-ghost btn-danger-hover">Reset (col_1..)</button>
         </div>
         <label class="checkbox-row">
           <input type="checkbox" id="import-custom-skip-first">
@@ -4371,6 +4410,7 @@ License: MIT
     totalPages: 1,
     lastRows: [],
     lastQuerySeq: 0,
+    columnsSaveSeq: 0,
     importFile: null,
     importPreview: null,
     importCustomHeaders: [],
@@ -4741,7 +4781,7 @@ License: MIT
         className: 'col-resizer',
         title: 'Seret untuk ubah lebar, double-click untuk shrink/normal'
       });
-      bindResizer(resizer, th, col);
+      bindResizer(resizer, th, col.name);
 
       th.appendChild(sortBtn);
       th.appendChild(resizer);
@@ -4804,18 +4844,32 @@ License: MIT
     runQuery();
   }
 
-  function bindResizer(resizer, th, col) {
+  function mutateActiveColumn(colName, mutator) {
+    const meta = getActiveTableMeta();
+    if (!meta) return null;
+    const liveCol = meta.columns.find((c) => c.name === colName);
+    if (!liveCol) return meta;
+    mutator(liveCol, meta);
+    return meta;
+  }
+
+  function bindResizer(resizer, th, colName) {
     resizer.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      const meta = getActiveTableMeta();
+      const liveCol = meta && meta.columns.find((c) => c.name === colName);
+      if (!liveCol) return;
       const startX = e.clientX;
-      const startWidth = col.width;
+      const startWidth = liveCol.width;
       resizer.classList.add('dragging');
       resizer.setPointerCapture(e.pointerId);
 
       const onMove = (ev) => {
         const nextWidth = Math.max(56, Math.min(900, Math.round(startWidth + (ev.clientX - startX))));
-        col.width = nextWidth;
+        mutateActiveColumn(colName, (c) => {
+          c.width = nextWidth;
+        });
         th.style.width = nextWidth + 'px';
         th.style.minWidth = nextWidth + 'px';
         th.style.maxWidth = nextWidth + 'px';
@@ -4839,9 +4893,12 @@ License: MIT
     resizer.addEventListener('dblclick', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      col.width = col.width <= 105 ? 200 : 90;
+      const liveMeta = mutateActiveColumn(colName, (c) => {
+        c.width = c.width <= 105 ? 200 : 90;
+      });
+      if (!liveMeta) return;
       persistColumnsConfig();
-      renderTable(getActiveTableMeta(), state.lastRows);
+      renderTable(liveMeta, state.lastRows);
       renderColumnManager();
     });
   }
@@ -4849,14 +4906,24 @@ License: MIT
   async function persistColumnsConfig() {
     const meta = getActiveTableMeta();
     if (!meta) return;
+    const seq = ++state.columnsSaveSeq;
+    const columnsSnapshot = meta.columns.map((c) => ({ ...c }));
+    const tableName = meta.tableName;
     try {
       const res = await state.worker.call('updateTableColumns', {
-        tableName: meta.tableName,
-        columns: meta.columns
+        tableName,
+        columns: columnsSnapshot
       });
-      state.tables = res.tables;
+      if (seq === state.columnsSaveSeq) {
+        const idx = state.tables.findIndex((t) => t.tableName === tableName);
+        if (idx !== -1) {
+          state.tables[idx].columns = res.table.columns;
+        } else {
+          state.tables = res.tables;
+        }
+        updateColumnCountBadge(res.table);
+      }
       markDirty(true);
-      updateColumnCountBadge(res.table);
     } catch (err) {
       showToast('Gagal menyimpan konfigurasi kolom: ' + err.message, 'error');
     }
@@ -4886,18 +4953,22 @@ License: MIT
     const cols = meta.columns;
 
     cols.forEach((col, idx) => {
-      if (filter && !(col.label || col.name).toLowerCase().includes(filter)) return;
+      const colName = col.name;
+      if (filter && !(col.label || colName).toLowerCase().includes(filter)) return;
 
       const checkbox = el('input', {
         type: 'checkbox',
-        checked: col.visible,
         onChange: () => {
-          col.visible = checkbox.checked;
+          const liveMeta = mutateActiveColumn(colName, (c) => {
+            c.visible = checkbox.checked;
+          });
+          if (!liveMeta) return;
           persistColumnsConfig();
-          renderTable(meta, state.lastRows);
-          updateColumnCountBadge(meta);
+          renderTable(liveMeta, state.lastRows);
+          updateColumnCountBadge(liveMeta);
         }
       });
+      checkbox.checked = Boolean(col.visible);
 
       const widthInput = el('input', {
         type: 'number',
@@ -4905,13 +4976,16 @@ License: MIT
         min: '56',
         max: '900',
         value: String(col.width),
-        'aria-label': `Lebar kolom ${col.label || col.name}`,
+        'aria-label': `Lebar kolom ${col.label || colName}`,
         onChange: () => {
           const val = Math.max(56, Math.min(900, parseInt(widthInput.value, 10) || 180));
-          col.width = val;
           widthInput.value = String(val);
+          const liveMeta = mutateActiveColumn(colName, (c) => {
+            c.width = val;
+          });
+          if (!liveMeta) return;
           persistColumnsConfig();
-          renderTable(meta, state.lastRows);
+          renderTable(liveMeta, state.lastRows);
         }
       });
 
@@ -5066,7 +5140,7 @@ License: MIT
 
       const rmBtn = el('button', {
         type: 'button',
-        className: 'icon-btn icon-btn-sm',
+        className: 'icon-btn icon-btn-sm icon-btn-close',
         title: 'Hapus filter',
         'aria-label': 'Hapus kondisi filter',
         textContent: '×',
