@@ -27,6 +27,8 @@
   --warn-bg: light-dark(#fff6df, rgba(227, 169, 54, 0.16));
   --danger: light-dark(#b92b27, #f47067);
   --danger-bg: light-dark(#fdecec, rgba(244, 112, 103, 0.16));
+  --scrollbar-thumb: light-dark(#6b7687, #6f7f94);
+  --scrollbar-track: light-dark(#eef1f5, #161d27);
   --highlight-bg: light-dark(#ffea8a, rgba(227, 169, 54, 0.38));
   --highlight-text: light-dark(#1a1a1a, #fff6d1);
   --shadow: 0 12px 32px light-dark(rgba(15, 23, 42, 0.14), rgba(0, 0, 0, 0.5));
@@ -301,6 +303,17 @@ code {
 .icon-btn:hover {
   background: var(--surface-hover);
   color: var(--text);
+}
+
+.icon-btn-close:hover,
+.icon-btn-close:focus-visible {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.icon-btn-close:active {
+  background: var(--danger);
+  color: #ffffff;
 }
 
 .icon-btn-sm {
@@ -1703,5 +1716,68 @@ dialog::backdrop {
   }
   .row-detail-key {
     grid-column: 1 / -1;
+  }
+}
+
+/* Custom Scrollbars */
+.table-wrapper,
+.modal-body,
+.sidebar,
+.col-manager-list,
+.custom-headers-grid,
+.preview-table-scroll,
+.empty-state {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --scrollbar-thumb: light-dark(#111111, #ffffff);
+    --scrollbar-track: light-dark(#ffffff, #000000);
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  .table-wrapper,
+  .modal-body,
+  .sidebar,
+  .col-manager-list,
+  .custom-headers-grid,
+  .preview-table-scroll,
+  .empty-state {
+    scrollbar-width: auto;
+  }
+
+  .table-wrapper::-webkit-scrollbar,
+  .modal-body::-webkit-scrollbar,
+  .sidebar::-webkit-scrollbar,
+  .col-manager-list::-webkit-scrollbar,
+  .custom-headers-grid::-webkit-scrollbar,
+  .preview-table-scroll::-webkit-scrollbar,
+  .empty-state::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .table-wrapper::-webkit-scrollbar-thumb,
+  .modal-body::-webkit-scrollbar-thumb,
+  .sidebar::-webkit-scrollbar-thumb,
+  .col-manager-list::-webkit-scrollbar-thumb,
+  .custom-headers-grid::-webkit-scrollbar-thumb,
+  .preview-table-scroll::-webkit-scrollbar-thumb,
+  .empty-state::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+
+  .table-wrapper::-webkit-scrollbar-track,
+  .modal-body::-webkit-scrollbar-track,
+  .sidebar::-webkit-scrollbar-track,
+  .col-manager-list::-webkit-scrollbar-track,
+  .custom-headers-grid::-webkit-scrollbar-track,
+  .preview-table-scroll::-webkit-scrollbar-track,
+  .empty-state::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
   }
 }

@@ -312,7 +312,7 @@
   <div id="column-popover" popover="auto" class="column-popover">
     <div class="popover-head">
       <h2 class="popover-title">Atur &amp; Shrink Kolom</h2>
-      <button type="button" class="icon-btn icon-btn-sm" popovertarget="column-popover" popovertargetaction="hide" aria-label="Tutup panel kolom">&times;</button>
+      <button type="button" class="icon-btn icon-btn-sm icon-btn-close" popovertarget="column-popover" popovertargetaction="hide" aria-label="Tutup panel kolom">&times;</button>
     </div>
     <input type="search" id="col-manager-search" class="field-input field-input-sm" placeholder="Cari nama kolom..." aria-label="Filter daftar kolom">
     <div class="popover-quick-actions">
@@ -330,7 +330,7 @@
   <dialog id="dialog-import" closedby="closerequest" aria-labelledby="dialog-import-title" class="modal modal-lg">
     <div class="modal-head">
       <h1 id="dialog-import-title" class="modal-title">Import File CSV</h1>
-      <button type="button" id="btn-import-close-x" class="icon-btn" aria-label="Tutup dialog">&times;</button>
+      <button type="button" id="btn-import-close-x" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
     </div>
     <div class="modal-body">
       <div class="import-file-row">
@@ -466,7 +466,7 @@
   <dialog id="dialog-export" closedby="any" aria-labelledby="dialog-export-title" class="modal">
     <div class="modal-head">
       <h1 id="dialog-export-title" class="modal-title">Export ke CSV</h1>
-      <button type="button" command="close" commandfor="dialog-export" class="icon-btn" aria-label="Tutup dialog">&times;</button>
+      <button type="button" command="close" commandfor="dialog-export" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
     </div>
     <form method="dialog" id="form-export">
       <div class="modal-body">
@@ -516,7 +516,7 @@
       <div class="modal-head-actions">
         <button type="button" id="btn-copy-row-json" class="btn btn-sm">Copy JSON</button>
         <button type="button" id="btn-copy-row-tsv" class="btn btn-sm">Copy TSV</button>
-        <button type="button" command="close" commandfor="dialog-row-detail" class="icon-btn" aria-label="Tutup dialog">&times;</button>
+        <button type="button" command="close" commandfor="dialog-row-detail" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
       </div>
     </div>
     <div class="modal-subbar">
@@ -531,7 +531,7 @@
   <dialog id="dialog-settings" closedby="any" aria-labelledby="dialog-settings-title" class="modal">
     <div class="modal-head">
       <h1 id="dialog-settings-title" class="modal-title">Pengaturan</h1>
-      <button type="button" command="close" commandfor="dialog-settings" class="icon-btn" aria-label="Tutup dialog">&times;</button>
+      <button type="button" command="close" commandfor="dialog-settings" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
     </div>
     <form method="dialog" id="form-settings">
       <div class="modal-body">
@@ -632,7 +632,7 @@
   <dialog id="dialog-rename" closedby="any" aria-labelledby="dialog-rename-title" class="modal modal-sm">
     <div class="modal-head">
       <h1 id="dialog-rename-title" class="modal-title">Ubah Nama Tabel</h1>
-      <button type="button" command="close" commandfor="dialog-rename" class="icon-btn" aria-label="Tutup dialog">&times;</button>
+      <button type="button" command="close" commandfor="dialog-rename" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
     </div>
     <form method="dialog" id="form-rename">
       <div class="modal-body">

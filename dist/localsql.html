@@ -42,6 +42,8 @@
   --warn-bg: light-dark(#fff6df, rgba(227, 169, 54, 0.16));
   --danger: light-dark(#b92b27, #f47067);
   --danger-bg: light-dark(#fdecec, rgba(244, 112, 103, 0.16));
+  --scrollbar-thumb: light-dark(#6b7687, #6f7f94);
+  --scrollbar-track: light-dark(#eef1f5, #161d27);
   --highlight-bg: light-dark(#ffea8a, rgba(227, 169, 54, 0.38));
   --highlight-text: light-dark(#1a1a1a, #fff6d1);
   --shadow: 0 12px 32px light-dark(rgba(15, 23, 42, 0.14), rgba(0, 0, 0, 0.5));
@@ -316,6 +318,17 @@ code {
 .icon-btn:hover {
   background: var(--surface-hover);
   color: var(--text);
+}
+
+.icon-btn-close:hover,
+.icon-btn-close:focus-visible {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.icon-btn-close:active {
+  background: var(--danger);
+  color: #ffffff;
 }
 
 .icon-btn-sm {
@@ -1720,6 +1733,69 @@ dialog::backdrop {
     grid-column: 1 / -1;
   }
 }
+
+/* Custom Scrollbars */
+.table-wrapper,
+.modal-body,
+.sidebar,
+.col-manager-list,
+.custom-headers-grid,
+.preview-table-scroll,
+.empty-state {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --scrollbar-thumb: light-dark(#111111, #ffffff);
+    --scrollbar-track: light-dark(#ffffff, #000000);
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  .table-wrapper,
+  .modal-body,
+  .sidebar,
+  .col-manager-list,
+  .custom-headers-grid,
+  .preview-table-scroll,
+  .empty-state {
+    scrollbar-width: auto;
+  }
+
+  .table-wrapper::-webkit-scrollbar,
+  .modal-body::-webkit-scrollbar,
+  .sidebar::-webkit-scrollbar,
+  .col-manager-list::-webkit-scrollbar,
+  .custom-headers-grid::-webkit-scrollbar,
+  .preview-table-scroll::-webkit-scrollbar,
+  .empty-state::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .table-wrapper::-webkit-scrollbar-thumb,
+  .modal-body::-webkit-scrollbar-thumb,
+  .sidebar::-webkit-scrollbar-thumb,
+  .col-manager-list::-webkit-scrollbar-thumb,
+  .custom-headers-grid::-webkit-scrollbar-thumb,
+  .preview-table-scroll::-webkit-scrollbar-thumb,
+  .empty-state::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+
+  .table-wrapper::-webkit-scrollbar-track,
+  .modal-body::-webkit-scrollbar-track,
+  .sidebar::-webkit-scrollbar-track,
+  .col-manager-list::-webkit-scrollbar-track,
+  .custom-headers-grid::-webkit-scrollbar-track,
+  .preview-table-scroll::-webkit-scrollbar-track,
+  .empty-state::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
 </style>
 </head>
 <body>
@@ -2019,7 +2095,7 @@ dialog::backdrop {
   <div id="column-popover" popover="auto" class="column-popover">
     <div class="popover-head">
       <h2 class="popover-title">Atur &amp; Shrink Kolom</h2>
-      <button type="button" class="icon-btn icon-btn-sm" popovertarget="column-popover" popovertargetaction="hide" aria-label="Tutup panel kolom">&times;</button>
+      <button type="button" class="icon-btn icon-btn-sm icon-btn-close" popovertarget="column-popover" popovertargetaction="hide" aria-label="Tutup panel kolom">&times;</button>
     </div>
     <input type="search" id="col-manager-search" class="field-input field-input-sm" placeholder="Cari nama kolom..." aria-label="Filter daftar kolom">
     <div class="popover-quick-actions">
@@ -2037,7 +2113,7 @@ dialog::backdrop {
   <dialog id="dialog-import" closedby="closerequest" aria-labelledby="dialog-import-title" class="modal modal-lg">
     <div class="modal-head">
       <h1 id="dialog-import-title" class="modal-title">Import File CSV</h1>
-      <button type="button" id="btn-import-close-x" class="icon-btn" aria-label="Tutup dialog">&times;</button>
+      <button type="button" id="btn-import-close-x" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
     </div>
     <div class="modal-body">
       <div class="import-file-row">
@@ -2173,7 +2249,7 @@ dialog::backdrop {
   <dialog id="dialog-export" closedby="any" aria-labelledby="dialog-export-title" class="modal">
     <div class="modal-head">
       <h1 id="dialog-export-title" class="modal-title">Export ke CSV</h1>
-      <button type="button" command="close" commandfor="dialog-export" class="icon-btn" aria-label="Tutup dialog">&times;</button>
+      <button type="button" command="close" commandfor="dialog-export" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
     </div>
     <form method="dialog" id="form-export">
       <div class="modal-body">
@@ -2223,7 +2299,7 @@ dialog::backdrop {
       <div class="modal-head-actions">
         <button type="button" id="btn-copy-row-json" class="btn btn-sm">Copy JSON</button>
         <button type="button" id="btn-copy-row-tsv" class="btn btn-sm">Copy TSV</button>
-        <button type="button" command="close" commandfor="dialog-row-detail" class="icon-btn" aria-label="Tutup dialog">&times;</button>
+        <button type="button" command="close" commandfor="dialog-row-detail" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
       </div>
     </div>
     <div class="modal-subbar">
@@ -2238,7 +2314,7 @@ dialog::backdrop {
   <dialog id="dialog-settings" closedby="any" aria-labelledby="dialog-settings-title" class="modal">
     <div class="modal-head">
       <h1 id="dialog-settings-title" class="modal-title">Pengaturan</h1>
-      <button type="button" command="close" commandfor="dialog-settings" class="icon-btn" aria-label="Tutup dialog">&times;</button>
+      <button type="button" command="close" commandfor="dialog-settings" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
     </div>
     <form method="dialog" id="form-settings">
       <div class="modal-body">
@@ -2339,7 +2415,7 @@ dialog::backdrop {
   <dialog id="dialog-rename" closedby="any" aria-labelledby="dialog-rename-title" class="modal modal-sm">
     <div class="modal-head">
       <h1 id="dialog-rename-title" class="modal-title">Ubah Nama Tabel</h1>
-      <button type="button" command="close" commandfor="dialog-rename" class="icon-btn" aria-label="Tutup dialog">&times;</button>
+      <button type="button" command="close" commandfor="dialog-rename" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
     </div>
     <form method="dialog" id="form-rename">
       <div class="modal-body">
@@ -4051,7 +4127,7 @@ License: MIT
 </script>
 
   <!-- App Version & Main Script (Classic script for file:/// compatibility) -->
-  <script>window.__APP_VERSION__ = "1.2.2";</script>
+  <script>window.__APP_VERSION__ = "1.2.3";</script>
   <script>(function () {
   'use strict';
 
