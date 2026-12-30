@@ -1,0 +1,311 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import initSqlJs from 'sql.js';
+import Papa from 'papaparse';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const engineCode = fs.readFileSync(path.resolve(__dirname, '../src/db-engine.js'), 'utf8');
+const mod = { exports: {} };
+new Function('module', 'exports', engineCode)(mod, mod.exports);
+const { DatabaseEngine, normalizeHeaders, slugifyTableName } = mod.exports;
+
+let SQL;
+test.before(async () => {
+  SQL = await initSqlJs({ useOldExtensionFunctions: false });
+});
+
+function createEngine() {
+  const eng = new DatabaseEngine(SQL, Papa);
+  eng.initEmpty();
+  return eng;
+}
+
+test('normalizeHeaders handles BOM, empty, and duplicate names', () => {
+  const out = normalizeHeaders(['\uFEFFName', '  ', 'name', 'Email', 'NAME', '_lsql_rowid']);
+  assert.deepEqual(out, ['Name', 'col_2', 'name_2', 'Email', 'NAME_3', 'col_6']);
+});
+
+test('slugifyTableName prefixes safely and avoids collisions', () => {
+  assert.equal(slugifyTableName('2026-Tiket.csv', []), 't_2026_tiket');
+  assert.equal(slugifyTableName('tiket.csv', ['t_tiket']), 't_tiket_2');
+});
+
+test('initEmpty and settings persist across export and reload', () => {
+  const eng = createEngine();
+  const initial = eng.getSettings();
+  assert.equal(initial.theme, 'system');
+
+  eng.setSettings({
+    theme: 'dark',
+    github_repo: 'user/localsql-search',
+    page_size: '250',
+    active_table: 't_demo'
+  });
+
+  const bytes = eng.exportSqliteBytes();
+  eng.close();
+
+  const eng2 = new DatabaseEngine(SQL, Papa);
+  const summary = eng2.loadFromUint8Array(bytes);
+  assert.equal(summary.settings.theme, 'dark');
+  assert.equal(summary.settings.github_repo, 'user/localsql-search');
+  assert.equal(summary.settings.page_size, '250');
+  assert.equal(summary.settings.active_table, 't_demo');
+  eng2.close();
+});
+
+test('multi-CSV import: new table, append with new columns, append without new columns, replace preserving prefs', async () => {
+  const eng = createEngine();
+
+  const csv1 = '\uFEFFid,nama,kota,harga\n1,"Budi, Santoso",Jakarta,10000\n2,Ani,Bandung,25000\n3,budi hartono,Surabaya,5000\n';
+  const r1 = await eng.importCsv({
+    fileOrText: csv1,
+    fileName: 'tiket.csv',
+    mode: 'new',
+    displayName: 'Tiket Utama'
+  });
+  assert.equal(r1.rowsInserted, 3);
+  assert.equal(r1.table.columns.length, 4);
+  const tableName = r1.table.tableName;
+
+  // Customize column visibility & width
+  const updatedCols = r1.table.columns.map((c) =>
+    c.name === 'kota' ? { ...c, visible: false, width: 90 } : c
+  );
+  eng.updateTableColumns(tableName, updatedCols);
+
+  // Append CSV with extra column 'status'
+  const csv2 = 'id,nama,status\n4,Citra,OPEN\n5,Dedi,CLOSED\n';
+  const r2 = await eng.importCsv({
+    fileOrText: csv2,
+    fileName: 'tiket_part2.csv',
+    mode: 'append',
+    tableName,
+    addMissingColumns: true
+  });
+  assert.equal(r2.rowsInserted, 2);
+  assert.equal(r2.table.rowCount, 5);
+  assert.ok(r2.table.columns.some((c) => c.name === 'status'));
+
+  // Append without adding extra columns
+  const csv3 = 'id,nama,ignored_col\n6,Eka,XYZ\n';
+  const r3 = await eng.importCsv({
+    fileOrText: csv3,
+    fileName: 'tiket_part3.csv',
+    mode: 'append',
+    tableName,
+    addMissingColumns: false
+  });
+  assert.equal(r3.rowsInserted, 1);
+  assert.equal(r3.table.rowCount, 6);
+  assert.ok(!r3.table.columns.some((c) => c.name === 'ignored_col'));
+
+  // Replace table: should keep 'kota' hidden & width 90
+  const csvReplace = 'id,nama,kota\n10,Fajar,Medan\n';
+  const r4 = await eng.importCsv({
+    fileOrText: csvReplace,
+    fileName: 'tiket_new.csv',
+    mode: 'replace',
+    tableName
+  });
+  assert.equal(r4.table.rowCount, 1);
+  const kotaMeta = r4.table.columns.find((c) => c.name === 'kota');
+  assert.equal(kotaMeta.visible, false);
+  assert.equal(kotaMeta.width, 90);
+
+  // Import a second independent table
+  const csvSecond = 'kode,label\nA1,Alpha\nB2,Beta\n';
+  const r5 = await eng.importCsv({
+    fileOrText: csvSecond,
+    fileName: 'referensi.csv',
+    mode: 'new'
+  });
+  assert.equal(eng.listTables().length, 2);
+  assert.equal(r5.stats.tableCount, 2);
+  assert.equal(r5.stats.totalRows, 3);
+  eng.close();
+});
+
+test('advanced search: all/specific col, case-sensitive, whole word, exact, regex, invalid regex, filters', async () => {
+  const eng = createEngine();
+  const csv = [
+    'id,name,notes,amount',
+    '1,Alice,cat sleeps here,100',
+    '2,alice,concatenate strings,250',
+    '3,Bob,CAT naps,50',
+    '4,Charlie,,0',
+    '5,Dave,Order #AB-42 confirmed,500'
+  ].join('\n');
+
+  const imp = await eng.importCsv({ fileOrText: csv, fileName: 'search.csv', mode: 'new' });
+  const t = imp.table.tableName;
+
+  // All columns contains (case-insensitive)
+  assert.equal(eng.queryTable({ tableName: t, search: 'alice', searchColumn: '__all__' }).totalMatches, 2);
+
+  // Case-sensitive
+  assert.equal(
+    eng.queryTable({ tableName: t, search: 'Alice', searchColumn: 'name', searchOptions: { caseSensitive: true } })
+      .totalMatches,
+    1
+  );
+
+  // Whole word (\b) should match 'cat' and 'CAT' but NOT 'concatenate'
+  assert.equal(
+    eng.queryTable({ tableName: t, search: 'cat', searchColumn: 'notes', searchOptions: { wholeWord: true } })
+      .totalMatches,
+    2
+  );
+
+  // Exact match
+  assert.equal(
+    eng.queryTable({
+      tableName: t,
+      search: 'alice',
+      searchColumn: 'name',
+      searchOptions: { exactMatch: true, caseSensitive: false }
+    }).totalMatches,
+    2
+  );
+  assert.equal(
+    eng.queryTable({
+      tableName: t,
+      search: 'alice',
+      searchColumn: 'name',
+      searchOptions: { exactMatch: true, caseSensitive: true }
+    }).totalMatches,
+    1
+  );
+
+  // Regex valid
+  assert.equal(
+    eng.queryTable({
+      tableName: t,
+      search: '#[A-Z]{2}-\\d+',
+      searchColumn: 'notes',
+      searchOptions: { regex: true }
+    }).totalMatches,
+    1
+  );
+
+  // Regex invalid throws structured error
+  assert.throws(
+    () => eng.queryTable({ tableName: t, search: '[invalid(', searchOptions: { regex: true } }),
+    (err) => err.errorCode === 'INVALID_REGEX'
+  );
+
+  // Multi-column filters AND / OR / numeric / is_empty
+  assert.equal(
+    eng.queryTable({
+      tableName: t,
+      filters: [{ column: 'amount', operator: 'gt', value: '99' }],
+      filterLogic: 'AND'
+    }).totalMatches,
+    3
+  );
+  assert.equal(
+    eng.queryTable({
+      tableName: t,
+      filters: [
+        { column: 'notes', operator: 'is_empty' },
+        { column: 'name', operator: 'starts_with', value: 'Bo' }
+      ],
+      filterLogic: 'OR'
+    }).totalMatches,
+    2
+  );
+  assert.equal(
+    eng.queryTable({
+      tableName: t,
+      filters: [{ column: 'notes', operator: 'not_contains', value: 'cat' }],
+      filterLogic: 'AND'
+    }).totalMatches,
+    2
+  );
+
+  // Sorting & pagination
+  const sorted = eng.queryTable({
+    tableName: t,
+    sortColumn: 'name',
+    sortDir: 'desc',
+    page: 1,
+    pageSize: 2
+  });
+  assert.equal(sorted.rows.length, 2);
+  assert.equal(sorted.totalPages, 3);
+  assert.equal(sorted.rows[0].name, 'Dave');
+  assert.equal(sorted.rows[1].name, 'Charlie');
+
+  eng.close();
+});
+
+test('column updates and CSV export respect visibility, filters, and BOM', async () => {
+  const eng = createEngine();
+  const csv = 'a,b,c\n1,foo,x\n2,bar,y\n3,foo,z\n';
+  const imp = await eng.importCsv({ fileOrText: csv, fileName: 'exp.csv', mode: 'new' });
+  const t = imp.table.tableName;
+
+  // Hide column b and reorder c before a
+  eng.updateTableColumns(t, [
+    { name: 'c', label: 'c', visible: true, width: 120, order: 0 },
+    { name: 'a', label: 'a', visible: true, width: 90, order: 1 },
+    { name: 'b', label: 'b', visible: false, width: 180, order: 2 }
+  ]);
+
+  const filteredCsv = eng.exportQueryCsv({
+    tableName: t,
+    search: 'foo',
+    searchColumn: 'b',
+    visibleColumnsOnly: true,
+    exportAllRows: false,
+    includeBom: true
+  });
+  assert.equal(filteredCsv.rowCount, 2);
+  assert.equal(filteredCsv.columnCount, 2);
+  assert.ok(filteredCsv.csv.startsWith('\uFEFFc,a'));
+  assert.ok(!filteredCsv.csv.includes('bar'));
+
+  const allCsv = eng.exportQueryCsv({
+    tableName: t,
+    visibleColumnsOnly: false,
+    exportAllRows: true,
+    includeBom: false
+  });
+  assert.equal(allCsv.rowCount, 3);
+  assert.equal(allCsv.columnCount, 3);
+  assert.ok(allCsv.csv.startsWith('c,a,b'));
+  eng.close();
+});
+
+test('auto-discovers tables from an external SQLite database without _lsql_ metadata', () => {
+  const rawDb = new SQL.Database();
+  rawDb.run('CREATE TABLE users (id INT, email TEXT); INSERT INTO users VALUES (1, "a@b.com"), (2, "c@d.com");');
+  const bytes = rawDb.export();
+  rawDb.close();
+
+  const eng = new DatabaseEngine(SQL, Papa);
+  const summary = eng.loadFromUint8Array(bytes);
+  assert.equal(summary.tables.length, 1);
+  assert.equal(summary.tables[0].tableName, 'users');
+  assert.equal(summary.tables[0].rowCount, 2);
+
+  const q = eng.queryTable({ tableName: 'users', search: 'c@d' });
+  assert.equal(q.totalMatches, 1);
+  assert.equal(q.rows[0].email, 'c@d.com');
+
+  const afterDel = eng.deleteTable('users');
+  assert.equal(afterDel.tables.length, 0);
+  eng.close();
+});
+
+test('getStats reports memory health metadata', () => {
+  const eng = createEngine();
+  const st = eng.getStats();
+  assert.equal(st.health, 'ok');
+  assert.ok(st.warnBytes < st.highBytes);
+  assert.equal(st.tableCount, 0);
+  eng.close();
+});

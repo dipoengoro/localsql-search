@@ -1,0 +1,7 @@
+{
+  "version": "1.0.0",
+  "releasedAt": "2026-12-30",
+  "assetName": "localsql.html",
+  "downloadPath": "dist/localsql.html",
+  "notes": "Rilis awal: multi-CSV SQLite offline, advanced search (case-sensitive, whole word, exact, regex), atur & shrink kolom, export CSV, dan auto-update GitHub."
+}

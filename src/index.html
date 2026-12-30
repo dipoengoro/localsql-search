@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var _s = localStorage.getItem('lsql-color-scheme');
+      if (_s === 'light' || _s === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = _s;
+      }
+    } catch (_e) {}
+  </script>
+  <title>LocalSQL Search</title>
+  <style>/*__INLINE_CSS__*/</style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <button type="button" id="btn-toggle-sidebar" class="icon-btn" title="Tampilkan / Sembunyikan Sidebar" aria-label="Tampilkan atau sembunyikan sidebar" aria-expanded="true" aria-controls="sidebar">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="2" y="2.5" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+            <line x1="6" y1="2.5" x2="6" y2="13.5" stroke="currentColor" stroke-width="1.4"/>
+          </svg>
+        </button>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <ellipse cx="8" cy="4" rx="5.5" ry="2" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M2.5 4v8c0 1.1 2.46 2 5.5 2s5.5-.9 5.5-2V4" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M2.5 8c0 1.1 2.46 2 5.5 2s5.5-.9 5.5-2" stroke="currentColor" stroke-width="1.4"/>
+            </svg>
+          </span>
+          <span class="brand-name">LocalSQL Search</span>
+          <span id="app-version-pill" class="version-pill">v1.0.0</span>
+        </div>
+        <span id="db-file-indicator" class="db-file-indicator" hidden>
+          <span id="dirty-dot" class="dirty-dot" title="Ada perubahan belum disimpan ke file .sqlite" hidden></span>
+          <span id="db-file-name">Memori baru</span>
+        </span>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="btn-update-status" class="status-chip" hidden></button>
+        <button type="button" id="btn-import-csv" class="btn btn-primary">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 10V2.5m0 0L5 5.5m3-3 3 3M2.5 11v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Import CSV</span>
+        </button>
+        <button type="button" id="btn-open-sqlite" class="btn">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2 4.5a1 1 0 0 1 1-1h3.2l1.3 1.5H13a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+          </svg>
+          <span>Buka .sqlite</span>
+        </button>
+        <button type="button" id="btn-save-sqlite" class="btn">
+          <span id="save-dirty-dot" class="dirty-dot" hidden></span>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3 2.5h8.2L13.5 5v8a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 .5-.86Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            <path d="M5.5 2.5v3h5v-3M5 13.5v-4h6v4" stroke="currentColor" stroke-width="1.4"/>
+          </svg>
+          <span>Simpan .sqlite</span>
+        </button>
+        <button type="button" id="btn-open-settings" class="btn" aria-label="Pengaturan">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <span class="btn-label-desktop">Pengaturan</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Hidden File Inputs -->
+    <input type="file" id="input-sqlite-file" accept=".sqlite,.db,.sqlite3" hidden>
+    <input type="file" id="input-quick-csv" accept=".csv,.tsv,.txt" hidden>
+
+    <!-- Update Banner -->
+    <div id="update-banner" class="update-banner" role="status" hidden>
+      <div class="update-banner-text">
+        <strong id="update-banner-title">Versi baru tersedia</strong>
+        <span id="update-banner-notes" class="muted"></span>
+        <span class="update-safe-note">File <code>.sqlite</code> dan pengaturan Anda tetap aman.</span>
+      </div>
+      <div class="update-banner-actions">
+        <button type="button" id="btn-download-update" class="btn btn-primary btn-sm">Download Update (.html)</button>
+        <button type="button" id="btn-dismiss-update" class="btn btn-ghost btn-sm" aria-label="Tutup pemberitahuan update">Nanti</button>
+      </div>
+    </div>
+
+    <!-- Main Body -->
+    <div class="app-body">
+      <!-- Sidebar -->
+      <aside id="sidebar" class="sidebar" aria-label="Daftar dataset dan kapasitas memori">
+        <div class="sidebar-section">
+          <div class="sidebar-section-head">
+            <h2 class="sidebar-title">Dataset / Tabel</h2>
+            <button type="button" id="btn-sidebar-add-csv" class="icon-btn icon-btn-sm" title="Tambah tabel dari CSV" aria-label="Tambah tabel dari CSV">+</button>
+          </div>
+          <div id="table-list" class="table-list">
+            <p class="sidebar-empty">Belum ada tabel. Import file CSV atau buka file <code>.sqlite</code>.</p>
+          </div>
+        </div>
+
+        <div class="sidebar-section sidebar-memory">
+          <div class="sidebar-section-head">
+            <h2 class="sidebar-title">Ukuran &amp; Batas RAM</h2>
+            <span id="memory-health-badge" class="health-badge health-ok">Optimal</span>
+          </div>
+          <div class="memory-stats">
+            <div class="memory-row">
+              <span class="muted">Ukuran SQLite</span>
+              <strong id="stat-db-bytes" class="mono">0 KB</strong>
+            </div>
+            <div class="memory-row">
+              <span class="muted">Total baris</span>
+              <strong id="stat-total-rows" class="mono">0</strong>
+            </div>
+            <div class="memory-row">
+              <span class="muted">Jumlah tabel</span>
+              <strong id="stat-table-count" class="mono">0</strong>
+            </div>
+          </div>
+          <div class="meter-track" role="progressbar" id="memory-meter" aria-label="Penggunaan terhadap batas nyaman 120 MB" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0">
+            <div id="memory-meter-fill" class="meter-fill health-ok" style="width: 0%"></div>
+          </div>
+          <div class="meter-caption">
+            <span>0 MB</span>
+            <span>50 MB (waspada)</span>
+            <span>120 MB</span>
+          </div>
+          <details class="memory-info">
+            <summary>Info batasan <code>file:///</code></summary>
+            <p>Karena berjalan 100% di RAM browser tanpa server, ukuran database yang nyaman adalah <strong>&lt; 50 MB</strong> (masih baik hingga ±120 MB tergantung RAM laptop). Data tidak otomatis tersimpan di browser pada mode <code>file:///</code> — gunakan tombol <strong>Simpan .sqlite</strong> agar lain kali cukup buka ulang dalam &lt; 1 detik.</p>
+          </details>
+        </div>
+      </aside>
+
+      <!-- Workspace -->
+      <main id="workspace" class="workspace">
+        <!-- Empty State -->
+        <section id="empty-state" class="empty-state">
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Pilih atau seret file CSV atau SQLite ke sini">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+                <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <h1 class="empty-title">Seret file <code>.csv</code> atau <code>.sqlite</code> ke sini</h1>
+            <p class="empty-subtitle">Semua diproses 100% offline di laptop Anda — agnostik terhadap struktur kolom, cepat untuk puluhan MB.</p>
+            <div class="empty-cta-row">
+              <button type="button" id="btn-empty-csv" class="btn btn-primary">Pilih File CSV</button>
+              <button type="button" id="btn-empty-sqlite" class="btn">Buka File .sqlite</button>
+            </div>
+          </div>
+
+          <div class="guide-grid">
+            <article class="guide-card">
+              <span class="guide-step">1</span>
+              <h2>Upload CSV (Multi-Tabel)</h2>
+              <p>Import sebagai tabel baru, append ke tabel yang ada (kolom baru opsional otomatis ditambah), atau timpa tabel lama.</p>
+            </article>
+            <article class="guide-card">
+              <span class="guide-step">2</span>
+              <h2>Search ala Kode Editor</h2>
+              <p>Cari semua kolom atau kolom spesifik dengan toggle <code>Aa</code>, <code>\b</code>, <code>==</code>, <code>.*</code> regex, serta filter kombinasi <code>AND/OR</code>.</p>
+            </article>
+            <article class="guide-card">
+              <span class="guide-step">3</span>
+              <h2>Simpan &amp; Buka &lt; 1 Detik</h2>
+              <p>Semua tabel, pengaturan, dan ukuran/visibilitas kolom ikut tersimpan di 1 file <code>.sqlite</code> untuk dibuka kembali kapan saja.</p>
+            </article>
+          </div>
+          <p class="empty-limit-note">
+            <strong>Catatan ukuran:</strong> Mode <code>file:///</code> menyimpan data di memori tab browser. Ideal untuk database <strong>&lt; 50 MB</strong> (batas nyaman ±120 MB). Untuk file &gt; 150 MB, pertimbangkan memecah CSV per periode/kategori.
+          </p>
+        </section>
+
+        <!-- Active Table Workspace -->
+        <section id="table-workspace" class="table-workspace" hidden>
+          <!-- Table Context Header -->
+          <div class="workspace-head">
+            <div class="workspace-title-group">
+              <h1 id="active-table-title" class="workspace-title">Dataset</h1>
+              <span id="active-table-meta" class="workspace-meta muted"></span>
+            </div>
+            <div class="workspace-head-actions">
+              <button type="button" id="btn-append-active" class="btn btn-sm">Append CSV</button>
+              <button type="button" id="btn-rename-active" class="btn btn-sm">Ubah Nama</button>
+              <button type="button" id="btn-delete-active" class="btn btn-sm btn-danger-ghost">Hapus</button>
+            </div>
+          </div>
+
+          <!-- Search Toolbar -->
+          <div class="search-toolbar">
+            <div class="search-combo">
+              <select id="search-column-select" class="search-scope" aria-label="Kolom pencarian">
+                <option value="__all__">Semua Kolom</option>
+              </select>
+              <div class="search-input-wrap">
+                <input
+                  type="search"
+                  id="search-input"
+                  class="search-input"
+                  placeholder="Cari data... (Ctrl+F / Regex tersedia)"
+                  aria-label="Kata kunci pencarian"
+                  autocomplete="off"
+                  spellcheck="false"
+                >
+                <div class="search-toggles" role="group" aria-label="Opsi pencarian lanjutan">
+                  <button type="button" id="opt-case" class="toggle-chip" aria-pressed="false" title="Case-Sensitive (Alt+C)" aria-label="Case-Sensitive">Aa</button>
+                  <button type="button" id="opt-word" class="toggle-chip" aria-pressed="false" title="Whole Word (Alt+W)" aria-label="Whole Word">\b</button>
+                  <button type="button" id="opt-exact" class="toggle-chip" aria-pressed="false" title="Exact Cell Match (Alt+E)" aria-label="Exact Match">==</button>
+                  <button type="button" id="opt-regex" class="toggle-chip" aria-pressed="false" title="Regular Expression (Alt+R)" aria-label="Regex">.*</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="toolbar-buttons">
+              <button type="button" id="btn-toggle-filters" class="btn btn-sm" aria-expanded="false" aria-controls="filter-panel">
+                <span>+ Filter Kolom</span>
+                <span id="filter-count-badge" class="count-badge" hidden>0</span>
+              </button>
+              <button type="button" id="btn-column-manager" class="btn btn-sm" popovertarget="column-popover">
+                <span>Atur Kolom</span>
+                <span id="column-count-badge" class="count-badge count-badge-muted"></span>
+              </button>
+              <button type="button" id="btn-export-csv" class="btn btn-sm">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="search-meta-bar">
+            <div id="search-error" class="inline-error" role="alert" hidden></div>
+            <div id="search-summary" class="search-summary mono">0 baris</div>
+          </div>
+
+          <!-- Expandable Multi-Column Filter Bar -->
+          <div id="filter-panel" class="filter-panel" hidden>
+            <div class="filter-panel-head">
+              <div class="filter-logic-group">
+                <span class="muted">Cocokkan</span>
+                <select id="filter-logic-select" aria-label="Logika kombinasi filter">
+                  <option value="AND">Semua filter (AND)</option>
+                  <option value="OR">Salah satu filter (OR)</option>
+                </select>
+              </div>
+              <div class="filter-panel-actions">
+                <button type="button" id="btn-add-filter-row" class="btn btn-sm">+ Tambah Kondisi</button>
+                <button type="button" id="btn-clear-filters" class="btn btn-sm btn-ghost">Reset Filter</button>
+              </div>
+            </div>
+            <div id="filter-rows" class="filter-rows"></div>
+          </div>
+
+          <!-- Data Table Container -->
+          <div tabindex="0" role="region" aria-labelledby="table-caption" class="table-wrapper" id="table-wrapper">
+            <table id="data-table" class="data-table">
+              <caption id="table-caption" class="visually-hidden">Hasil data tabel</caption>
+              <thead id="table-head"></thead>
+              <tbody id="table-body"></tbody>
+            </table>
+            <div id="table-empty-results" class="table-empty-results" hidden>
+              <p>Tidak ada baris yang cocok dengan pencarian atau filter saat ini.</p>
+              <button type="button" id="btn-reset-search-empty" class="btn btn-sm">Hapus Pencarian &amp; Filter</button>
+            </div>
+          </div>
+
+          <!-- Pagination Footer -->
+          <footer class="pagination-bar">
+            <div class="pagination-left">
+              <label class="inline-label">
+                <span class="muted">Baris / halaman</span>
+                <select id="page-size-select">
+                  <option value="50">50</option>
+                  <option value="100" selected>100</option>
+                  <option value="250">250</option>
+                  <option value="500">500</option>
+                </select>
+              </label>
+              <span id="page-range-label" class="muted mono">0–0 dari 0</span>
+            </div>
+            <div class="pagination-right">
+              <button type="button" id="btn-page-first" class="btn btn-sm" aria-label="Halaman pertama">&laquo;</button>
+              <button type="button" id="btn-page-prev" class="btn btn-sm" aria-label="Halaman sebelumnya">&lsaquo; Prev</button>
+              <label class="inline-label">
+                <span class="muted">Hal</span>
+                <input type="number" id="page-jump-input" class="page-jump mono" min="1" value="1" aria-label="Nomor halaman">
+                <span id="page-total-label" class="muted mono">/ 1</span>
+              </label>
+              <button type="button" id="btn-page-next" class="btn btn-sm" aria-label="Halaman berikutnya">Next &rsaquo;</button>
+              <button type="button" id="btn-page-last" class="btn btn-sm" aria-label="Halaman terakhir">&raquo;</button>
+            </div>
+          </footer>
+        </section>
+      </main>
+    </div>
+
+    <!-- Visually Hidden Live Status Region -->
+    <div id="live-status" role="status" class="visually-hidden" aria-live="polite"></div>
+
+    <!-- Toast Stack -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  </div>
+
+  <!-- Column Manager Popover -->
+  <div id="column-popover" popover="auto" class="column-popover">
+    <div class="popover-head">
+      <h2 class="popover-title">Atur &amp; Shrink Kolom</h2>
+      <button type="button" class="icon-btn icon-btn-sm" popovertarget="column-popover" popovertargetaction="hide" aria-label="Tutup panel kolom">&times;</button>
+    </div>
+    <input type="search" id="col-manager-search" class="field-input field-input-sm" placeholder="Cari nama kolom..." aria-label="Filter daftar kolom">
+    <div class="popover-quick-actions">
+      <button type="button" id="btn-cols-show-all" class="btn btn-xs">Tampilkan Semua</button>
+      <button type="button" id="btn-cols-hide-all" class="btn btn-xs">Sembunyikan Semua</button>
+      <button type="button" id="btn-cols-shrink-all" class="btn btn-xs">Shrink (90px)</button>
+      <button type="button" id="btn-cols-normal-all" class="btn btn-xs">Normal (180px)</button>
+      <button type="button" id="btn-cols-reset" class="btn btn-xs btn-ghost">Reset</button>
+    </div>
+    <div id="col-manager-list" class="col-manager-list"></div>
+    <p class="popover-foot muted">Tip: seret tepi header kolom untuk ubah lebar, atau double-click tepinya untuk shrink/lebarkan cepat.</p>
+  </div>
+
+  <!-- Dialog: Import CSV -->
+  <dialog id="dialog-import" closedby="closerequest" aria-labelledby="dialog-import-title" class="modal modal-lg">
+    <div class="modal-head">
+      <h1 id="dialog-import-title" class="modal-title">Import File CSV</h1>
+      <button type="button" id="btn-import-close-x" class="icon-btn" aria-label="Tutup dialog">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="import-file-row">
+        <button type="button" id="btn-pick-csv-in-modal" class="btn">Pilih File CSV...</button>
+        <div id="import-file-info" class="import-file-info muted">Belum ada file dipilih</div>
+      </div>
+
+      <div id="import-size-warning" class="alert-box" hidden></div>
+
+      <div class="form-grid">
+        <label class="field">
+          <span class="field-label">Pemisah (Delimiter)</span>
+          <select id="import-delimiter" class="field-input">
+            <option value="">Otomatis (Disarankan)</option>
+            <option value=",">Koma (,)</option>
+            <option value=";">Titik koma (;)</option>
+            <option value="&#9;">Tab (\t)</option>
+            <option value="|">Pipa (|)</option>
+          </select>
+        </label>
+        <div class="field">
+          <span class="field-label">Info Ukuran Mode <code>file:///</code></span>
+          <span class="field-hint">Nyaman &lt; 50 MB • Waspada 50–120 MB • &gt; 150 MB berisiko RAM penuh.</span>
+        </div>
+      </div>
+
+      <fieldset class="mode-fieldset">
+        <legend class="field-label">Mode Import</legend>
+        <div class="mode-cards">
+          <label class="mode-card">
+            <input type="radio" name="import-mode" value="new" checked>
+            <div>
+              <strong>Tabel Baru</strong>
+              <span class="muted">Simpan sebagai dataset terpisah di <code>.sqlite</code></span>
+            </div>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="import-mode" value="append" id="radio-mode-append">
+            <div>
+              <strong>Append ke Tabel</strong>
+              <span class="muted">Tambahkan baris ke dataset yang sudah ada</span>
+            </div>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="import-mode" value="replace" id="radio-mode-replace">
+            <div>
+              <strong>Timpa (Replace)</strong>
+              <span class="muted">Ganti isi tabel, preferensi kolom dipertahankan</span>
+            </div>
+          </label>
+        </div>
+      </fieldset>
+
+      <div id="import-target-new" class="field">
+        <label class="field-label" for="import-new-name">Nama Tabel Baru</label>
+        <input type="text" id="import-new-name" class="field-input" placeholder="contoh: tiket_desember">
+      </div>
+
+      <div id="import-target-existing" class="field" hidden>
+        <label class="field-label" for="import-existing-table">Pilih Tabel Tujuan</label>
+        <select id="import-existing-table" class="field-input"></select>
+        <label id="import-add-missing-wrap" class="checkbox-row">
+          <input type="checkbox" id="import-add-missing" checked>
+          <span>Tambahkan kolom baru secara otomatis jika CSV memiliki header tambahan</span>
+        </label>
+        <div id="import-schema-diff" class="schema-diff" hidden></div>
+      </div>
+
+      <div id="import-preview-wrap" class="preview-wrap" hidden>
+        <div class="field-label">Preview 5 Baris Pertama (<span id="import-preview-meta" class="mono"></span>)</div>
+        <div class="preview-table-scroll">
+          <table class="preview-table" id="import-preview-table"></table>
+        </div>
+      </div>
+
+      <div id="import-progress-wrap" class="progress-wrap" hidden>
+        <div class="progress-label-row">
+          <span id="import-progress-text">Memproses CSV...</span>
+          <span id="import-progress-pct" class="mono">0%</span>
+        </div>
+        <div class="meter-track">
+          <div id="import-progress-fill" class="meter-fill health-ok" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="btn-import-cancel" class="btn">Batal</button>
+      <button type="button" id="btn-import-submit" class="btn btn-primary" disabled>Mulai Import</button>
+    </div>
+  </dialog>
+
+  <!-- Dialog: Export CSV -->
+  <dialog id="dialog-export" closedby="any" aria-labelledby="dialog-export-title" class="modal">
+    <div class="modal-head">
+      <h1 id="dialog-export-title" class="modal-title">Export ke CSV</h1>
+      <button type="button" command="close" commandfor="dialog-export" class="icon-btn" aria-label="Tutup dialog">&times;</button>
+    </div>
+    <form method="dialog" id="form-export">
+      <div class="modal-body">
+        <fieldset class="mode-fieldset">
+          <legend class="field-label">Baris yang Diekspor</legend>
+          <label class="radio-row">
+            <input type="radio" name="export-rows" value="filtered" checked>
+            <span id="export-label-filtered">Hasil pencarian / filter saat ini</span>
+          </label>
+          <label class="radio-row">
+            <input type="radio" name="export-rows" value="all">
+            <span id="export-label-all">Seluruh tabel</span>
+          </label>
+        </fieldset>
+
+        <fieldset class="mode-fieldset">
+          <legend class="field-label">Kolom</legend>
+          <label class="radio-row">
+            <input type="radio" name="export-cols" value="visible" checked>
+            <span>Hanya kolom yang terlihat (sesuai urutan)</span>
+          </label>
+          <label class="radio-row">
+            <input type="radio" name="export-cols" value="all">
+            <span>Semua kolom</span>
+          </label>
+        </fieldset>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="export-include-bom" checked>
+          <span>Sertakan UTF-8 BOM (agar karakter &amp; kolom rapi saat dibuka di Excel)</span>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="submit" value="cancel" class="btn">Batal</button>
+        <button type="submit" value="export" class="btn btn-primary" autofocus>Download CSV</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Row Inspector -->
+  <dialog id="dialog-row-detail" closedby="any" aria-labelledby="dialog-row-title" class="modal modal-lg">
+    <div class="modal-head">
+      <div>
+        <h1 id="dialog-row-title" class="modal-title">Detail Baris</h1>
+        <p id="dialog-row-subtitle" class="modal-subtitle mono"></p>
+      </div>
+      <div class="modal-head-actions">
+        <button type="button" id="btn-copy-row-json" class="btn btn-sm">Copy JSON</button>
+        <button type="button" id="btn-copy-row-tsv" class="btn btn-sm">Copy TSV</button>
+        <button type="button" command="close" commandfor="dialog-row-detail" class="icon-btn" aria-label="Tutup dialog">&times;</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div id="row-detail-list" class="row-detail-list"></div>
+    </div>
+  </dialog>
+
+  <!-- Dialog: Settings -->
+  <dialog id="dialog-settings" closedby="any" aria-labelledby="dialog-settings-title" class="modal">
+    <div class="modal-head">
+      <h1 id="dialog-settings-title" class="modal-title">Pengaturan</h1>
+      <button type="button" command="close" commandfor="dialog-settings" class="icon-btn" aria-label="Tutup dialog">&times;</button>
+    </div>
+    <form method="dialog" id="form-settings">
+      <div class="modal-body">
+        <p class="settings-persist-note">Semua pengaturan di bawah disimpan langsung di dalam file <code>.sqlite</code> Anda (ikut terbawa saat disimpan/dibuka kembali).</p>
+
+        <fieldset class="settings-group">
+          <legend class="settings-group-title">Tampilan &amp; Tabel</legend>
+          <div class="field">
+            <span class="field-label" id="theme-label">Tema Warna</span>
+            <div class="segmented-control" role="radiogroup" aria-labelledby="theme-label">
+              <label class="seg-option">
+                <input type="radio" name="setting-theme" value="system" checked>
+                <span id="theme-system-label">Sistem</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="setting-theme" value="light">
+                <span>Terang</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="setting-theme" value="dark">
+                <span>Gelap</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span class="field-label">Default baris per halaman</span>
+              <select id="setting-page-size" class="field-input">
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="250">250</option>
+                <option value="500">500</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="setting-highlight" checked>
+            <span>Sorot (highlight) kata yang cocok di dalam hasil tabel</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="setting-compact">
+            <span>Mode baris rapat (compact)</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="setting-search-visible">
+            <span>Saat mode "Semua Kolom", cari hanya di kolom yang terlihat</span>
+          </label>
+        </fieldset>
+
+        <fieldset class="settings-group">
+          <legend class="settings-group-title">Auto-Update GitHub (Repo Publik)</legend>
+          <label class="field">
+            <span class="field-label">Repository Publik (<code>owner/repo</code>)</span>
+            <input type="text" id="setting-gh-repo" class="field-input mono" placeholder="contoh: username/localsql-search">
+          </label>
+          <div class="form-grid">
+            <label class="field">
+              <span class="field-label">Branch</span>
+              <input type="text" id="setting-gh-branch" class="field-input mono" value="main">
+            </label>
+            <label class="field">
+              <span class="field-label">Nama file HTML rilis</span>
+              <input type="text" id="setting-gh-asset" class="field-input mono" value="localsql.html">
+            </label>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="setting-gh-autocheck" checked>
+            <span>Cek update otomatis saat aplikasi dibuka (jika online)</span>
+          </label>
+          <div class="update-check-row">
+            <button type="button" id="btn-check-update-now" class="btn btn-sm">Cek Update Sekarang</button>
+            <span id="update-check-result" class="muted"></span>
+          </div>
+        </fieldset>
+      </div>
+      <div class="modal-foot">
+        <button type="submit" value="cancel" class="btn">Tutup</button>
+        <button type="submit" value="save" class="btn btn-primary" autofocus>Simpan Pengaturan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Rename Table -->
+  <dialog id="dialog-rename" closedby="any" aria-labelledby="dialog-rename-title" class="modal modal-sm">
+    <div class="modal-head">
+      <h1 id="dialog-rename-title" class="modal-title">Ubah Nama Tabel</h1>
+      <button type="button" command="close" commandfor="dialog-rename" class="icon-btn" aria-label="Tutup dialog">&times;</button>
+    </div>
+    <form method="dialog" id="form-rename">
+      <div class="modal-body">
+        <label class="field">
+          <span class="field-label">Nama Tampilan Baru</span>
+          <input type="text" id="rename-input" class="field-input" required autofocus>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="submit" value="cancel" class="btn">Batal</button>
+        <button type="submit" value="save" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Confirm Delete Table -->
+  <dialog id="dialog-delete" closedby="closerequest" aria-labelledby="dialog-delete-title" class="modal modal-sm">
+    <div class="modal-head">
+      <h1 id="dialog-delete-title" class="modal-title">Hapus Tabel?</h1>
+    </div>
+    <form method="dialog" id="form-delete">
+      <div class="modal-body">
+        <p id="delete-confirm-text">Tabel ini akan dihapus dari database SQLite di memori.</p>
+      </div>
+      <div class="modal-foot">
+        <button type="submit" value="cancel" class="btn" autofocus>Batal</button>
+        <button type="submit" value="delete" class="btn btn-danger">Hapus Tabel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Embedded Worker Source -->
+  <script id="lsql-worker-source" type="text/plain">/*__INLINE_WORKER__*/</script>
+
+  <!-- App Version & Main Script (Classic script for file:/// compatibility) -->
+  <script>window.__APP_VERSION__ = "/*__APP_VERSION__*/";</script>
+  <script>/*__INLINE_APP_JS__*/</script>
+</body>
+</html>

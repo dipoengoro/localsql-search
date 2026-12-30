@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { Worker } from 'node:worker_threads';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+const htmlPath = path.join(rootDir, 'dist', 'localsql.html');
+
+test('dist/localsql.html is a self-contained classic HTML file with matching versions', () => {
+  assert.ok(fs.existsSync(htmlPath), 'dist/localsql.html harus sudah di-build');
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+  const ver = JSON.parse(fs.readFileSync(path.join(rootDir, 'version.json'), 'utf8'));
+
+  assert.equal(pkg.version, ver.version, 'version.json harus sama dengan package.json');
+  assert.ok(html.includes(`window.__APP_VERSION__ = "${pkg.version}"`), 'APP_VERSION harus cocok');
+  assert.ok(!/<script[^>]+src=/i.test(html), 'Tidak boleh ada external <script src=...>');
+  assert.ok(!/<link[^>]+rel=["']stylesheet["']/i.test(html), 'Tidak boleh ada external stylesheet');
+  assert.ok(!/<script[^>]+type=["']module["']/i.test(html), 'Tidak boleh ada <script type="module">');
+  assert.ok(html.length < 5 * 1024 * 1024, 'Ukuran bundle harus < 5 MB');
+});
+
+test('embedded worker bundle executes in a single-realm Worker and initializes SQLite', async () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const match = html.match(/<script id="lsql-worker-source" type="text\/plain">([\s\S]*?)<\/script>/);
+  assert.ok(match, 'Tag <script id="lsql-worker-source"> harus ada');
+  const workerSource = match[1].replace(/<\\\/script/gi, '</script');
+
+  // Verify classic inline app scripts parse cleanly
+  const scriptMatches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.ok(scriptMatches.length >= 2, 'Harus ada script versi dan script app utama');
+  for (const sm of scriptMatches) {
+    assert.doesNotThrow(() => new vm.Script(sm[1]));
+  }
+
+  // Run the exact embedded worker code at global top-level inside a single-realm Worker
+  // with module/exports/define removed from globalThis (matching a real browser Web Worker).
+  const harness = `
+    const vm = require('node:vm');
+    const { parentPort } = require('node:worker_threads');
+    let msgHandler = null;
+    const savedModule = globalThis.module;
+    const savedExports = globalThis.exports;
+    delete globalThis.module;
+    delete globalThis.exports;
+    delete globalThis.define;
+
+    globalThis.self = globalThis;
+    globalThis.addEventListener = (type, fn) => { if (type === 'message') msgHandler = fn; };
+    globalThis.postMessage = (data) => parentPort.postMessage(data);
+
+    vm.runInThisContext(${JSON.stringify(workerSource)}, { filename: 'embedded-worker.js' });
+
+    if (savedModule !== undefined) globalThis.module = savedModule;
+    if (savedExports !== undefined) globalThis.exports = savedExports;
+
+    parentPort.on('message', (data) => {
+      if (msgHandler) msgHandler({ data });
+    });
+    parentPort.postMessage({
+      ready: true,
+      hasInitSqlJs: typeof globalThis.initSqlJs === 'function',
+      hasPapa: typeof globalThis.Papa?.parse === 'function',
+      hasEngine: typeof globalThis.DatabaseEngine === 'function'
+    });
+  `;
+
+  const results = await new Promise((resolve, reject) => {
+    const w = new Worker(harness, { eval: true });
+    const out = {};
+    w.on('message', (msg) => {
+      if (msg.type === 'PROGRESS') return;
+      if (msg.ready) {
+        out.ready = msg;
+        w.postMessage({ id: 1, action: 'initEmpty', payload: {} });
+      } else if (msg.id === 1) {
+        out.initResp = msg;
+        w.postMessage({
+          id: 2,
+          action: 'importCsv',
+          payload: {
+            file: 'id,nama,status\n1,Budi,OPEN\n2,Ani,CLOSED\n',
+            fileName: 'smoke.csv',
+            fileSize: 40,
+            mode: 'new'
+          }
+        });
+      } else if (msg.id === 2) {
+        out.importResp = msg;
+        w.postMessage({
+          id: 3,
+          action: 'queryTable',
+          payload: {
+            tableName: msg.result.table.tableName,
+            search: '^budi$',
+            searchColumn: 'nama',
+            searchOptions: { regex: true, caseSensitive: false }
+          }
+        });
+      } else if (msg.id === 3) {
+        out.queryResp = msg;
+        w.terminate().then(() => resolve(out), reject);
+      }
+    });
+    w.on('error', reject);
+  });
+
+  assert.equal(results.ready.hasInitSqlJs, true, 'initSqlJs harus tersedia di global worker');
+  assert.equal(results.ready.hasPapa, true, 'PapaParse harus tersedia di global worker');
+  assert.equal(results.ready.hasEngine, true, 'DatabaseEngine harus tersedia di global worker');
+  assert.ok(results.initResp.ok, 'initEmpty di worker harus sukses: ' + JSON.stringify(results.initResp));
+  assert.equal(results.initResp.result.stats.health, 'ok');
+  assert.equal(results.initResp.result.tables.length, 0);
+  assert.ok(results.importResp.ok, 'importCsv di worker harus sukses');
+  assert.equal(results.importResp.result.rowsInserted, 2);
+  assert.ok(results.queryResp.ok, 'queryTable regex di worker harus sukses');
+  assert.equal(results.queryResp.result.totalMatches, 1);
+  assert.equal(results.queryResp.result.rows[0].nama, 'Budi');
+});

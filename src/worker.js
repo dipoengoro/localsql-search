@@ -1,0 +1,121 @@
+(function () {
+  'use strict';
+
+  let engine = null;
+  let initPromise = null;
+
+  async function ensureEngine() {
+    if (engine) return engine;
+    if (!initPromise) {
+      initPromise = (async () => {
+        const initSqlJs = self.initSqlJs || globalThis.initSqlJs;
+        if (typeof initSqlJs !== 'function') {
+          throw new Error('initSqlJs tidak tersedia di dalam Web Worker.');
+        }
+        const Papa = self.Papa || globalThis.Papa;
+        if (!Papa || typeof Papa.parse !== 'function') {
+          throw new Error('PapaParse tidak tersedia di dalam Web Worker.');
+        }
+        const SQL = await initSqlJs({ useOldExtensionFunctions: false });
+        engine = new self.DatabaseEngine(SQL, Papa);
+        return engine;
+      })();
+    }
+    return initPromise;
+  }
+
+  function serializeError(err) {
+    return {
+      errorCode: err && err.errorCode ? err.errorCode : 'WORKER_ERROR',
+      message: err && err.message ? err.message : String(err)
+    };
+  }
+
+  self.addEventListener('message', async (event) => {
+    const msg = event.data || {};
+    const { id, action, payload } = msg;
+    if (id == null || !action) return;
+
+    try {
+      const eng = await ensureEngine();
+      let result;
+      let transfer = [];
+
+      switch (action) {
+        case 'initEmpty':
+          result = eng.initEmpty();
+          break;
+        case 'loadDatabase':
+          result = eng.loadFromUint8Array(payload.buffer);
+          break;
+        case 'getSummary':
+          result = {
+            tables: eng.listTables(),
+            settings: eng.getSettings(),
+            stats: eng.getStats()
+          };
+          break;
+        case 'inspectCsvPreview':
+          result = await eng.inspectCsvPreview(payload.file, payload.options);
+          break;
+        case 'importCsv':
+          result = await eng.importCsv({
+            fileOrText: payload.file,
+            fileName: payload.fileName,
+            fileSize: payload.fileSize,
+            mode: payload.mode,
+            tableName: payload.tableName,
+            displayName: payload.displayName,
+            delimiter: payload.delimiter,
+            addMissingColumns: payload.addMissingColumns,
+            onProgress: (progress) => {
+              self.postMessage({ type: 'PROGRESS', id, ...progress });
+            }
+          });
+          break;
+        case 'queryTable':
+          result = eng.queryTable(payload);
+          break;
+        case 'updateTableColumns':
+          result = {
+            table: eng.updateTableColumns(payload.tableName, payload.columns),
+            tables: eng.listTables()
+          };
+          break;
+        case 'renameTable':
+          result = {
+            table: eng.renameTable(payload.tableName, payload.displayName),
+            tables: eng.listTables()
+          };
+          break;
+        case 'deleteTable':
+          result = eng.deleteTable(payload.tableName);
+          break;
+        case 'getSettings':
+          result = eng.getSettings();
+          break;
+        case 'setSettings':
+          result = eng.setSettings(payload);
+          break;
+        case 'getStats':
+          result = eng.getStats();
+          break;
+        case 'exportSqliteBytes': {
+          const bytes = eng.exportSqliteBytes();
+          result = { buffer: bytes.buffer, byteLength: bytes.byteLength };
+          transfer = [bytes.buffer];
+          break;
+        }
+        case 'exportQueryCsv':
+          result = eng.exportQueryCsv(payload);
+          break;
+        default:
+          throw new Error(`Aksi worker tidak dikenal: ${action}`);
+      }
+
+      self.postMessage({ id, ok: true, result }, transfer);
+    } catch (err) {
+      self.postMessage({ id, ok: false, error: serializeError(err) });
+    }
+  });
+})();

@@ -1,0 +1,1793 @@
+(function () {
+  'use strict';
+
+  const APP_VERSION = window.__APP_VERSION__ || '1.0.0';
+  const STORAGE_THEME_KEY = 'lsql-color-scheme';
+  const WARN_BYTES = 50 * 1024 * 1024;
+  const DANGER_FILE_BYTES = 150 * 1024 * 1024;
+  const HIGH_DB_BYTES = 120 * 1024 * 1024;
+
+  // --- Utilities ---
+  function formatBytes(bytes) {
+    const b = Number(bytes) || 0;
+    if (b < 1024) return b + ' B';
+    if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+    return (b / (1024 * 1024)).toFixed(b >= 10 * 1024 * 1024 ? 1 : 2) + ' MB';
+  }
+
+  function formatNumber(n) {
+    return Number(n || 0).toLocaleString('id-ID');
+  }
+
+  function escapeRegex(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function parseVersion(v) {
+    const cleaned = String(v || '').trim().replace(/^v/i, '').split('-')[0];
+    const parts = cleaned.split('.').map((p) => parseInt(p, 10));
+    return [parts[0] || 0, parts[1] || 0, parts[2] || 0];
+  }
+
+  function compareSemver(a, b) {
+    const pa = parseVersion(a);
+    const pb = parseVersion(b);
+    for (let i = 0; i < 3; i++) {
+      if (pa[i] !== pb[i]) return pa[i] - pb[i];
+    }
+    return 0;
+  }
+
+  function setStoredTheme(val) {
+    try {
+      if (val === 'light' || val === 'dark') {
+        localStorage.setItem(STORAGE_THEME_KEY, val);
+      } else {
+        localStorage.removeItem(STORAGE_THEME_KEY);
+      }
+    } catch (_e) {}
+  }
+
+  function applyColorScheme(pref) {
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    const content = pref === 'light' || pref === 'dark' ? pref : 'light dark';
+    if (meta) meta.setAttribute('content', content);
+    setStoredTheme(pref);
+    const sysLabel = $('theme-system-label');
+    if (sysLabel) {
+      const osDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      sysLabel.textContent = `Sistem (${osDark ? 'Gelap' : 'Terang'})`;
+    }
+  }
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function el(tag, attrs, children) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v == null || v === false) continue;
+        if (k === 'className') node.className = v;
+        else if (k === 'textContent') node.textContent = v;
+        else if (k === 'style' && typeof v === 'object') Object.assign(node.style, v);
+        else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2).toLowerCase(), v);
+        else node.setAttribute(k, v === true ? '' : String(v));
+      }
+    }
+    if (Array.isArray(children)) {
+      for (const ch of children) {
+        if (ch == null || ch === false) continue;
+        node.appendChild(typeof ch === 'string' ? document.createTextNode(ch) : ch);
+      }
+    } else if (typeof children === 'string') {
+      node.appendChild(document.createTextNode(children));
+    }
+    return node;
+  }
+
+  function showToast(message, kind) {
+    const container = $('toast-container');
+    const toast = el('div', {
+      className: 'toast' + (kind === 'error' ? ' toast-error' : kind === 'ok' ? ' toast-ok' : ''),
+      textContent: message
+    });
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.remove();
+    }, kind === 'error' ? 5000 : 2800);
+  }
+
+  function announceStatus(message) {
+    const live = $('live-status');
+    if (!live) return;
+    live.textContent = '';
+    requestAnimationFrame(() => {
+      live.textContent = message;
+    });
+  }
+
+  function copyText(text, label) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        () => showToast((label || 'Teks') + ' disalin.', 'ok'),
+        () => fallbackCopy(text, label)
+      );
+    } else {
+      fallbackCopy(text, label);
+    }
+  }
+
+  function fallbackCopy(text, label) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast((label || 'Teks') + ' disalin.', 'ok');
+    } catch (_e) {
+      showToast('Gagal menyalin ke clipboard.', 'error');
+    }
+    ta.remove();
+  }
+
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  // --- Worker RPC Client ---
+  class WorkerClient {
+    constructor() {
+      const sourceEl = $('lsql-worker-source');
+      if (!sourceEl) throw new Error('Sumber worker tidak ditemukan.');
+      const blob = new Blob([sourceEl.textContent], { type: 'text/javascript' });
+      this.workerUrl = URL.createObjectURL(blob);
+      this.worker = new Worker(this.workerUrl);
+      this.nextId = 1;
+      this.pending = new Map();
+
+      this.worker.addEventListener('message', (event) => {
+        const data = event.data || {};
+        if (data.type === 'PROGRESS') {
+          const entry = this.pending.get(data.id);
+          if (entry && entry.onProgress) entry.onProgress(data);
+          return;
+        }
+        const entry = this.pending.get(data.id);
+        if (!entry) return;
+        this.pending.delete(data.id);
+        if (data.ok) {
+          entry.resolve(data.result);
+        } else {
+          const err = new Error((data.error && data.error.message) || 'Terjadi kesalahan pada worker.');
+          err.errorCode = data.error && data.error.errorCode;
+          entry.reject(err);
+        }
+      });
+
+      this.worker.addEventListener('error', (event) => {
+        showToast('Worker error: ' + (event.message || 'unknown'), 'error');
+      });
+    }
+
+    call(action, payload, options) {
+      const opts = options || {};
+      const id = this.nextId++;
+      return new Promise((resolve, reject) => {
+        this.pending.set(id, { resolve, reject, onProgress: opts.onProgress });
+        this.worker.postMessage({ id, action, payload }, opts.transfer || []);
+      });
+    }
+  }
+
+  // --- Application State ---
+  const state = {
+    worker: null,
+    tables: [],
+    settings: {
+      theme: 'system',
+      github_repo: '',
+      github_branch: 'main',
+      github_asset_name: 'localsql.html',
+      auto_check_update: 'true',
+      page_size: '100',
+      highlight_matches: 'true',
+      compact_mode: 'false',
+      search_visible_only: 'false',
+      active_table: ''
+    },
+    stats: {
+      dbBytes: 0,
+      totalRows: 0,
+      tableCount: 0,
+      health: 'ok'
+    },
+    activeTable: '',
+    currentDbFileName: '',
+    dirty: false,
+    search: '',
+    searchColumn: '__all__',
+    searchOptions: {
+      caseSensitive: false,
+      wholeWord: false,
+      exactMatch: false,
+      regex: false
+    },
+    filters: [],
+    filterLogic: 'AND',
+    sortColumn: '',
+    sortDir: 'asc',
+    page: 1,
+    pageSize: 100,
+    totalMatches: 0,
+    totalTableRows: 0,
+    totalPages: 1,
+    lastRows: [],
+    lastQuerySeq: 0,
+    importFile: null,
+    importPreview: null,
+    importing: false,
+    activeDetailRow: null,
+    availableUpdate: null,
+    colSearchQuery: '',
+    filterIdCounter: 1
+  };
+
+  let searchDebounceTimer = null;
+
+  function getActiveTableMeta() {
+    return state.tables.find((t) => t.tableName === state.activeTable) || null;
+  }
+
+  function markDirty(isDirty) {
+    state.dirty = Boolean(isDirty);
+    $('dirty-dot').hidden = !state.dirty;
+    $('save-dirty-dot').hidden = !state.dirty;
+    updateDbIndicator();
+  }
+
+  function updateDbIndicator() {
+    const ind = $('db-file-indicator');
+    const nameEl = $('db-file-name');
+    if (state.tables.length === 0 && !state.currentDbFileName) {
+      ind.hidden = true;
+      return;
+    }
+    ind.hidden = false;
+    nameEl.textContent = state.currentDbFileName || 'database-baru.sqlite';
+  }
+
+  function renderSidebar() {
+    const list = $('table-list');
+    list.textContent = '';
+
+    if (state.tables.length === 0) {
+      const p = el('p', { className: 'sidebar-empty' }, [
+        'Belum ada tabel. Import CSV atau buka file ',
+        el('code', { textContent: '.sqlite' }),
+        '.'
+      ]);
+      list.appendChild(p);
+    } else {
+      for (const t of state.tables) {
+        const isActive = t.tableName === state.activeTable;
+        const btn = el(
+          'button',
+          {
+            type: 'button',
+            className: 'table-item' + (isActive ? ' active' : ''),
+            'aria-current': isActive ? 'true' : null,
+            onClick: () => selectTable(t.tableName)
+          },
+          [
+            el('div', { className: 'table-item-main' }, [
+              el('span', { className: 'table-item-name', textContent: t.displayName, title: t.displayName }),
+              el('span', {
+                className: 'table-item-meta',
+                textContent: `${formatNumber(t.rowCount)} baris • ${t.columns.length} kol`
+              })
+            ])
+          ]
+        );
+        list.appendChild(btn);
+      }
+    }
+
+    // Memory stats
+    const st = state.stats || { dbBytes: 0, totalRows: 0, tableCount: 0, health: 'ok' };
+    $('stat-db-bytes').textContent = formatBytes(st.dbBytes);
+    $('stat-total-rows').textContent = formatNumber(st.totalRows);
+    $('stat-table-count').textContent = formatNumber(st.tableCount);
+
+    const badge = $('memory-health-badge');
+    const fill = $('memory-meter-fill');
+    const meter = $('memory-meter');
+    const mb = st.dbBytes / (1024 * 1024);
+    const pct = Math.min(100, Math.round((st.dbBytes / HIGH_DB_BYTES) * 100));
+    fill.style.width = pct + '%';
+    meter.setAttribute('aria-valuenow', String(Math.round(mb)));
+
+    badge.className = 'health-badge health-' + st.health;
+    fill.className = 'meter-fill health-' + st.health;
+    badge.textContent =
+      st.health === 'high' ? 'Batas Tinggi' : st.health === 'warn' ? 'Waspada' : 'Optimal';
+  }
+
+  function updateVisibility() {
+    const hasActive = Boolean(getActiveTableMeta());
+    $('empty-state').hidden = hasActive;
+    $('table-workspace').hidden = !hasActive;
+    updateDbIndicator();
+  }
+
+  async function selectTable(tableName, preserveQuery) {
+    const meta = state.tables.find((t) => t.tableName === tableName);
+    if (!meta) return;
+    state.activeTable = tableName;
+    if (!preserveQuery) {
+      state.page = 1;
+      state.sortColumn = '';
+      state.sortDir = 'asc';
+      state.searchColumn = '__all__';
+      state.filters = [];
+      renderFilterRows();
+    }
+    state.settings.active_table = tableName;
+    state.worker.call('setSettings', { active_table: tableName }).catch(() => {});
+
+    populateSearchColumnOptions(meta);
+    renderSidebar();
+    updateVisibility();
+    $('active-table-title').textContent = meta.displayName;
+    $('active-table-meta').textContent = `${formatNumber(meta.rowCount)} baris • ${meta.columns.length} kolom • ±${formatBytes(meta.approxBytes)}`;
+    updateColumnCountBadge(meta);
+    renderColumnManager();
+    await runQuery();
+  }
+
+  function populateSearchColumnOptions(meta) {
+    const sel = $('search-column-select');
+    const prev = state.searchColumn;
+    sel.textContent = '';
+    sel.appendChild(el('option', { value: '__all__', textContent: 'Semua Kolom' }));
+    for (const col of meta.columns) {
+      sel.appendChild(el('option', { value: col.name, textContent: col.label || col.name }));
+    }
+    const valid = prev === '__all__' || meta.columns.some((c) => c.name === prev);
+    sel.value = valid ? prev : '__all__';
+    state.searchColumn = sel.value;
+  }
+
+  function updateColumnCountBadge(meta) {
+    const visibleCount = meta.columns.filter((c) => c.visible).length;
+    $('column-count-badge').textContent = `${visibleCount}/${meta.columns.length}`;
+  }
+
+  function buildHighlightRegex() {
+    if (state.settings.highlight_matches !== 'true') return null;
+    if (!state.search) return null;
+    const { caseSensitive, wholeWord, exactMatch, regex } = state.searchOptions;
+    try {
+      if (regex) {
+        const pat = exactMatch ? `^(?:${state.search})$` : state.search;
+        return new RegExp(pat, caseSensitive ? 'g' : 'gi');
+      }
+      if (exactMatch) {
+        return new RegExp(`^${escapeRegex(state.search)}$`, caseSensitive ? 'g' : 'gi');
+      }
+      if (wholeWord) {
+        return new RegExp(`\\b${escapeRegex(state.search)}\\b`, caseSensitive ? 'g' : 'gi');
+      }
+      return new RegExp(escapeRegex(state.search), caseSensitive ? 'g' : 'gi');
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  function appendHighlightedText(parent, text, regex) {
+    if (!text) return;
+    if (!regex) {
+      parent.appendChild(document.createTextNode(text));
+      return;
+    }
+    regex.lastIndex = 0;
+    let lastIdx = 0;
+    let match;
+    let guard = 0;
+    while ((match = regex.exec(text)) !== null && guard < 100) {
+      guard++;
+      if (match.index > lastIdx) {
+        parent.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+      }
+      const matchedText = match[0];
+      if (!matchedText) {
+        regex.lastIndex++;
+        continue;
+      }
+      parent.appendChild(el('mark', { className: 'hl', textContent: matchedText }));
+      lastIdx = match.index + matchedText.length;
+    }
+    if (lastIdx < text.length) {
+      parent.appendChild(document.createTextNode(text.slice(lastIdx)));
+    }
+  }
+
+  async function runQuery() {
+    const meta = getActiveTableMeta();
+    if (!meta) return;
+    const seq = ++state.lastQuerySeq;
+    const searchErrorEl = $('search-error');
+    searchErrorEl.hidden = true;
+    searchErrorEl.textContent = '';
+
+    try {
+      const res = await state.worker.call('queryTable', {
+        tableName: meta.tableName,
+        search: state.search,
+        searchColumn: state.searchColumn,
+        searchOptions: state.searchOptions,
+        filters: state.filters,
+        filterLogic: state.filterLogic,
+        sortColumn: state.sortColumn,
+        sortDir: state.sortDir,
+        page: state.page,
+        pageSize: state.pageSize,
+        visibleColumnsOnly: state.settings.search_visible_only === 'true'
+      });
+
+      if (seq !== state.lastQuerySeq) return;
+
+      state.totalMatches = res.totalMatches;
+      state.totalTableRows = res.totalTableRows;
+      state.totalPages = res.totalPages;
+      state.page = res.page;
+      state.lastRows = res.rows;
+
+      const idx = state.tables.findIndex((t) => t.tableName === res.tableName);
+      if (idx !== -1) {
+        state.tables[idx].columns = res.columns;
+        state.tables[idx].rowCount = res.totalTableRows;
+      }
+
+      renderTable(state.tables[idx] || meta, res.rows);
+      updatePaginationUI();
+
+      $('search-summary').textContent =
+        `${formatNumber(res.totalMatches)} / ${formatNumber(res.totalTableRows)} baris • ${res.elapsedMs} ms`;
+      $('table-caption').textContent =
+        `Tabel ${meta.displayName}, menampilkan ${formatNumber(res.rows.length)} dari ${formatNumber(res.totalMatches)} baris`;
+      announceStatus(
+        `Menampilkan ${res.rows.length} baris dari ${res.totalMatches} hasil pada tabel ${meta.displayName}`
+      );
+    } catch (err) {
+      if (seq !== state.lastQuerySeq) return;
+      searchErrorEl.hidden = false;
+      searchErrorEl.textContent = err.message || 'Gagal menjalankan pencarian.';
+      $('search-summary').textContent = 'Query error';
+    }
+  }
+
+  function renderTable(meta, rows) {
+    const table = $('data-table');
+    table.classList.toggle('compact', state.settings.compact_mode === 'true');
+    const thead = $('table-head');
+    const tbody = $('table-body');
+    const emptyRes = $('table-empty-results');
+
+    thead.textContent = '';
+    tbody.textContent = '';
+
+    const visibleCols = meta.columns.filter((c) => c.visible);
+    const colsToRender = visibleCols.length ? visibleCols : [];
+
+    // Header Row
+    const headRow = el('tr');
+    const numTh = el('th', { scope: 'col', className: 'col-rownum', textContent: '#' });
+    headRow.appendChild(numTh);
+
+    for (const col of colsToRender) {
+      const th = el('th', {
+        scope: 'col',
+        style: { width: col.width + 'px', minWidth: col.width + 'px', maxWidth: col.width + 'px' }
+      });
+      if (state.sortColumn === col.name) {
+        th.setAttribute('aria-sort', state.sortDir === 'desc' ? 'descending' : 'ascending');
+      }
+
+      const sortBtn = el(
+        'button',
+        {
+          type: 'button',
+          className: 'sort-btn',
+          commandfor: 'data-table',
+          command: '--sort',
+          'aria-description': 'Sortable',
+          'data-col': col.name,
+          title: col.label || col.name
+        },
+        [
+          el('span', { className: 'sort-label', textContent: col.label || col.name }),
+          el('span', { className: 'sort-indicator', 'aria-hidden': 'true' })
+        ]
+      );
+
+      // Fallback click listener ONLY when Invoker Commands are unsupported
+      if (!('commandForElement' in HTMLButtonElement.prototype)) {
+        sortBtn.addEventListener('click', () => handleSort(sortBtn));
+      }
+
+      const resizer = el('span', {
+        className: 'col-resizer',
+        title: 'Seret untuk ubah lebar, double-click untuk shrink/normal'
+      });
+      bindResizer(resizer, th, col);
+
+      th.appendChild(sortBtn);
+      th.appendChild(resizer);
+      headRow.appendChild(th);
+    }
+    thead.appendChild(headRow);
+
+    if (!rows.length || !colsToRender.length) {
+      emptyRes.hidden = false;
+      return;
+    }
+    emptyRes.hidden = true;
+
+    const hlRegex = buildHighlightRegex();
+    const startIndex = (state.page - 1) * state.pageSize;
+    const frag = document.createDocumentFragment();
+
+    rows.forEach((rowObj, idx) => {
+      const tr = el('tr', {
+        onClick: () => openRowDetail(rowObj, startIndex + idx + 1)
+      });
+      tr.appendChild(
+        el('th', {
+          scope: 'row',
+          className: 'col-rownum',
+          textContent: String(startIndex + idx + 1)
+        })
+      );
+
+      for (const col of colsToRender) {
+        const val = rowObj[col.name] == null ? '' : String(rowObj[col.name]);
+        const shouldHl =
+          hlRegex && (state.searchColumn === '__all__' || state.searchColumn === col.name);
+        const td = el('td', {
+          title: val.length > 40 ? val.slice(0, 300) : null,
+          style: { width: col.width + 'px', maxWidth: col.width + 'px' }
+        });
+        appendHighlightedText(td, val, shouldHl ? hlRegex : null);
+        tr.appendChild(td);
+      }
+      frag.appendChild(tr);
+    });
+    tbody.appendChild(frag);
+  }
+
+  function handleSort(button) {
+    const colName = button.getAttribute('data-col');
+    if (!colName) return;
+    if (state.sortColumn === colName) {
+      state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+      state.sortColumn = colName;
+      state.sortDir = 'asc';
+    }
+    state.page = 1;
+    runQuery();
+  }
+
+  function bindResizer(resizer, th, col) {
+    resizer.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startWidth = col.width;
+      resizer.classList.add('dragging');
+      resizer.setPointerCapture(e.pointerId);
+
+      const onMove = (ev) => {
+        const nextWidth = Math.max(56, Math.min(900, Math.round(startWidth + (ev.clientX - startX))));
+        col.width = nextWidth;
+        th.style.width = nextWidth + 'px';
+        th.style.minWidth = nextWidth + 'px';
+        th.style.maxWidth = nextWidth + 'px';
+      };
+
+      const onUp = () => {
+        resizer.classList.remove('dragging');
+        resizer.removeEventListener('pointermove', onMove);
+        resizer.removeEventListener('pointerup', onUp);
+        resizer.removeEventListener('pointercancel', onUp);
+        persistColumnsConfig();
+        renderTable(getActiveTableMeta(), state.lastRows);
+        renderColumnManager();
+      };
+
+      resizer.addEventListener('pointermove', onMove);
+      resizer.addEventListener('pointerup', onUp);
+      resizer.addEventListener('pointercancel', onUp);
+    });
+
+    resizer.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      col.width = col.width <= 105 ? 200 : 90;
+      persistColumnsConfig();
+      renderTable(getActiveTableMeta(), state.lastRows);
+      renderColumnManager();
+    });
+  }
+
+  async function persistColumnsConfig() {
+    const meta = getActiveTableMeta();
+    if (!meta) return;
+    try {
+      const res = await state.worker.call('updateTableColumns', {
+        tableName: meta.tableName,
+        columns: meta.columns
+      });
+      state.tables = res.tables;
+      markDirty(true);
+      updateColumnCountBadge(res.table);
+    } catch (err) {
+      showToast('Gagal menyimpan konfigurasi kolom: ' + err.message, 'error');
+    }
+  }
+
+  function updatePaginationUI() {
+    const start = state.totalMatches === 0 ? 0 : (state.page - 1) * state.pageSize + 1;
+    const end = Math.min(state.totalMatches, state.page * state.pageSize);
+    $('page-range-label').textContent = `${formatNumber(start)}–${formatNumber(end)} dari ${formatNumber(state.totalMatches)}`;
+    $('page-jump-input').value = String(state.page);
+    $('page-jump-input').max = String(state.totalPages);
+    $('page-total-label').textContent = `/ ${formatNumber(state.totalPages)}`;
+    $('btn-page-first').disabled = state.page <= 1;
+    $('btn-page-prev').disabled = state.page <= 1;
+    $('btn-page-next').disabled = state.page >= state.totalPages;
+    $('btn-page-last').disabled = state.page >= state.totalPages;
+  }
+
+  // --- Column Manager ---
+  function renderColumnManager() {
+    const meta = getActiveTableMeta();
+    const list = $('col-manager-list');
+    list.textContent = '';
+    if (!meta) return;
+
+    const filter = state.colSearchQuery.trim().toLowerCase();
+    const cols = meta.columns;
+
+    cols.forEach((col, idx) => {
+      if (filter && !(col.label || col.name).toLowerCase().includes(filter)) return;
+
+      const checkbox = el('input', {
+        type: 'checkbox',
+        checked: col.visible,
+        onChange: () => {
+          col.visible = checkbox.checked;
+          persistColumnsConfig();
+          renderTable(meta, state.lastRows);
+          updateColumnCountBadge(meta);
+        }
+      });
+
+      const widthInput = el('input', {
+        type: 'number',
+        className: 'col-width-input',
+        min: '56',
+        max: '900',
+        value: String(col.width),
+        'aria-label': `Lebar kolom ${col.label || col.name}`,
+        onChange: () => {
+          const val = Math.max(56, Math.min(900, parseInt(widthInput.value, 10) || 180));
+          col.width = val;
+          widthInput.value = String(val);
+          persistColumnsConfig();
+          renderTable(meta, state.lastRows);
+        }
+      });
+
+      const upBtn = el('button', {
+        type: 'button',
+        className: 'icon-btn icon-btn-sm',
+        textContent: '↑',
+        title: 'Geser ke atas',
+        disabled: idx === 0,
+        onClick: () => moveColumn(idx, -1)
+      });
+
+      const downBtn = el('button', {
+        type: 'button',
+        className: 'icon-btn icon-btn-sm',
+        textContent: '↓',
+        title: 'Geser ke bawah',
+        disabled: idx === cols.length - 1,
+        onClick: () => moveColumn(idx, 1)
+      });
+
+      const item = el('div', { className: 'col-manager-item' }, [
+        el('label', { className: 'col-manager-check', title: col.label || col.name }, [
+          checkbox,
+          el('span', { textContent: col.label || col.name })
+        ]),
+        el('div', { className: 'col-manager-controls' }, [
+          widthInput,
+          upBtn,
+          downBtn
+        ])
+      ]);
+      list.appendChild(item);
+    });
+  }
+
+  function moveColumn(index, delta) {
+    const meta = getActiveTableMeta();
+    if (!meta) return;
+    const target = index + delta;
+    if (target < 0 || target >= meta.columns.length) return;
+    const cols = meta.columns;
+    const tmp = cols[index];
+    cols[index] = cols[target];
+    cols[target] = tmp;
+    cols.forEach((c, i) => {
+      c.order = i;
+    });
+    persistColumnsConfig();
+    renderTable(meta, state.lastRows);
+    renderColumnManager();
+  }
+
+  function bulkUpdateColumns(mutator) {
+    const meta = getActiveTableMeta();
+    if (!meta) return;
+    mutator(meta.columns);
+    persistColumnsConfig();
+    renderTable(meta, state.lastRows);
+    renderColumnManager();
+    updateColumnCountBadge(meta);
+  }
+
+  // --- Filter Builder ---
+  const FILTER_OPERATORS = [
+    { value: 'contains', label: 'Mengandung' },
+    { value: 'not_contains', label: 'Tidak mengandung' },
+    { value: 'exact', label: 'Sama persis' },
+    { value: 'not_exact', label: 'Tidak sama' },
+    { value: 'starts_with', label: 'Diawali' },
+    { value: 'ends_with', label: 'Diakhiri' },
+    { value: 'regex', label: 'Regex' },
+    { value: 'is_empty', label: 'Kosong' },
+    { value: 'not_empty', label: 'Tidak kosong' },
+    { value: 'gt', label: 'Angka >' },
+    { value: 'gte', label: 'Angka >=' },
+    { value: 'lt', label: 'Angka <' },
+    { value: 'lte', label: 'Angka <=' }
+  ];
+
+  function updateFilterCountBadge() {
+    const activeCount = state.filters.filter(
+      (f) => f.operator === 'is_empty' || f.operator === 'not_empty' || String(f.value || '') !== ''
+    ).length;
+    const badge = $('filter-count-badge');
+    badge.hidden = activeCount === 0;
+    badge.textContent = String(activeCount);
+  }
+
+  function renderFilterRows() {
+    const meta = getActiveTableMeta();
+    const container = $('filter-rows');
+    container.textContent = '';
+    updateFilterCountBadge();
+    if (!meta) return;
+
+    state.filters.forEach((f) => {
+      const colSel = el(
+        'select',
+        {
+          'aria-label': 'Pilih kolom filter',
+          onChange: () => {
+            f.column = colSel.value;
+            scheduleQuery();
+          }
+        },
+        meta.columns.map((c) => el('option', { value: c.name, textContent: c.label || c.name }))
+      );
+      colSel.value = f.column;
+
+      const opSel = el(
+        'select',
+        {
+          'aria-label': 'Operator filter',
+          onChange: () => {
+            f.operator = opSel.value;
+            const noVal = f.operator === 'is_empty' || f.operator === 'not_empty';
+            valInput.disabled = noVal;
+            if (noVal) valInput.value = '';
+            updateFilterCountBadge();
+            scheduleQuery();
+          }
+        },
+        FILTER_OPERATORS.map((o) => el('option', { value: o.value, textContent: o.label }))
+      );
+      opSel.value = f.operator;
+
+      const valInput = el('input', {
+        type: 'text',
+        placeholder: 'Nilai filter...',
+        value: f.value || '',
+        disabled: f.operator === 'is_empty' || f.operator === 'not_empty',
+        onInput: () => {
+          f.value = valInput.value;
+          updateFilterCountBadge();
+          scheduleQuery();
+        }
+      });
+
+      const csBtn = el('button', {
+        type: 'button',
+        className: 'toggle-chip',
+        'aria-pressed': f.caseSensitive ? 'true' : 'false',
+        title: 'Case-Sensitive',
+        textContent: 'Aa',
+        onClick: () => {
+          f.caseSensitive = !f.caseSensitive;
+          csBtn.setAttribute('aria-pressed', f.caseSensitive ? 'true' : 'false');
+          scheduleQuery();
+        }
+      });
+
+      const rmBtn = el('button', {
+        type: 'button',
+        className: 'icon-btn icon-btn-sm',
+        title: 'Hapus filter',
+        'aria-label': 'Hapus kondisi filter',
+        textContent: '×',
+        onClick: () => {
+          state.filters = state.filters.filter((x) => x.id !== f.id);
+          renderFilterRows();
+          scheduleQuery();
+        }
+      });
+
+      container.appendChild(el('div', { className: 'filter-row' }, [colSel, opSel, valInput, csBtn, rmBtn]));
+    });
+  }
+
+  function addFilterRow() {
+    const meta = getActiveTableMeta();
+    if (!meta || !meta.columns.length) return;
+    state.filters.push({
+      id: state.filterIdCounter++,
+      column: meta.columns[0].name,
+      operator: 'contains',
+      value: '',
+      caseSensitive: false
+    });
+    renderFilterRows();
+  }
+
+  function scheduleQuery() {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+      state.page = 1;
+      runQuery();
+    }, 180);
+  }
+
+  // --- Row Detail Inspector ---
+  function openRowDetail(rowObj, rowNum) {
+    const meta = getActiveTableMeta();
+    if (!meta) return;
+    state.activeDetailRow = { rowObj, rowNum, columns: meta.columns };
+    $('dialog-row-title').textContent = `Detail Baris #${formatNumber(rowNum)}`;
+    $('dialog-row-subtitle').textContent = `${meta.displayName} • ${meta.columns.length} kolom (termasuk kolom tersembunyi)`;
+
+    const list = $('row-detail-list');
+    list.textContent = '';
+    for (const col of meta.columns) {
+      const val = rowObj[col.name] == null ? '' : String(rowObj[col.name]);
+      list.appendChild(
+        el('div', { className: 'row-detail-item' }, [
+          el('div', { className: 'row-detail-key', textContent: col.label || col.name }),
+          el('div', { className: 'row-detail-val', textContent: val || '—' }),
+          el('button', {
+            type: 'button',
+            className: 'btn btn-xs',
+            textContent: 'Copy',
+            onClick: () => copyText(val, col.label || col.name)
+          })
+        ])
+      );
+    }
+    $('dialog-row-detail').showModal();
+  }
+
+  // --- Import CSV Flow ---
+  function openImportDialog(file, presetMode) {
+    const dlg = $('dialog-import');
+    populateImportTableSelect();
+
+    const mode = presetMode && state.tables.length > 0 ? presetMode : 'new';
+    const modeRadio = dlg.querySelector(`input[name="import-mode"][value="${mode}"]`);
+    if (modeRadio) modeRadio.checked = true;
+    $('radio-mode-append').disabled = state.tables.length === 0;
+    $('radio-mode-replace').disabled = state.tables.length === 0;
+    syncImportModeUI();
+
+    $('import-progress-wrap').hidden = true;
+    $('import-progress-fill').style.width = '0%';
+    $('import-progress-pct').textContent = '0%';
+    $('btn-import-submit').disabled = true;
+    $('btn-import-cancel').disabled = false;
+    $('import-preview-wrap').hidden = true;
+    $('import-size-warning').hidden = true;
+
+    if (file) {
+      setImportFile(file);
+    } else {
+      state.importFile = null;
+      state.importPreview = null;
+      $('import-file-info').textContent = 'Belum ada file dipilih';
+      $('import-new-name').value = '';
+    }
+
+    if (!dlg.open) dlg.showModal();
+  }
+
+  function populateImportTableSelect() {
+    const sel = $('import-existing-table');
+    sel.textContent = '';
+    for (const t of state.tables) {
+      sel.appendChild(
+        el('option', {
+          value: t.tableName,
+          textContent: `${t.displayName} (${formatNumber(t.rowCount)} baris, ${t.columns.length} kol)`
+        })
+      );
+    }
+    if (state.activeTable) sel.value = state.activeTable;
+  }
+
+  function getSelectedImportMode() {
+    const checked = document.querySelector('input[name="import-mode"]:checked');
+    return checked ? checked.value : 'new';
+  }
+
+  function syncImportModeUI() {
+    const mode = getSelectedImportMode();
+    $('import-target-new').hidden = mode !== 'new';
+    $('import-target-existing').hidden = mode === 'new';
+    $('import-add-missing-wrap').hidden = mode !== 'append';
+    if (state.importFile) {
+      refreshImportPreview();
+    }
+  }
+
+  function setImportFile(file) {
+    state.importFile = file;
+    $('import-file-info').textContent = `${file.name} (${formatBytes(file.size)})`;
+    const baseName = file.name.replace(/\.(csv|tsv|txt)$/i, '');
+    $('import-new-name').value = baseName;
+
+    const warn = $('import-size-warning');
+    if (file.size >= DANGER_FILE_BYTES) {
+      warn.hidden = false;
+      warn.className = 'alert-box alert-danger';
+      warn.textContent = `Peringatan: Ukuran file ${formatBytes(file.size)} melebihi 150 MB. Di mode file:/// seluruh database dimuat di RAM browser, sehingga berisiko lambat atau tab kehabisan memori.`;
+    } else if (file.size >= WARN_BYTES) {
+      warn.hidden = false;
+      warn.className = 'alert-box';
+      warn.textContent = `Perhatian: Ukuran file ${formatBytes(file.size)} cukup besar. Proses import mungkin membutuhkan beberapa detik. Disarankan langsung klik Simpan .sqlite setelah selesai.`;
+    } else {
+      warn.hidden = true;
+    }
+
+    refreshImportPreview();
+  }
+
+  async function refreshImportPreview() {
+    if (!state.importFile) return;
+    const mode = getSelectedImportMode();
+    const compareTable = mode !== 'new' ? $('import-existing-table').value : '';
+    const delimiter = $('import-delimiter').value;
+
+    try {
+      const preview = await state.worker.call('inspectCsvPreview', {
+        file: state.importFile,
+        options: { delimiter, compareTable }
+      });
+      state.importPreview = preview;
+      $('import-preview-meta').textContent =
+        `${preview.headers.length} kolom • delimiter: ${preview.delimiter === '\t' ? 'TAB' : `"${preview.delimiter}"`}`;
+
+      const pt = $('import-preview-table');
+      pt.textContent = '';
+      const thead = el('thead');
+      thead.appendChild(el('tr', null, preview.headers.map((h) => el('th', { textContent: h }))));
+      const tbody = el('tbody');
+      preview.previewRows.forEach((row) => {
+        tbody.appendChild(el('tr', null, row.map((v) => el('td', { textContent: v }))));
+      });
+      pt.appendChild(thead);
+      pt.appendChild(tbody);
+      $('import-preview-wrap').hidden = false;
+
+      const diffEl = $('import-schema-diff');
+      if (preview.schemaDiff && mode === 'append') {
+        const d = preview.schemaDiff;
+        diffEl.hidden = false;
+        diffEl.textContent = '';
+        diffEl.appendChild(
+          document.createTextNode(
+            `Cocok: ${d.matched.length} kolom` +
+              (d.added.length ? ` • Kolom baru di CSV: ${d.added.join(', ')}` : '') +
+              (d.missing.length ? ` • Tidak ada di CSV (diisi kosong): ${d.missing.join(', ')}` : '')
+          )
+        );
+      } else {
+        diffEl.hidden = true;
+      }
+
+      $('btn-import-submit').disabled = preview.headers.length === 0;
+    } catch (err) {
+      showToast('Gagal membaca preview CSV: ' + err.message, 'error');
+      $('btn-import-submit').disabled = true;
+    }
+  }
+
+  async function submitImport() {
+    if (!state.importFile || state.importing) return;
+    const mode = getSelectedImportMode();
+    const tableName = mode !== 'new' ? $('import-existing-table').value : '';
+    const displayName = mode === 'new' ? $('import-new-name').value.trim() : '';
+    const delimiter = $('import-delimiter').value;
+    const addMissingColumns = $('import-add-missing').checked;
+
+    state.importing = true;
+    $('btn-import-submit').disabled = true;
+    $('btn-import-cancel').disabled = true;
+    $('import-progress-wrap').hidden = false;
+    $('import-progress-text').textContent = 'Mengimpor data ke SQLite...';
+
+    try {
+      const res = await state.worker.call(
+        'importCsv',
+        {
+          file: state.importFile,
+          fileName: state.importFile.name,
+          fileSize: state.importFile.size,
+          mode,
+          tableName,
+          displayName,
+          delimiter,
+          addMissingColumns
+        },
+        {
+          onProgress: (p) => {
+            const pct = p.totalBytes ? Math.min(100, Math.round((p.bytesProcessed / p.totalBytes) * 100)) : 50;
+            $('import-progress-fill').style.width = pct + '%';
+            $('import-progress-pct').textContent = pct + '%';
+            $('import-progress-text').textContent = `Memproses... ${formatNumber(p.rowsInserted)} baris masuk`;
+          }
+        }
+      );
+
+      state.tables = res.tables;
+      state.stats = res.stats;
+      markDirty(true);
+      $('dialog-import').close();
+      await selectTable(res.table.tableName, false);
+      showToast(`Berhasil import ${formatNumber(res.rowsInserted)} baris ke "${res.table.displayName}".`, 'ok');
+
+      if (res.stats.health === 'high') {
+        showToast('Ukuran database melewati 120 MB. Pertimbangkan menyimpan .sqlite & memecah data besar.', 'error');
+      }
+    } catch (err) {
+      showToast('Import gagal: ' + err.message, 'error');
+    } finally {
+      state.importing = false;
+      $('btn-import-cancel').disabled = false;
+      $('btn-import-submit').disabled = false;
+    }
+  }
+
+  // --- Save / Load SQLite ---
+  async function loadSqliteFile(file) {
+    try {
+      const buf = await file.arrayBuffer();
+      const res = await state.worker.call(
+        'loadDatabase',
+        { buffer: buf },
+        { transfer: [buf] }
+      );
+      state.tables = res.tables;
+      state.stats = res.stats;
+      state.currentDbFileName = file.name;
+      applyLoadedSettings(res.settings);
+      markDirty(false);
+
+      const preferred =
+        res.settings.active_table && state.tables.some((t) => t.tableName === res.settings.active_table)
+          ? res.settings.active_table
+          : state.tables[0]
+            ? state.tables[0].tableName
+            : '';
+
+      if (preferred) {
+        await selectTable(preferred, false);
+      } else {
+        state.activeTable = '';
+        renderSidebar();
+        updateVisibility();
+      }
+      showToast(`Database "${file.name}" dimuat (${formatNumber(res.stats.totalRows)} baris).`, 'ok');
+    } catch (err) {
+      showToast('Gagal membuka file SQLite: ' + err.message, 'error');
+    }
+  }
+
+  async function saveSqliteFile() {
+    try {
+      const res = await state.worker.call('exportSqliteBytes');
+      const blob = new Blob([res.buffer], { type: 'application/x-sqlite3' });
+      const filename = state.currentDbFileName || 'localsql-data.sqlite';
+      triggerBlobDownload(blob, filename);
+      state.currentDbFileName = filename;
+      markDirty(false);
+      showToast(`File "${filename}" (${formatBytes(res.byteLength)}) berhasil disimpan.`, 'ok');
+    } catch (err) {
+      showToast('Gagal menyimpan file SQLite: ' + err.message, 'error');
+    }
+  }
+
+  // --- Export CSV ---
+  function openExportDialog() {
+    const meta = getActiveTableMeta();
+    if (!meta) return;
+    $('export-label-filtered').textContent = `Hasil pencarian / filter saat ini (${formatNumber(state.totalMatches)} baris)`;
+    $('export-label-all').textContent = `Seluruh tabel (${formatNumber(meta.rowCount)} baris)`;
+    $('dialog-export').showModal();
+  }
+
+  async function performExportCsv() {
+    const meta = getActiveTableMeta();
+    if (!meta) return;
+    const rowsScope = (document.querySelector('input[name="export-rows"]:checked') || {}).value || 'filtered';
+    const colsScope = (document.querySelector('input[name="export-cols"]:checked') || {}).value || 'visible';
+    const includeBom = $('export-include-bom').checked;
+
+    try {
+      const res = await state.worker.call('exportQueryCsv', {
+        tableName: meta.tableName,
+        search: state.search,
+        searchColumn: state.searchColumn,
+        searchOptions: state.searchOptions,
+        filters: state.filters,
+        filterLogic: state.filterLogic,
+        sortColumn: state.sortColumn,
+        sortDir: state.sortDir,
+        visibleColumnsOnly: colsScope === 'visible',
+        exportAllRows: rowsScope === 'all',
+        includeBom
+      });
+      const safeName = meta.displayName.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() || 'export';
+      const blob = new Blob([res.csv], { type: 'text/csv;charset=utf-8' });
+      triggerBlobDownload(blob, `${safeName}.csv`);
+      showToast(`Export selesai: ${formatNumber(res.rowCount)} baris, ${res.columnCount} kolom.`, 'ok');
+    } catch (err) {
+      showToast('Gagal export CSV: ' + err.message, 'error');
+    }
+  }
+
+  // --- Settings ---
+  function applyLoadedSettings(s) {
+    state.settings = { ...state.settings, ...(s || {}) };
+    state.pageSize = Math.max(10, parseInt(state.settings.page_size, 10) || 100);
+    $('page-size-select').value = String(state.pageSize);
+    applyColorScheme(state.settings.theme || 'system');
+  }
+
+  function openSettingsDialog() {
+    const s = state.settings;
+    const themeRadio = document.querySelector(`input[name="setting-theme"][value="${s.theme || 'system'}"]`);
+    if (themeRadio) themeRadio.checked = true;
+    applyColorScheme(s.theme || 'system');
+
+    $('setting-page-size').value = String(s.page_size || '100');
+    $('setting-highlight').checked = s.highlight_matches !== 'false';
+    $('setting-compact').checked = s.compact_mode === 'true';
+    $('setting-search-visible').checked = s.search_visible_only === 'true';
+    $('setting-gh-repo').value = s.github_repo || '';
+    $('setting-gh-branch').value = s.github_branch || 'main';
+    $('setting-gh-asset').value = s.github_asset_name || 'localsql.html';
+    $('setting-gh-autocheck').checked = s.auto_check_update !== 'false';
+    $('update-check-result').textContent = '';
+
+    $('dialog-settings').showModal();
+  }
+
+  async function saveSettingsFromDialog() {
+    const theme = (document.querySelector('input[name="setting-theme"]:checked') || {}).value || 'system';
+    const patch = {
+      theme,
+      page_size: $('setting-page-size').value,
+      highlight_matches: $('setting-highlight').checked ? 'true' : 'false',
+      compact_mode: $('setting-compact').checked ? 'true' : 'false',
+      search_visible_only: $('setting-search-visible').checked ? 'true' : 'false',
+      github_repo: $('setting-gh-repo').value.trim(),
+      github_branch: $('setting-gh-branch').value.trim() || 'main',
+      github_asset_name: $('setting-gh-asset').value.trim() || 'localsql.html',
+      auto_check_update: $('setting-gh-autocheck').checked ? 'true' : 'false'
+    };
+
+    try {
+      const next = await state.worker.call('setSettings', patch);
+      applyLoadedSettings(next);
+      markDirty(true);
+      if (getActiveTableMeta()) {
+        await runQuery();
+      }
+      showToast('Pengaturan disimpan di SQLite.', 'ok');
+    } catch (err) {
+      showToast('Gagal menyimpan pengaturan: ' + err.message, 'error');
+    }
+  }
+
+  // --- GitHub Auto-Update ---
+  async function checkForUpdate(manual) {
+    const repo = (manual ? $('setting-gh-repo').value.trim() : state.settings.github_repo || '').replace(
+      /^https?:\/\/github\.com\//i,
+      ''
+    ).replace(/\/+$/, '');
+    const branch = (manual ? $('setting-gh-branch').value.trim() : state.settings.github_branch) || 'main';
+    const assetName = (manual ? $('setting-gh-asset').value.trim() : state.settings.github_asset_name) || 'localsql.html';
+    const resultEl = $('update-check-result');
+
+    if (!repo || !repo.includes('/')) {
+      if (manual) resultEl.textContent = 'Isi repository publik dengan format owner/repo terlebih dahulu.';
+      return;
+    }
+
+    if (manual) resultEl.textContent = 'Mengecek ke GitHub...';
+
+    let remoteInfo = null;
+    try {
+      const relRes = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+        headers: { Accept: 'application/vnd.github+json' }
+      });
+      if (relRes.ok) {
+        const rel = await relRes.json();
+        const tag = rel.tag_name || '';
+        const matchedAsset = Array.isArray(rel.assets)
+          ? rel.assets.find((a) => a.name === assetName || a.name.endsWith('.html'))
+          : null;
+        remoteInfo = {
+          version: tag.replace(/^v/i, ''),
+          tagName: tag,
+          notes: (rel.body || '').split('\n').slice(0, 2).join(' ').slice(0, 180),
+          rawUrls: [
+            `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(tag)}/dist/${encodeURIComponent(assetName)}`,
+            `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(branch)}/dist/${encodeURIComponent(assetName)}`
+          ],
+          fallbackUrl: (matchedAsset && matchedAsset.browser_download_url) || rel.html_url || ''
+        };
+      } else if (relRes.status === 404) {
+        const verRes = await fetch(
+          `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(branch)}/version.json`,
+          { cache: 'no-store' }
+        );
+        if (verRes.ok) {
+          const vj = await verRes.json();
+          const dlPath = (vj.downloadPath || `dist/${assetName}`).replace(/^\/+/, '');
+          remoteInfo = {
+            version: String(vj.version || '').replace(/^v/i, ''),
+            tagName: 'v' + String(vj.version || ''),
+            notes: String(vj.notes || '').slice(0, 180),
+            rawUrls: [`https://raw.githubusercontent.com/${repo}/${encodeURIComponent(branch)}/${dlPath}`],
+            fallbackUrl: `https://github.com/${repo}/blob/${encodeURIComponent(branch)}/${dlPath}`
+          };
+        }
+      } else {
+        throw new Error(`HTTP ${relRes.status}`);
+      }
+    } catch (err) {
+      if (manual) resultEl.textContent = `Gagal cek update (mungkin offline): ${err.message}`;
+      return;
+    }
+
+    if (!remoteInfo || !remoteInfo.version) {
+      if (manual) resultEl.textContent = 'Belum ada rilis atau version.json ditemukan di repo.';
+      return;
+    }
+
+    if (compareSemver(remoteInfo.version, APP_VERSION) > 0) {
+      state.availableUpdate = { ...remoteInfo, assetName };
+      $('update-banner-title').textContent = `Versi baru v${remoteInfo.version} tersedia (saat ini v${APP_VERSION})`;
+      $('update-banner-notes').textContent = remoteInfo.notes ? '— ' + remoteInfo.notes : '';
+      $('update-banner').hidden = false;
+      $('btn-update-status').hidden = false;
+      $('btn-update-status').textContent = `Update v${remoteInfo.version}`;
+      if (manual) resultEl.textContent = `Update tersedia: v${remoteInfo.version}!`;
+    } else if (manual) {
+      resultEl.textContent = `Sudah versi terbaru (v${APP_VERSION}).`;
+    }
+  }
+
+  async function downloadUpdate() {
+    const info = state.availableUpdate;
+    if (!info) return;
+    const btn = $('btn-download-update');
+    btn.disabled = true;
+    btn.textContent = 'Mengunduh...';
+    const saveName = info.assetName.replace(/\.html$/i, '') + `-v${info.version}.html`;
+
+    for (const url of info.rawUrls || []) {
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) continue;
+        const blob = await res.blob();
+        triggerBlobDownload(blob, saveName);
+        showToast(`Update ${saveName} berhasil diunduh. Gantikan file HTML lama lalu buka ulang.`, 'ok');
+        btn.disabled = false;
+        btn.textContent = 'Download Update (.html)';
+        return;
+      } catch (_e) {}
+    }
+
+    if (info.fallbackUrl) {
+      window.open(info.fallbackUrl, '_blank', 'noopener');
+      showToast('Membuka link rilis GitHub untuk mengunduh file HTML terbaru.', 'ok');
+    } else {
+      showToast('Gagal mengunduh file update secara otomatis.', 'error');
+    }
+    btn.disabled = false;
+    btn.textContent = 'Download Update (.html)';
+  }
+
+  // --- Dialog Light Dismiss Fallback (for browsers without closedBy) ---
+  function setupDialogFallbacks() {
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e, dialog) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+        let pressedOutside = false;
+        dialog.addEventListener('pointerdown', (e) => {
+          pressedOutside = outside(e, dialog);
+        });
+        dialog.addEventListener('pointerup', (e) => {
+          if (pressedOutside && outside(e, dialog)) dialog.close();
+        });
+      }
+    }
+
+    // Fallback for declarative command="close"
+    if (!('commandForElement' in HTMLButtonElement.prototype)) {
+      document.querySelectorAll('button[command="close"][commandfor]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = $(btn.getAttribute('commandfor'));
+          if (target && typeof target.close === 'function') target.close();
+        });
+      });
+    }
+
+    // Fallback for Popover API
+    if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
+      const pop = $('column-popover');
+      const trigger = $('btn-column-manager');
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pop.classList.toggle(':popover-open');
+      });
+      document.querySelectorAll('[popovertarget="column-popover"][popovertargetaction="hide"]').forEach((btn) => {
+        btn.addEventListener('click', () => pop.classList.remove(':popover-open'));
+      });
+    }
+  }
+
+  // --- Bind Events ---
+  function bindEvents() {
+    // Sidebar toggle
+    $('btn-toggle-sidebar').addEventListener('click', () => {
+      const sb = $('sidebar');
+      const nextHidden = !sb.hidden;
+      sb.hidden = nextHidden;
+      $('btn-toggle-sidebar').setAttribute('aria-expanded', String(!nextHidden));
+    });
+
+    // Header actions
+    $('btn-import-csv').addEventListener('click', () => openImportDialog(null, 'new'));
+    $('btn-sidebar-add-csv').addEventListener('click', () => openImportDialog(null, 'new'));
+    $('btn-empty-csv').addEventListener('click', () => $('input-quick-csv').click());
+    $('btn-open-sqlite').addEventListener('click', () => $('input-sqlite-file').click());
+    $('btn-empty-sqlite').addEventListener('click', () => $('input-sqlite-file').click());
+    $('btn-save-sqlite').addEventListener('click', saveSqliteFile);
+    $('btn-open-settings').addEventListener('click', openSettingsDialog);
+    $('btn-update-status').addEventListener('click', () => {
+      $('update-banner').hidden = false;
+    });
+    $('btn-download-update').addEventListener('click', downloadUpdate);
+    $('btn-dismiss-update').addEventListener('click', () => {
+      $('update-banner').hidden = true;
+    });
+
+    // File inputs
+    $('input-sqlite-file').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (file) loadSqliteFile(file);
+    });
+    $('input-quick-csv').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (file) openImportDialog(file, 'new');
+    });
+
+    // Global drag & drop + empty dropzone
+    const dz = $('dropzone');
+    const handleFileDrop = (file) => {
+      if (!file) return;
+      if (/\.(sqlite|sqlite3|db)$/i.test(file.name)) {
+        loadSqliteFile(file);
+      } else {
+        openImportDialog(file, state.tables.length ? 'new' : 'new');
+      }
+    };
+    dz.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      $('input-quick-csv').click();
+    });
+    dz.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        $('input-quick-csv').click();
+      }
+    });
+    ['dragenter', 'dragover'].forEach((evt) => {
+      document.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dz.classList.add('drag-over');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      document.addEventListener(evt, (e) => {
+        e.preventDefault();
+        if (evt === 'drop' || !e.relatedTarget) dz.classList.remove('drag-over');
+      });
+    });
+    document.addEventListener('drop', (e) => {
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file && !state.importing) handleFileDrop(file);
+    });
+
+    // Workspace head actions
+    $('btn-append-active').addEventListener('click', () => openImportDialog(null, 'append'));
+    $('btn-rename-active').addEventListener('click', () => {
+      const meta = getActiveTableMeta();
+      if (!meta) return;
+      $('rename-input').value = meta.displayName;
+      $('dialog-rename').showModal();
+    });
+    $('btn-delete-active').addEventListener('click', () => {
+      const meta = getActiveTableMeta();
+      if (!meta) return;
+      $('delete-confirm-text').textContent = `Hapus tabel "${meta.displayName}" (${formatNumber(meta.rowCount)} baris) dari database SQLite di memori?`;
+      $('dialog-delete').showModal();
+    });
+
+    // Search & toggles
+    $('search-column-select').addEventListener('change', (e) => {
+      state.searchColumn = e.target.value;
+      state.page = 1;
+      runQuery();
+    });
+    $('search-input').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      scheduleQuery();
+    });
+
+    const toggleBindings = [
+      ['opt-case', 'caseSensitive'],
+      ['opt-word', 'wholeWord'],
+      ['opt-exact', 'exactMatch'],
+      ['opt-regex', 'regex']
+    ];
+    toggleBindings.forEach(([id, key]) => {
+      $(id).addEventListener('click', () => {
+        state.searchOptions[key] = !state.searchOptions[key];
+        $(id).setAttribute('aria-pressed', state.searchOptions[key] ? 'true' : 'false');
+        state.page = 1;
+        runQuery();
+      });
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && getActiveTableMeta()) {
+        e.preventDefault();
+        $('search-input').focus();
+        $('search-input').select();
+      } else if (e.key === '/' && document.activeElement === document.body && getActiveTableMeta()) {
+        e.preventDefault();
+        $('search-input').focus();
+      } else if (e.altKey && getActiveTableMeta()) {
+        const k = e.key.toLowerCase();
+        if (k === 'c') { e.preventDefault(); $('opt-case').click(); }
+        if (k === 'w') { e.preventDefault(); $('opt-word').click(); }
+        if (k === 'e') { e.preventDefault(); $('opt-exact').click(); }
+        if (k === 'r') { e.preventDefault(); $('opt-regex').click(); }
+      }
+    });
+
+    // Sort via Invoker Command event
+    $('data-table').addEventListener('command', (event) => {
+      if (event.command === '--sort' && event.source) {
+        handleSort(event.source);
+      }
+    });
+
+    // Filter panel
+    $('btn-toggle-filters').addEventListener('click', () => {
+      const panel = $('filter-panel');
+      const nextHidden = !panel.hidden;
+      panel.hidden = nextHidden;
+      $('btn-toggle-filters').setAttribute('aria-expanded', String(!nextHidden));
+      if (!nextHidden && state.filters.length === 0) {
+        addFilterRow();
+      }
+    });
+    $('filter-logic-select').addEventListener('change', (e) => {
+      state.filterLogic = e.target.value;
+      state.page = 1;
+      runQuery();
+    });
+    $('btn-add-filter-row').addEventListener('click', addFilterRow);
+    $('btn-clear-filters').addEventListener('click', () => {
+      state.filters = [];
+      renderFilterRows();
+      state.page = 1;
+      runQuery();
+    });
+    $('btn-reset-search-empty').addEventListener('click', () => {
+      state.search = '';
+      $('search-input').value = '';
+      state.filters = [];
+      renderFilterRows();
+      state.page = 1;
+      runQuery();
+    });
+
+    // Export button
+    $('btn-export-csv').addEventListener('click', openExportDialog);
+
+    // Column Manager controls
+    $('col-manager-search').addEventListener('input', (e) => {
+      state.colSearchQuery = e.target.value;
+      renderColumnManager();
+    });
+    $('btn-cols-show-all').addEventListener('click', () => {
+      bulkUpdateColumns((cols) => cols.forEach((c) => { c.visible = true; }));
+    });
+    $('btn-cols-hide-all').addEventListener('click', () => {
+      bulkUpdateColumns((cols) => cols.forEach((c) => { c.visible = false; }));
+    });
+    $('btn-cols-shrink-all').addEventListener('click', () => {
+      bulkUpdateColumns((cols) => cols.forEach((c) => { c.width = 90; }));
+    });
+    $('btn-cols-normal-all').addEventListener('click', () => {
+      bulkUpdateColumns((cols) => cols.forEach((c) => { c.width = 180; }));
+    });
+    $('btn-cols-reset').addEventListener('click', () => {
+      bulkUpdateColumns((cols) => cols.forEach((c) => { c.visible = true; c.width = 180; }));
+    });
+
+    // Pagination controls
+    $('page-size-select').addEventListener('change', (e) => {
+      state.pageSize = parseInt(e.target.value, 10) || 100;
+      state.page = 1;
+      runQuery();
+    });
+    $('btn-page-first').addEventListener('click', () => { state.page = 1; runQuery(); });
+    $('btn-page-prev').addEventListener('click', () => { if (state.page > 1) { state.page--; runQuery(); } });
+    $('btn-page-next').addEventListener('click', () => { if (state.page < state.totalPages) { state.page++; runQuery(); } });
+    $('btn-page-last').addEventListener('click', () => { state.page = state.totalPages; runQuery(); });
+    $('page-jump-input').addEventListener('change', (e) => {
+      const target = Math.max(1, Math.min(state.totalPages, parseInt(e.target.value, 10) || 1));
+      state.page = target;
+      runQuery();
+    });
+
+    // Import dialog controls
+    $('btn-pick-csv-in-modal').addEventListener('click', () => {
+      const tempInput = document.createElement('input');
+      tempInput.type = 'file';
+      tempInput.accept = '.csv,.tsv,.txt';
+      tempInput.addEventListener('change', () => {
+        if (tempInput.files && tempInput.files[0]) setImportFile(tempInput.files[0]);
+      });
+      tempInput.click();
+    });
+    $('import-delimiter').addEventListener('change', refreshImportPreview);
+    $('import-existing-table').addEventListener('change', refreshImportPreview);
+    document.querySelectorAll('input[name="import-mode"]').forEach((r) => {
+      r.addEventListener('change', syncImportModeUI);
+    });
+    $('btn-import-submit').addEventListener('click', submitImport);
+    $('btn-import-cancel').addEventListener('click', () => {
+      if (!state.importing) $('dialog-import').close();
+    });
+    $('btn-import-close-x').addEventListener('click', () => {
+      if (!state.importing) $('dialog-import').close();
+    });
+
+    // Export dialog submit
+    $('dialog-export').addEventListener('close', () => {
+      const dlg = $('dialog-export');
+      const action = dlg.returnValue;
+      dlg.returnValue = '';
+      if (action === 'export') {
+        performExportCsv();
+      }
+    });
+    $('form-export').addEventListener('submit', (e) => {
+      const submitter = e.submitter;
+      $('dialog-export').returnValue = submitter ? submitter.value : '';
+    });
+
+    // Row inspector copy buttons
+    $('btn-copy-row-json').addEventListener('click', () => {
+      if (!state.activeDetailRow) return;
+      const obj = {};
+      state.activeDetailRow.columns.forEach((c) => {
+        obj[c.label || c.name] = state.activeDetailRow.rowObj[c.name] ?? '';
+      });
+      copyText(JSON.stringify(obj, null, 2), 'JSON baris');
+    });
+    $('btn-copy-row-tsv').addEventListener('click', () => {
+      if (!state.activeDetailRow) return;
+      const line = state.activeDetailRow.columns
+        .map((c) => String(state.activeDetailRow.rowObj[c.name] ?? '').replace(/[\t\r\n]+/g, ' '))
+        .join('\t');
+      copyText(line, 'TSV baris');
+    });
+
+    // Settings dialog
+    $('btn-check-update-now').addEventListener('click', () => checkForUpdate(true));
+    $('form-settings').addEventListener('submit', (e) => {
+      $('dialog-settings').returnValue = e.submitter ? e.submitter.value : '';
+    });
+    $('dialog-settings').addEventListener('close', () => {
+      const dlg = $('dialog-settings');
+      const action = dlg.returnValue;
+      dlg.returnValue = '';
+      if (action === 'save') {
+        saveSettingsFromDialog();
+      }
+    });
+
+    // Rename dialog
+    $('form-rename').addEventListener('submit', (e) => {
+      $('dialog-rename').returnValue = e.submitter ? e.submitter.value : '';
+    });
+    $('dialog-rename').addEventListener('close', async () => {
+      const dlg = $('dialog-rename');
+      const action = dlg.returnValue;
+      dlg.returnValue = '';
+      if (action === 'save') {
+        const meta = getActiveTableMeta();
+        const newName = $('rename-input').value.trim();
+        if (meta && newName) {
+          try {
+            const res = await state.worker.call('renameTable', {
+              tableName: meta.tableName,
+              displayName: newName
+            });
+            state.tables = res.tables;
+            $('active-table-title').textContent = res.table.displayName;
+            markDirty(true);
+            renderSidebar();
+            showToast('Nama tabel diperbarui.', 'ok');
+          } catch (err) {
+            showToast('Gagal mengubah nama: ' + err.message, 'error');
+          }
+        }
+      }
+    });
+
+    // Delete dialog
+    $('form-delete').addEventListener('submit', (e) => {
+      $('dialog-delete').returnValue = e.submitter ? e.submitter.value : '';
+    });
+    $('dialog-delete').addEventListener('close', async () => {
+      const dlg = $('dialog-delete');
+      const action = dlg.returnValue;
+      dlg.returnValue = '';
+      if (action === 'delete') {
+        const meta = getActiveTableMeta();
+        if (!meta) return;
+        try {
+          const res = await state.worker.call('deleteTable', { tableName: meta.tableName });
+          state.tables = res.tables;
+          state.stats = res.stats;
+          markDirty(true);
+          if (state.tables.length > 0) {
+            await selectTable(state.tables[0].tableName, false);
+          } else {
+            state.activeTable = '';
+            renderSidebar();
+            updateVisibility();
+          }
+          showToast(`Tabel "${meta.displayName}" dihapus.`, 'ok');
+        } catch (err) {
+          showToast('Gagal menghapus tabel: ' + err.message, 'error');
+        }
+      }
+    });
+
+    $('dialog-import').addEventListener('close', () => {
+      $('dialog-import').returnValue = '';
+    });
+    $('dialog-row-detail').addEventListener('close', () => {
+      $('dialog-row-detail').returnValue = '';
+    });
+
+    // Cross-tab theme sync
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_THEME_KEY) {
+        applyColorScheme(e.newValue || 'system');
+      }
+    });
+
+    // Warn before closing tab with unsaved DB changes
+    window.addEventListener('beforeunload', (e) => {
+      if (state.dirty && state.tables.length > 0) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  }
+
+  // --- Boot ---
+  async function boot() {
+    $('app-version-pill').textContent = 'v' + APP_VERSION;
+    setupDialogFallbacks();
+    bindEvents();
+
+    try {
+      state.worker = new WorkerClient();
+      const summary = await state.worker.call('initEmpty');
+      state.tables = summary.tables;
+      state.stats = summary.stats;
+      applyLoadedSettings(summary.settings);
+      renderSidebar();
+      updateVisibility();
+
+      if (state.settings.auto_check_update === 'true' && state.settings.github_repo) {
+        checkForUpdate(false);
+      }
+    } catch (err) {
+      showToast('Gagal memulai mesin SQLite: ' + err.message, 'error');
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
