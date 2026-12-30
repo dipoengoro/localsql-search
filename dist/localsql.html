@@ -1270,6 +1270,70 @@ mark.hl {
   flex-shrink: 0;
 }
 
+.col-type-select {
+  padding: 2px 4px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-alt);
+  max-inline-size: 76px;
+}
+
+.views-popover {
+  inline-size: min(410px, calc(100vw - 24px));
+}
+
+.view-save-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.view-save-row .field-input {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.view-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 6px;
+  border-radius: 4px;
+}
+
+.view-item:hover {
+  background: var(--surface-hover);
+}
+
+.view-apply-btn {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+  padding: 2px 4px;
+  font-size: 12.5px;
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.view-apply-btn:hover {
+  color: var(--accent);
+}
+
+.dedup-box {
+  padding: 9px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+}
+
 .col-width-input {
   inline-size: 54px;
   padding: 2px 4px;
@@ -1712,6 +1776,24 @@ dialog::backdrop {
   user-select: text;
 }
 
+.row-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.detail-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+
+.detail-link:hover {
+  color: var(--accent-hover);
+}
+
 /* Toasts */
 .toast-container {
   position: fixed;
@@ -2009,6 +2091,10 @@ dialog::backdrop {
               <span id="active-table-meta" class="workspace-meta muted"></span>
             </div>
             <div class="workspace-head-actions">
+              <button type="button" id="btn-saved-views" class="btn btn-sm" popovertarget="views-popover">
+                <span>Views</span>
+                <span id="views-count-badge" class="count-badge count-badge-muted" hidden>0</span>
+              </button>
               <button type="button" id="btn-append-active" class="btn btn-sm">Append CSV</button>
               <button type="button" id="btn-rename-active" class="btn btn-sm">Ubah Nama</button>
               <button type="button" id="btn-delete-active" class="btn btn-sm btn-danger-ghost">Hapus</button>
@@ -2148,6 +2234,20 @@ dialog::backdrop {
     <p class="popover-foot muted">Tip: seret tepi header kolom untuk ubah lebar, atau double-click tepinya untuk shrink/lebarkan cepat.</p>
   </div>
 
+  <!-- Saved Views Popover -->
+  <div id="views-popover" popover="auto" class="column-popover views-popover">
+    <div class="popover-head">
+      <h2 class="popover-title">Saved Views</h2>
+      <button type="button" class="icon-btn icon-btn-sm icon-btn-close" popovertarget="views-popover" popovertargetaction="hide" aria-label="Tutup panel saved views">&times;</button>
+    </div>
+    <div class="view-save-row">
+      <input type="text" id="view-name-input" class="field-input field-input-sm" placeholder="Nama preset view..." aria-label="Nama preset view">
+      <button type="button" id="btn-save-view" class="btn btn-primary btn-xs">Simpan</button>
+    </div>
+    <div id="views-list" class="col-manager-list"></div>
+    <p class="popover-foot muted">Menyimpan kolom, lebar, tipe, pencarian, filter &amp; sort ke dalam <code>.sqlite</code>.</p>
+  </div>
+
   <!-- Dialog: Import CSV -->
   <dialog id="dialog-import" closedby="closerequest" aria-labelledby="dialog-import-title" class="modal modal-lg">
     <div class="modal-head">
@@ -2219,6 +2319,23 @@ dialog::backdrop {
           <span>Tambahkan kolom baru secara otomatis jika CSV memiliki header tambahan</span>
         </label>
         <div id="import-schema-diff" class="schema-diff" hidden></div>
+        <div id="import-dedup-wrap" class="dedup-box" hidden>
+          <div class="form-grid">
+            <label class="field">
+              <span class="field-label">Deduplikasi Baris (Opsional)</span>
+              <select id="import-dedup-column" class="field-input">
+                <option value="">Jangan cek duplikat (tambah semua)</option>
+              </select>
+            </label>
+            <label id="import-dedup-strategy-wrap" class="field" hidden>
+              <span class="field-label">Jika Key Sudah Ada</span>
+              <select id="import-dedup-strategy" class="field-input">
+                <option value="skip">Lewati baris duplikat</option>
+                <option value="update">Perbarui baris lama dengan data baru</option>
+              </select>
+            </label>
+          </div>
+        </div>
       </div>
 
       <fieldset class="mode-fieldset">
@@ -2336,6 +2453,8 @@ dialog::backdrop {
         <p id="dialog-row-subtitle" class="modal-subtitle mono"></p>
       </div>
       <div class="modal-head-actions">
+        <button type="button" id="btn-row-prev" class="btn btn-sm" title="Baris sebelumnya (Panah Kiri)">&larr; Prev</button>
+        <button type="button" id="btn-row-next" class="btn btn-sm" title="Baris berikutnya (Panah Kanan)">Next &rarr;</button>
         <button type="button" id="btn-copy-row-json" class="btn btn-sm">Copy JSON</button>
         <button type="button" id="btn-copy-row-tsv" class="btn btn-sm">Copy TSV</button>
         <button type="button" command="close" commandfor="dialog-row-detail" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
@@ -2724,7 +2843,9 @@ License: MIT
   const INTERNAL_PREFIX = '_lsql_';
   const SETTINGS_TABLE = '_lsql_settings';
   const TABLES_TABLE = '_lsql_tables';
+  const VIEWS_TABLE = '_lsql_views';
   const ROWID_COL = '_lsql_rowid';
+  const VALID_COLUMN_TYPES = new Set(['text', 'number', 'date', 'url', 'boolean']);
   const WARN_BYTES = 50 * 1024 * 1024;
   const HIGH_BYTES = 120 * 1024 * 1024;
   const DEFAULT_COL_WIDTH = 180;
@@ -2911,7 +3032,81 @@ License: MIT
     return err;
   }
 
-  function makeColumnsConfig(headers, existingConfig) {
+  function parseDateToMs(str) {
+    if (str == null) return null;
+    const s = String(str).trim();
+    if (!s || s.length < 8 || s.length > 40) return null;
+
+    // YYYY-MM-DD or YYYY/MM/DD with optional time
+    let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i);
+    if (m) {
+      const y = Number(m[1]);
+      const mo = Number(m[2]);
+      const d = Number(m[3]);
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+      if (s.endsWith('Z') || /[+-]\d{2}:?\d{2}$/i.test(s)) {
+        const ms = Date.parse(s);
+        return Number.isFinite(ms) ? ms : null;
+      }
+      const hh = m[4] != null ? Number(m[4]) : 0;
+      const mm = m[5] != null ? Number(m[5]) : 0;
+      const ss = m[6] != null ? Number(m[6]) : 0;
+      if (hh > 23 || mm > 59 || ss > 59) return null;
+      const dt = new Date(Date.UTC(y, mo - 1, d, hh, mm, ss));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+      return dt.getTime();
+    }
+
+    // DD/MM/YYYY or DD-MM-YYYY with optional time
+    m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+    if (m) {
+      const d = Number(m[1]);
+      const mo = Number(m[2]);
+      const y = Number(m[3]);
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+      const hh = m[4] != null ? Number(m[4]) : 0;
+      const mm = m[5] != null ? Number(m[5]) : 0;
+      const ss = m[6] != null ? Number(m[6]) : 0;
+      if (hh > 23 || mm > 59 || ss > 59) return null;
+      const dt = new Date(Date.UTC(y, mo - 1, d, hh, mm, ss));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+      return dt.getTime();
+    }
+
+    return null;
+  }
+
+  function detectColumnType(samples) {
+    if (!Array.isArray(samples) || samples.length === 0) return 'text';
+    const nonEmpty = [];
+    for (let i = 0; i < samples.length && nonEmpty.length < 300; i++) {
+      const v = samples[i] == null ? '' : String(samples[i]).trim();
+      if (v) nonEmpty.push(v);
+    }
+    if (nonEmpty.length === 0) return 'text';
+
+    const threshold = Math.ceil(nonEmpty.length * 0.9);
+    let urlCount = 0;
+    let boolCount = 0;
+    let numCount = 0;
+    let dateCount = 0;
+
+    for (let i = 0; i < nonEmpty.length; i++) {
+      const v = nonEmpty[i];
+      if (/^https?:\/\/\S+$/i.test(v)) urlCount++;
+      if (/^(true|false|yes|no|ya|tidak)$/i.test(v)) boolCount++;
+      if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(v)) numCount++;
+      if (parseDateToMs(v) !== null) dateCount++;
+    }
+
+    if (urlCount >= threshold) return 'url';
+    if (boolCount >= threshold) return 'boolean';
+    if (numCount >= threshold) return 'number';
+    if (dateCount >= threshold) return 'date';
+    return 'text';
+  }
+
+  function makeColumnsConfig(headers, existingConfig, detectedTypesMap) {
     const existingMap = new Map();
     if (Array.isArray(existingConfig)) {
       for (const col of existingConfig) {
@@ -2920,10 +3115,13 @@ License: MIT
     }
     return headers.map((name, idx) => {
       const prev = existingMap.get(name);
+      const detectedType = detectedTypesMap && detectedTypesMap.get(name);
+      const fallbackType = VALID_COLUMN_TYPES.has(detectedType) ? detectedType : 'text';
       if (prev) {
         return {
           name,
           label: prev.label || name,
+          type: VALID_COLUMN_TYPES.has(prev.type) ? prev.type : fallbackType,
           visible: typeof prev.visible === 'boolean' ? prev.visible : true,
           width: Number.isFinite(prev.width) && prev.width >= 56 ? Math.round(prev.width) : DEFAULT_COL_WIDTH,
           order: Number.isFinite(prev.order) ? prev.order : idx
@@ -2932,6 +3130,7 @@ License: MIT
       return {
         name,
         label: name,
+        type: fallbackType,
         visible: true,
         width: DEFAULT_COL_WIDTH,
         order: idx
@@ -3006,6 +3205,8 @@ License: MIT
         );
         return re.test(String(value)) ? 1 : 0;
       });
+
+      this.db.create_function('lsql_date_ms', (value) => parseDateToMs(value));
     }
 
     _ensureInternalSchema() {
@@ -3024,6 +3225,16 @@ License: MIT
           `columns_json TEXT NOT NULL, ` +
           `row_count INTEGER NOT NULL, ` +
           `approx_bytes INTEGER NOT NULL, ` +
+          `created_at TEXT NOT NULL, ` +
+          `updated_at TEXT NOT NULL` +
+          `);`
+      );
+      this.db.run(
+        `CREATE TABLE IF NOT EXISTS ${quoteIdent(VIEWS_TABLE)} (` +
+          `view_id TEXT PRIMARY KEY, ` +
+          `table_name TEXT NOT NULL, ` +
+          `name TEXT NOT NULL, ` +
+          `state_json TEXT NOT NULL, ` +
           `created_at TEXT NOT NULL, ` +
           `updated_at TEXT NOT NULL` +
           `);`
@@ -3060,7 +3271,8 @@ License: MIT
         }
         const rowCount = this._countTableRows(tableName);
         const approxBytes = this._estimateTableBytes(tableName, physicalCols, rowCount);
-        const colsConfig = makeColumnsConfig(physicalCols);
+        const detectedTypes = this._detectTableColumnTypes(tableName, physicalCols);
+        const colsConfig = makeColumnsConfig(physicalCols, null, detectedTypes);
         const stmt = this.db.prepare(
           `INSERT INTO ${quoteIdent(TABLES_TABLE)} ` +
             `(table_name, display_name, source_files, columns_json, row_count, approx_bytes, created_at, updated_at) ` +
@@ -3104,6 +3316,18 @@ License: MIT
     _hasCustomRowIdCol(tableName) {
       const rows = this._queryAll(`PRAGMA table_info(${quoteIdent(tableName)})`);
       return rows.some((r) => r.name === ROWID_COL);
+    }
+
+    _detectTableColumnTypes(tableName, cols) {
+      const map = new Map();
+      if (!Array.isArray(cols) || cols.length === 0) return map;
+      const selectList = cols.map(quoteIdent).join(', ');
+      const rows = this._queryAll(`SELECT ${selectList} FROM ${quoteIdent(tableName)} LIMIT 400`);
+      for (const col of cols) {
+        const samples = rows.map((r) => r[col]);
+        map.set(col, detectColumnType(samples));
+      }
+      return map;
     }
 
     _countTableRows(tableName) {
@@ -3205,7 +3429,10 @@ License: MIT
           sourceFiles = [];
         }
         try {
-          columns = sortColumnsByOrder(JSON.parse(row.columns_json || '[]'));
+          columns = sortColumnsByOrder(JSON.parse(row.columns_json || '[]')).map((c) => ({
+            ...c,
+            type: VALID_COLUMN_TYPES.has(c.type) ? c.type : 'text'
+          }));
         } catch (_e) {
           columns = [];
         }
@@ -3405,6 +3632,8 @@ License: MIT
       headerMode = 'first_row',
       customHeaders = [],
       skipFirstRow = false,
+      dedupColumn = '',
+      dedupStrategy = 'skip',
       onProgress
     }) {
       this._requireDb();
@@ -3445,7 +3674,13 @@ License: MIT
       let targetCols = null;
       let insertColIndexes = null;
       let insertSql = '';
+      let updateSql = '';
+      let updateColIndexes = [];
+      let dedupTargetIdx = -1;
+      let existingKeyMap = null;
       let rowsInserted = 0;
+      let rowsUpdated = 0;
+      let rowsSkipped = 0;
       let bytesProcessed = 0;
       let replacedDropped = false;
       let parseError = null;
@@ -3500,14 +3735,47 @@ License: MIT
 
         const placeholders = targetCols.map(() => '?').join(', ');
         insertSql = `INSERT INTO ${quoteIdent(targetTable)} (${targetCols.map(quoteIdent).join(', ')}) VALUES (${placeholders})`;
+
+        if (mode === 'append' && dedupColumn && targetCols.includes(dedupColumn) && headers.includes(dedupColumn)) {
+          dedupTargetIdx = targetCols.indexOf(dedupColumn);
+          const rowIdColExpr = useCustomRowId ? quoteIdent(ROWID_COL) : `rowid AS ${quoteIdent(ROWID_COL)}`;
+          const existingRows = this._queryAll(
+            `SELECT ${rowIdColExpr}, COALESCE(${quoteIdent(dedupColumn)}, '') AS _dedup_key FROM ${quoteIdent(targetTable)}`
+          );
+          existingKeyMap = new Map();
+          for (const er of existingRows) {
+            const k = String(er._dedup_key || '');
+            if (k !== '' && !existingKeyMap.has(k)) {
+              existingKeyMap.set(k, Number(er[ROWID_COL]));
+            }
+          }
+          if (dedupStrategy === 'update') {
+            const updatableCols = [];
+            updateColIndexes = [];
+            for (let c = 0; c < targetCols.length; c++) {
+              if (insertColIndexes[c] !== -1 && targetCols[c] !== dedupColumn) {
+                updatableCols.push(targetCols[c]);
+                updateColIndexes.push(c);
+              }
+            }
+            if (updatableCols.length > 0) {
+              const setClause = updatableCols.map((col) => `${quoteIdent(col)} = ?`).join(', ');
+              const whereId = useCustomRowId ? quoteIdent(ROWID_COL) : 'rowid';
+              updateSql = `UPDATE ${quoteIdent(targetTable)} SET ${setClause} WHERE ${whereId} = ?`;
+            }
+          }
+        }
+
         isPrepared = true;
       };
 
       const insertBatchRows = (batchRows) => {
         if (!batchRows.length) return;
-        const stmt = this.db.prepare(insertSql);
+        const insertStmt = this.db.prepare(insertSql);
+        const updateStmt = updateSql ? this.db.prepare(updateSql) : null;
         const colCount = targetCols.length;
         const rowBuf = new Array(colCount);
+        const updateBuf = updateStmt ? new Array(updateColIndexes.length + 1) : null;
         try {
           this.db.run('BEGIN TRANSACTION');
           for (let r = 0; r < batchRows.length; r++) {
@@ -3520,17 +3788,44 @@ License: MIT
                 rowBuf[c] = String(raw[srcIdx]);
               }
             }
-            stmt.run(rowBuf);
+
+            if (existingKeyMap && dedupTargetIdx !== -1) {
+              const keyVal = rowBuf[dedupTargetIdx];
+              if (keyVal !== '' && existingKeyMap.has(keyVal)) {
+                if (dedupStrategy === 'update') {
+                  if (updateStmt) {
+                    for (let u = 0; u < updateColIndexes.length; u++) {
+                      updateBuf[u] = rowBuf[updateColIndexes[u]];
+                    }
+                    updateBuf[updateColIndexes.length] = existingKeyMap.get(keyVal);
+                    updateStmt.run(updateBuf);
+                  }
+                  rowsUpdated++;
+                } else {
+                  rowsSkipped++;
+                }
+                continue;
+              }
+              insertStmt.run(rowBuf);
+              rowsInserted++;
+              if (keyVal !== '') {
+                const ridRow = this._queryOne('SELECT last_insert_rowid() AS id');
+                if (ridRow) existingKeyMap.set(keyVal, Number(ridRow.id));
+              }
+            } else {
+              insertStmt.run(rowBuf);
+              rowsInserted++;
+            }
           }
           this.db.run('COMMIT');
-          rowsInserted += batchRows.length;
         } catch (err) {
           try {
             this.db.run('ROLLBACK');
           } catch (_e) {}
           throw err;
         } finally {
-          stmt.free();
+          insertStmt.free();
+          if (updateStmt) updateStmt.free();
         }
       };
 
@@ -3607,14 +3902,19 @@ License: MIT
               let sourceFiles;
               let createdAt = now;
               if (mode === 'new') {
-                colsConfig = makeColumnsConfig(finalCols);
+                const detectedTypes = this._detectTableColumnTypes(targetTable, finalCols);
+                colsConfig = makeColumnsConfig(finalCols, null, detectedTypes);
                 sourceFiles = [fileName || 'upload.csv'];
               } else if (mode === 'replace') {
-                colsConfig = makeColumnsConfig(finalCols, prevMeta.columns);
+                const detectedTypes = this._detectTableColumnTypes(targetTable, finalCols);
+                colsConfig = makeColumnsConfig(finalCols, prevMeta.columns, detectedTypes);
                 sourceFiles = [fileName || 'upload.csv'];
                 createdAt = prevMeta.createdAt || now;
               } else {
-                colsConfig = makeColumnsConfig(finalCols, prevMeta.columns);
+                const prevColNames = new Set((prevMeta.columns || []).map((c) => c.name));
+                const addedCols = finalCols.filter((c) => !prevColNames.has(c));
+                const detectedTypes = addedCols.length ? this._detectTableColumnTypes(targetTable, addedCols) : null;
+                colsConfig = makeColumnsConfig(finalCols, prevMeta.columns, detectedTypes);
                 const prevFiles = Array.isArray(prevMeta.sourceFiles) ? prevMeta.sourceFiles.slice() : [];
                 if (fileName && !prevFiles.includes(fileName)) {
                   prevFiles.push(fileName);
@@ -3658,6 +3958,8 @@ License: MIT
               resolve({
                 table: this.getTableMeta(targetTable),
                 rowsInserted,
+                rowsUpdated,
+                rowsSkipped,
                 stats: this.getStats(),
                 tables: this.listTables(),
                 useCustomRowId,
@@ -3836,6 +4138,27 @@ License: MIT
       return { whereSql, params };
     }
 
+    _buildOrderClause(meta, sortColumn, sortDir, hasCustomRowId) {
+      const defaultOrder = hasCustomRowId ? `ORDER BY ${quoteIdent(ROWID_COL)} ASC` : 'ORDER BY rowid ASC';
+      if (!sortColumn) return defaultOrder;
+      const colMeta = meta.columns.find((c) => c.name === sortColumn);
+      if (!colMeta) return defaultOrder;
+
+      const dir = String(sortDir || 'asc').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
+      const qCol = quoteIdent(sortColumn);
+      const colType = VALID_COLUMN_TYPES.has(colMeta.type) ? colMeta.type : 'text';
+
+      if (colType === 'number') {
+        const trimmed = `TRIM(COALESCE(${qCol}, ''))`;
+        const isInvalidNum = `(${trimmed} = '' OR (CAST(${trimmed} AS REAL) = 0 AND ${trimmed} NOT IN ('0', '0.0', '-0', '0.00')))`;
+        return `ORDER BY CASE WHEN ${isInvalidNum} THEN 1 ELSE 0 END ASC, CAST(${trimmed} AS REAL) ${dir}, COALESCE(${qCol}, '') COLLATE NOCASE ${dir}`;
+      }
+      if (colType === 'date') {
+        return `ORDER BY CASE WHEN lsql_date_ms(${qCol}) IS NULL THEN 1 ELSE 0 END ASC, lsql_date_ms(${qCol}) ${dir}, COALESCE(${qCol}, '') COLLATE NOCASE ${dir}`;
+      }
+      return `ORDER BY ${qCol} COLLATE NOCASE ${dir}`;
+    }
+
     queryTable(queryParams) {
       this._requireDb();
       const startTime = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
@@ -3855,12 +4178,7 @@ License: MIT
       const page = Math.max(1, Math.min(totalPages, Number(queryParams.page) || 1));
       const offset = (page - 1) * pageSize;
 
-      const colSet = new Set(meta.columns.map((c) => c.name));
-      let orderSql = hasCustomRowId ? `ORDER BY ${quoteIdent(ROWID_COL)} ASC` : 'ORDER BY rowid ASC';
-      if (queryParams.sortColumn && colSet.has(queryParams.sortColumn)) {
-        const dir = String(queryParams.sortDir || 'asc').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
-        orderSql = `ORDER BY ${quoteIdent(queryParams.sortColumn)} COLLATE NOCASE ${dir}`;
-      }
+      const orderSql = this._buildOrderClause(meta, queryParams.sortColumn, queryParams.sortDir, hasCustomRowId);
 
       const colList = meta.columns.map((c) => quoteIdent(c.name)).join(', ');
       const selectCols = colList ? `${rowIdExpr}, ${colList}` : rowIdExpr;
@@ -3894,6 +4212,7 @@ License: MIT
             incomingMap.set(c.name, {
               name: c.name,
               label: c.label || c.name,
+              type: VALID_COLUMN_TYPES.has(c.type) ? c.type : 'text',
               visible: typeof c.visible === 'boolean' ? c.visible : true,
               width: Number.isFinite(c.width) ? Math.max(56, Math.min(1200, Math.round(c.width))) : DEFAULT_COL_WIDTH,
               order: Number.isFinite(c.order) ? c.order : idx
@@ -3942,6 +4261,77 @@ License: MIT
       return this.getTableMeta(tableName);
     }
 
+    listViews(tableName) {
+      this._requireDb();
+      const rows = this._queryAll(
+        `SELECT view_id, table_name, name, state_json, created_at, updated_at ` +
+          `FROM ${quoteIdent(VIEWS_TABLE)} WHERE table_name = ? ORDER BY updated_at DESC, name ASC`,
+        [tableName]
+      );
+      return rows.map((r) => {
+        let stateObj = {};
+        try {
+          stateObj = JSON.parse(r.state_json || '{}');
+        } catch (_e) {
+          stateObj = {};
+        }
+        return {
+          viewId: r.view_id,
+          tableName: r.table_name,
+          name: r.name,
+          state: stateObj,
+          createdAt: r.created_at,
+          updatedAt: r.updated_at
+        };
+      });
+    }
+
+    saveView({ tableName, viewId, name, state }) {
+      this._requireDb();
+      this.getTableMeta(tableName);
+      const trimmed = String(name || '').trim();
+      if (!trimmed) {
+        throw createEngineError('INVALID_NAME', 'Nama view tidak boleh kosong.');
+      }
+      const id = viewId || ('v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+      const now = new Date().toISOString();
+      const stateJson = JSON.stringify(state || {});
+      const stmt = this.db.prepare(
+        `INSERT INTO ${quoteIdent(VIEWS_TABLE)} (view_id, table_name, name, state_json, created_at, updated_at) ` +
+          `VALUES (?, ?, ?, ?, ?, ?) ` +
+          `ON CONFLICT(view_id) DO UPDATE SET ` +
+          `name = excluded.name, state_json = excluded.state_json, updated_at = excluded.updated_at`
+      );
+      try {
+        stmt.run([id, tableName, trimmed, stateJson, now, now]);
+      } finally {
+        stmt.free();
+      }
+      const views = this.listViews(tableName);
+      return {
+        view: views.find((v) => v.viewId === id) || null,
+        views
+      };
+    }
+
+    deleteView(viewId) {
+      this._requireDb();
+      const row = this._queryOne(
+        `SELECT table_name FROM ${quoteIdent(VIEWS_TABLE)} WHERE view_id = ?`,
+        [viewId]
+      );
+      const tableName = row ? row.table_name : '';
+      const stmt = this.db.prepare(`DELETE FROM ${quoteIdent(VIEWS_TABLE)} WHERE view_id = ?`);
+      try {
+        stmt.run([viewId]);
+      } finally {
+        stmt.free();
+      }
+      return {
+        views: tableName ? this.listViews(tableName) : []
+      };
+    }
+
     deleteTable(tableName) {
       this._requireDb();
       this.getTableMeta(tableName);
@@ -3951,6 +4341,12 @@ License: MIT
         stmt.run([tableName]);
       } finally {
         stmt.free();
+      }
+      const vStmt = this.db.prepare(`DELETE FROM ${quoteIdent(VIEWS_TABLE)} WHERE table_name = ?`);
+      try {
+        vStmt.run([tableName]);
+      } finally {
+        vStmt.free();
       }
       this.db.run('VACUUM');
       return this._getSummary();
@@ -3985,12 +4381,7 @@ License: MIT
       }
 
       const hasCustomRowId = this._hasCustomRowIdCol(tableName);
-      const colSet = new Set(meta.columns.map((c) => c.name));
-      let orderSql = hasCustomRowId ? `ORDER BY ${quoteIdent(ROWID_COL)} ASC` : 'ORDER BY rowid ASC';
-      if (queryParams.sortColumn && colSet.has(queryParams.sortColumn)) {
-        const dir = String(queryParams.sortDir || 'asc').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
-        orderSql = `ORDER BY ${quoteIdent(queryParams.sortColumn)} COLLATE NOCASE ${dir}`;
-      }
+      const orderSql = this._buildOrderClause(meta, queryParams.sortColumn, queryParams.sortDir, hasCustomRowId);
 
       const sql = `SELECT ${colNames.map(quoteIdent).join(', ')} FROM ${qTable} ${whereSql} ${orderSql}`;
       const stmt = this.db.prepare(sql);
@@ -4026,13 +4417,17 @@ License: MIT
     INTERNAL_PREFIX,
     SETTINGS_TABLE,
     TABLES_TABLE,
+    VIEWS_TABLE,
     ROWID_COL,
+    VALID_COLUMN_TYPES,
     quoteIdent,
     stripBom,
     normalizeHeaders,
     resolveImportHeaders,
     shouldSkipFirstRow,
     preprocessCsvInput,
+    parseDateToMs,
+    detectColumnType,
     slugifyTableName,
     escapeRegex
   };
@@ -4112,6 +4507,8 @@ License: MIT
             headerMode: payload.headerMode,
             customHeaders: payload.customHeaders,
             skipFirstRow: payload.skipFirstRow,
+            dedupColumn: payload.dedupColumn,
+            dedupStrategy: payload.dedupStrategy,
             onProgress: (progress) => {
               self.postMessage({ type: 'PROGRESS', id, ...progress });
             }
@@ -4134,6 +4531,15 @@ License: MIT
           break;
         case 'deleteTable':
           result = eng.deleteTable(payload.tableName);
+          break;
+        case 'listViews':
+          result = eng.listViews(payload.tableName);
+          break;
+        case 'saveView':
+          result = eng.saveView(payload);
+          break;
+        case 'deleteView':
+          result = eng.deleteView(payload.viewId);
           break;
         case 'getSettings':
           result = eng.getSettings();
@@ -4166,7 +4572,7 @@ License: MIT
 </script>
 
   <!-- App Version & Main Script (Classic script for file:/// compatibility) -->
-  <script>window.__APP_VERSION__ = "1.2.4";</script>
+  <script>window.__APP_VERSION__ = "1.3.0";</script>
   <script>(function () {
   'use strict';
 
@@ -4418,6 +4824,7 @@ License: MIT
     importing: false,
     activeDetailRow: null,
     availableUpdate: null,
+    views: [],
     colSearchQuery: '',
     filterIdCounter: 1
   };
@@ -4603,7 +5010,7 @@ License: MIT
     $('active-table-meta').textContent = `${formatNumber(meta.rowCount)} baris • ${meta.columns.length} kolom • ±${formatBytes(meta.approxBytes)}`;
     updateColumnCountBadge(meta);
     renderColumnManager();
-    await runQuery();
+    await Promise.all([runQuery(), refreshSavedViews(tableName)]);
   }
 
   function populateSearchColumnOptions(meta) {
@@ -4764,7 +5171,7 @@ License: MIT
           command: '--sort',
           'aria-description': 'Sortable',
           'data-col': col.name,
-          title: col.label || col.name
+          title: `${col.label || col.name} (${col.type || 'text'})`
         },
         [
           el('span', { className: 'sort-label', textContent: col.label || col.name }),
@@ -4803,7 +5210,7 @@ License: MIT
       const tr = el('tr', {
         onClick: (e) => {
           const td = e.target.closest('td[data-col]');
-          openRowDetail(rowObj, startIndex + idx + 1, td ? td.getAttribute('data-col') : '');
+          openRowDetail(rowObj, startIndex + idx + 1, td ? td.getAttribute('data-col') : '', idx);
         }
       });
       tr.appendChild(
@@ -4818,8 +5225,10 @@ License: MIT
         const val = rowObj[col.name] == null ? '' : String(rowObj[col.name]);
         const shouldHl =
           hlRegex && (state.searchColumn === '__all__' || state.searchColumn === col.name);
+        const isMonoType = col.type === 'number' || col.type === 'date';
         const td = el('td', {
           'data-col': col.name,
+          className: isMonoType ? 'mono' : null,
           title: val.length > 40 ? val.slice(0, 300) : null,
           style: { width: col.width + 'px', maxWidth: col.width + 'px' }
         });
@@ -4970,6 +5379,35 @@ License: MIT
       });
       checkbox.checked = Boolean(col.visible);
 
+      const typeSel = el(
+        'select',
+        {
+          className: 'col-type-select',
+          'aria-label': `Tipe data kolom ${col.label || colName}`,
+          onChange: () => {
+            const nextType = typeSel.value;
+            const liveMeta = mutateActiveColumn(colName, (c) => {
+              c.type = nextType;
+            });
+            if (!liveMeta) return;
+            persistColumnsConfig();
+            if (state.sortColumn === colName) {
+              runQuery();
+            } else {
+              renderTable(liveMeta, state.lastRows);
+            }
+          }
+        },
+        [
+          el('option', { value: 'text', textContent: 'Teks' }),
+          el('option', { value: 'number', textContent: 'Angka' }),
+          el('option', { value: 'date', textContent: 'Tanggal' }),
+          el('option', { value: 'url', textContent: 'URL' }),
+          el('option', { value: 'boolean', textContent: 'Bool' })
+        ]
+      );
+      typeSel.value = col.type || 'text';
+
       const widthInput = el('input', {
         type: 'number',
         className: 'col-width-input',
@@ -5013,6 +5451,7 @@ License: MIT
           el('span', { textContent: col.label || col.name })
         ]),
         el('div', { className: 'col-manager-controls' }, [
+          typeSel,
           widthInput,
           upBtn,
           downBtn
@@ -5176,7 +5615,302 @@ License: MIT
     }, 180);
   }
 
+  // --- Saved Views ---
+  async function refreshSavedViews(tableName) {
+    if (!tableName) {
+      state.views = [];
+      renderSavedViews();
+      return;
+    }
+    try {
+      state.views = await state.worker.call('listViews', { tableName });
+    } catch (_e) {
+      state.views = [];
+    }
+    renderSavedViews();
+  }
+
+  function renderSavedViews() {
+    const list = $('views-list');
+    const badge = $('views-count-badge');
+    if (!list) return;
+    list.textContent = '';
+
+    if (badge) {
+      badge.hidden = state.views.length === 0;
+      badge.textContent = String(state.views.length);
+    }
+
+    if (state.views.length === 0) {
+      list.appendChild(
+        el('p', {
+          className: 'sidebar-empty',
+          textContent: 'Belum ada preset view tersimpan untuk tabel ini.'
+        })
+      );
+      return;
+    }
+
+    for (const view of state.views) {
+      const applyBtn = el('button', {
+        type: 'button',
+        className: 'view-apply-btn',
+        textContent: view.name,
+        title: `Terapkan view "${view.name}"`,
+        onClick: () => applySavedView(view)
+      });
+      const updateBtn = el('button', {
+        type: 'button',
+        className: 'btn btn-xs',
+        textContent: 'Update',
+        title: 'Timpa preset ini dengan tampilan & filter saat ini',
+        onClick: () => saveCurrentView(view.viewId, view.name)
+      });
+      const delBtn = el('button', {
+        type: 'button',
+        className: 'icon-btn icon-btn-sm icon-btn-close',
+        textContent: '×',
+        title: 'Hapus view',
+        'aria-label': `Hapus view ${view.name}`,
+        onClick: () => deleteSavedView(view.viewId)
+      });
+      list.appendChild(
+        el('div', { className: 'view-item' }, [
+          applyBtn,
+          el('div', { className: 'col-manager-controls' }, [updateBtn, delBtn])
+        ])
+      );
+    }
+  }
+
+  async function saveCurrentView(viewId, overrideName) {
+    const meta = getActiveTableMeta();
+    if (!meta) return;
+    const nameInput = $('view-name-input');
+    const name = (overrideName || (nameInput && nameInput.value) || '').trim();
+    if (!name) {
+      showToast('Isi nama preset view terlebih dahulu.', 'error');
+      if (nameInput) nameInput.focus();
+      return;
+    }
+
+    const viewState = {
+      columns: meta.columns.map((c) => ({ ...c })),
+      search: state.search,
+      searchColumn: state.searchColumn,
+      searchOptions: { ...state.searchOptions },
+      filters: state.filters.map((f) => ({
+        column: f.column,
+        operator: f.operator,
+        value: f.value,
+        caseSensitive: Boolean(f.caseSensitive)
+      })),
+      filterLogic: state.filterLogic,
+      sortColumn: state.sortColumn,
+      sortDir: state.sortDir,
+      pageSize: state.pageSize
+    };
+
+    try {
+      const res = await state.worker.call('saveView', {
+        tableName: meta.tableName,
+        viewId: viewId || undefined,
+        name,
+        state: viewState
+      });
+      state.views = res.views;
+      if (!viewId && nameInput) nameInput.value = '';
+      renderSavedViews();
+      markDirty(true);
+      showToast(`View "${name}" disimpan.`, 'ok');
+    } catch (err) {
+      showToast('Gagal menyimpan view: ' + err.message, 'error');
+    }
+  }
+
+  async function applySavedView(view) {
+    const meta = getActiveTableMeta();
+    if (!meta || !view || !view.state) return;
+    const vs = view.state;
+
+    if (Array.isArray(vs.columns)) {
+      const res = await state.worker.call('updateTableColumns', {
+        tableName: meta.tableName,
+        columns: vs.columns
+      });
+      const idx = state.tables.findIndex((t) => t.tableName === meta.tableName);
+      if (idx !== -1) state.tables[idx].columns = res.table.columns;
+      updateColumnCountBadge(res.table);
+      renderColumnManager();
+    }
+
+    state.search = vs.search || '';
+    $('search-input').value = state.search;
+    const colValid = vs.searchColumn === '__all__' || meta.columns.some((c) => c.name === vs.searchColumn);
+    state.searchColumn = colValid ? vs.searchColumn : '__all__';
+    $('search-column-select').value = state.searchColumn;
+
+    const opts = vs.searchOptions || {};
+    state.searchOptions = {
+      caseSensitive: Boolean(opts.caseSensitive),
+      wholeWord: Boolean(opts.wholeWord),
+      exactMatch: Boolean(opts.exactMatch),
+      regex: Boolean(opts.regex)
+    };
+    $('opt-case').setAttribute('aria-pressed', String(state.searchOptions.caseSensitive));
+    $('opt-word').setAttribute('aria-pressed', String(state.searchOptions.wholeWord));
+    $('opt-exact').setAttribute('aria-pressed', String(state.searchOptions.exactMatch));
+    $('opt-regex').setAttribute('aria-pressed', String(state.searchOptions.regex));
+
+    state.filterLogic = vs.filterLogic === 'OR' ? 'OR' : 'AND';
+    $('filter-logic-select').value = state.filterLogic;
+    state.filters = Array.isArray(vs.filters)
+      ? vs.filters.map((f) => ({
+          id: state.filterIdCounter++,
+          column: f.column,
+          operator: f.operator || 'contains',
+          value: f.value || '',
+          caseSensitive: Boolean(f.caseSensitive)
+        }))
+      : [];
+    renderFilterRows();
+    const hasFilters = state.filters.length > 0;
+    $('filter-panel').hidden = !hasFilters;
+    $('btn-toggle-filters').setAttribute('aria-expanded', String(hasFilters));
+
+    state.sortColumn = vs.sortColumn || '';
+    state.sortDir = vs.sortDir === 'desc' ? 'desc' : 'asc';
+    state.pageSize = Math.max(10, parseInt(vs.pageSize, 10) || 100);
+    $('page-size-select').value = String(state.pageSize);
+    state.page = 1;
+
+    const pop = $('views-popover');
+    if (pop) {
+      if (typeof pop.hidePopover === 'function') {
+        try { pop.hidePopover(); } catch (_e) {}
+      }
+      pop.classList.remove(':popover-open');
+    }
+
+    await runQuery();
+    showToast(`View "${view.name}" diterapkan.`, 'ok');
+  }
+
+  async function deleteSavedView(viewId) {
+    try {
+      const res = await state.worker.call('deleteView', { viewId });
+      state.views = res.views;
+      renderSavedViews();
+      markDirty(true);
+    } catch (err) {
+      showToast('Gagal menghapus view: ' + err.message, 'error');
+    }
+  }
+
   // --- Row Detail Inspector ---
+  function appendDetailValue(parent, val) {
+    if (!val) {
+      parent.textContent = '—';
+      return;
+    }
+    const urlRe = /https?:\/\/[^\s<>"']+/gi;
+    let lastIdx = 0;
+    let m;
+    while ((m = urlRe.exec(val)) !== null) {
+      if (m.index > lastIdx) {
+        parent.appendChild(document.createTextNode(val.slice(lastIdx, m.index)));
+      }
+      const rawUrl = m[0];
+      let validHref = '';
+      try {
+        const parsed = new URL(rawUrl);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          validHref = parsed.href;
+        }
+      } catch (_e) {}
+      if (validHref) {
+        parent.appendChild(
+          el('a', {
+            href: validHref,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            className: 'detail-link',
+            textContent: rawUrl
+          })
+        );
+      } else {
+        parent.appendChild(document.createTextNode(rawUrl));
+      }
+      lastIdx = m.index + rawUrl.length;
+    }
+    if (lastIdx < val.length) {
+      parent.appendChild(document.createTextNode(val.slice(lastIdx)));
+    }
+  }
+
+  function applyQuickValueFilter(colName, colLabel, value) {
+    state.filters = [
+      {
+        id: state.filterIdCounter++,
+        column: colName,
+        operator: value === '' ? 'is_empty' : 'exact',
+        value: value === '' ? '' : value,
+        caseSensitive: true
+      }
+    ];
+    state.filterLogic = 'AND';
+    $('filter-logic-select').value = 'AND';
+    $('filter-panel').hidden = false;
+    $('btn-toggle-filters').setAttribute('aria-expanded', 'true');
+    renderFilterRows();
+    state.page = 1;
+    $('dialog-row-detail').close();
+    runQuery();
+    showToast(`Filter diterapkan: ${colLabel}`, 'ok');
+  }
+
+  function updateRowNavButtons() {
+    const detail = state.activeDetailRow;
+    const prevBtn = $('btn-row-prev');
+    const nextBtn = $('btn-row-next');
+    if (!detail || !prevBtn || !nextBtn) return;
+    const idx = detail.rowIndex;
+    prevBtn.disabled = idx <= 0 && state.page <= 1;
+    nextBtn.disabled = idx >= state.lastRows.length - 1 && state.page >= state.totalPages;
+  }
+
+  async function navigateRowDetail(delta) {
+    const detail = state.activeDetailRow;
+    if (!detail) return;
+    const nextIdx = detail.rowIndex + delta;
+
+    if (nextIdx >= 0 && nextIdx < state.lastRows.length) {
+      const startIndex = (state.page - 1) * state.pageSize;
+      openRowDetail(state.lastRows[nextIdx], startIndex + nextIdx + 1, detail.clickedCol, nextIdx);
+      return;
+    }
+
+    if (delta < 0 && state.page > 1) {
+      state.page--;
+      await runQuery();
+      if (state.lastRows.length > 0) {
+        const idx = state.lastRows.length - 1;
+        const startIndex = (state.page - 1) * state.pageSize;
+        openRowDetail(state.lastRows[idx], startIndex + idx + 1, detail.clickedCol, idx);
+      }
+      return;
+    }
+
+    if (delta > 0 && state.page < state.totalPages) {
+      state.page++;
+      await runQuery();
+      if (state.lastRows.length > 0) {
+        const startIndex = (state.page - 1) * state.pageSize;
+        openRowDetail(state.lastRows[0], startIndex + 1, detail.clickedCol, 0);
+      }
+    }
+  }
+
   function renderRowDetailList(filterText) {
     const detail = state.activeDetailRow;
     const list = $('row-detail-list');
@@ -5193,18 +5927,30 @@ License: MIT
         continue;
       }
       const isClicked = Boolean(detail.clickedCol && col.name === detail.clickedCol);
+      const valEl = el('div', { className: 'row-detail-val' });
+      appendDetailValue(valEl, val);
+
       const item = el(
         'div',
         { className: 'row-detail-item' + (isClicked ? ' is-clicked' : '') },
         [
           el('div', { className: 'row-detail-key', textContent: label }),
-          el('div', { className: 'row-detail-val', textContent: val || '—' }),
-          el('button', {
-            type: 'button',
-            className: 'btn btn-xs',
-            textContent: 'Copy',
-            onClick: () => copyText(val, label)
-          })
+          valEl,
+          el('div', { className: 'row-detail-actions' }, [
+            el('button', {
+              type: 'button',
+              className: 'btn btn-xs',
+              title: 'Saring tabel dengan nilai ini',
+              textContent: 'Filter',
+              onClick: () => applyQuickValueFilter(col.name, label, val)
+            }),
+            el('button', {
+              type: 'button',
+              className: 'btn btn-xs',
+              textContent: 'Copy',
+              onClick: () => copyText(val, label)
+            })
+          ])
         ]
       );
       if (isClicked) clickedEl = item;
@@ -5223,20 +5969,31 @@ License: MIT
     return clickedEl;
   }
 
-  function openRowDetail(rowObj, rowNum, clickedCol) {
+  function openRowDetail(rowObj, rowNum, clickedCol, rowIndex) {
     const meta = getActiveTableMeta();
     if (!meta) return;
-    state.activeDetailRow = { rowObj, rowNum, columns: meta.columns, clickedCol: clickedCol || '' };
+    const resolvedIdx = typeof rowIndex === 'number' ? rowIndex : state.lastRows.indexOf(rowObj);
+    state.activeDetailRow = {
+      rowObj,
+      rowNum,
+      columns: meta.columns,
+      clickedCol: clickedCol || '',
+      rowIndex: resolvedIdx >= 0 ? resolvedIdx : 0
+    };
     $('dialog-row-title').textContent = `Detail Baris #${formatNumber(rowNum)}`;
     $('dialog-row-subtitle').textContent = `${meta.displayName} • ${meta.columns.length} kolom (termasuk kolom tersembunyi)`;
 
     const filterInput = $('row-detail-filter');
-    filterInput.value = '';
-    const clickedEl = renderRowDetailList('');
-
+    const currentFilter = filterInput.value;
     const dlg = $('dialog-row-detail');
+    if (!dlg.open) {
+      filterInput.value = '';
+    }
+    const clickedEl = renderRowDetailList(dlg.open ? currentFilter : '');
+    updateRowNavButtons();
+
     const body = dlg.querySelector('.modal-body');
-    dlg.showModal();
+    if (!dlg.open) dlg.showModal();
     if (body) body.scrollTop = 0;
     if (clickedEl) {
       requestAnimationFrame(() => {
@@ -5458,6 +6215,8 @@ License: MIT
       $('import-preview-wrap').hidden = false;
 
       const diffEl = $('import-schema-diff');
+      const dedupWrap = $('import-dedup-wrap');
+      const dedupColSel = $('import-dedup-column');
       if (preview.schemaDiff && mode === 'append') {
         const d = preview.schemaDiff;
         diffEl.hidden = false;
@@ -5469,8 +6228,21 @@ License: MIT
               (d.missing.length ? ` • Tidak ada di CSV (diisi kosong): ${d.missing.join(', ')}` : '')
           )
         );
+
+        const prevDedup = dedupColSel.value;
+        dedupColSel.textContent = '';
+        dedupColSel.appendChild(el('option', { value: '', textContent: 'Jangan cek duplikat (tambah semua)' }));
+        for (const colName of d.matched) {
+          dedupColSel.appendChild(el('option', { value: colName, textContent: colName }));
+        }
+        dedupColSel.value = d.matched.includes(prevDedup) ? prevDedup : '';
+        $('import-dedup-strategy-wrap').hidden = !dedupColSel.value;
+        dedupWrap.hidden = d.matched.length === 0;
       } else {
         diffEl.hidden = true;
+        dedupWrap.hidden = true;
+        dedupColSel.value = '';
+        $('import-dedup-strategy-wrap').hidden = true;
       }
 
       $('btn-import-submit').disabled = preview.headers.length === 0;
@@ -5490,6 +6262,8 @@ License: MIT
     const headerMode = getSelectedHeaderMode();
     const customHeaders = headerMode === 'custom' ? state.importCustomHeaders.slice() : [];
     const skipFirstRow = headerMode === 'custom' ? $('import-custom-skip-first').checked : false;
+    const dedupColumn = mode === 'append' ? $('import-dedup-column').value : '';
+    const dedupStrategy = $('import-dedup-strategy').value || 'skip';
 
     state.importing = true;
     $('btn-import-submit').disabled = true;
@@ -5511,7 +6285,9 @@ License: MIT
           addMissingColumns,
           headerMode,
           customHeaders,
-          skipFirstRow
+          skipFirstRow,
+          dedupColumn,
+          dedupStrategy
         },
         {
           onProgress: (p) => {
@@ -5528,7 +6304,10 @@ License: MIT
       markDirty(true);
       $('dialog-import').close();
       await selectTable(res.table.tableName, false);
-      showToast(`Berhasil import ${formatNumber(res.rowsInserted)} baris ke "${res.table.displayName}".`, 'ok');
+      const summaryParts = [`${formatNumber(res.rowsInserted)} baris masuk`];
+      if (res.rowsUpdated > 0) summaryParts.push(`${formatNumber(res.rowsUpdated)} diperbarui`);
+      if (res.rowsSkipped > 0) summaryParts.push(`${formatNumber(res.rowsSkipped)} duplikat dilewati`);
+      showToast(`Import ke "${res.table.displayName}": ${summaryParts.join(', ')}.`, 'ok');
 
       if (res.stats.health === 'high') {
         showToast('Ukuran database melewati 120 MB. Pertimbangkan menyimpan .sqlite & memecah data besar.', 'error');
@@ -5953,14 +6732,20 @@ License: MIT
 
     // Fallback for Popover API
     if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
-      const pop = $('column-popover');
-      const trigger = $('btn-column-manager');
-      trigger.addEventListener('click', (e) => {
-        e.stopPropagation();
-        pop.classList.toggle(':popover-open');
-      });
-      document.querySelectorAll('[popovertarget="column-popover"][popovertargetaction="hide"]').forEach((btn) => {
-        btn.addEventListener('click', () => pop.classList.remove(':popover-open'));
+      [
+        ['column-popover', 'btn-column-manager'],
+        ['views-popover', 'btn-saved-views']
+      ].forEach(([popId, trigId]) => {
+        const pop = $(popId);
+        const trigger = $(trigId);
+        if (!pop || !trigger) return;
+        trigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          pop.classList.toggle(':popover-open');
+        });
+        document.querySelectorAll(`[popovertarget="${popId}"][popovertargetaction="hide"]`).forEach((btn) => {
+          btn.addEventListener('click', () => pop.classList.remove(':popover-open'));
+        });
       });
     }
   }
@@ -6108,6 +6893,13 @@ License: MIT
 
     // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {
+      if ($('dialog-row-detail').open) {
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+          if (e.key === 'ArrowLeft') { e.preventDefault(); navigateRowDetail(-1); return; }
+          if (e.key === 'ArrowRight') { e.preventDefault(); navigateRowDetail(1); return; }
+        }
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         saveSqliteFile({ saveAs: e.shiftKey, silent: false });
@@ -6219,6 +7011,9 @@ License: MIT
     });
     $('import-delimiter').addEventListener('change', refreshImportPreview);
     $('import-existing-table').addEventListener('change', refreshImportPreview);
+    $('import-dedup-column').addEventListener('change', (e) => {
+      $('import-dedup-strategy-wrap').hidden = !e.target.value;
+    });
     document.querySelectorAll('input[name="import-mode"]').forEach((r) => {
       r.addEventListener('change', syncImportModeUI);
     });
@@ -6273,7 +7068,18 @@ License: MIT
       $('dialog-export').returnValue = submitter ? submitter.value : '';
     });
 
-    // Row inspector filter & copy buttons
+    // Saved Views controls
+    $('btn-save-view').addEventListener('click', () => saveCurrentView());
+    $('view-name-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveCurrentView();
+      }
+    });
+
+    // Row inspector filter, navigation & copy buttons
+    $('btn-row-prev').addEventListener('click', () => navigateRowDetail(-1));
+    $('btn-row-next').addEventListener('click', () => navigateRowDetail(1));
     $('row-detail-filter').addEventListener('input', (e) => {
       renderRowDetailList(e.target.value);
     });

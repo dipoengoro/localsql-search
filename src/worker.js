@@ -71,6 +71,8 @@
             headerMode: payload.headerMode,
             customHeaders: payload.customHeaders,
             skipFirstRow: payload.skipFirstRow,
+            dedupColumn: payload.dedupColumn,
+            dedupStrategy: payload.dedupStrategy,
             onProgress: (progress) => {
               self.postMessage({ type: 'PROGRESS', id, ...progress });
             }
@@ -93,6 +95,15 @@
           break;
         case 'deleteTable':
           result = eng.deleteTable(payload.tableName);
+          break;
+        case 'listViews':
+          result = eng.listViews(payload.tableName);
+          break;
+        case 'saveView':
+          result = eng.saveView(payload);
+          break;
+        case 'deleteView':
+          result = eng.deleteView(payload.viewId);
           break;
         case 'getSettings':
           result = eng.getSettings();

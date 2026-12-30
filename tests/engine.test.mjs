@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const engineCode = fs.readFileSync(path.resolve(__dirname, '../src/db-engine.js'), 'utf8');
 const mod = { exports: {} };
 new Function('module', 'exports', engineCode)(mod, mod.exports);
-const { DatabaseEngine, normalizeHeaders, slugifyTableName } = mod.exports;
+const { DatabaseEngine, normalizeHeaders, slugifyTableName, detectColumnType, parseDateToMs } = mod.exports;
 
 let SQL;
 test.before(async () => {
@@ -460,5 +460,123 @@ test('sequential updateTableColumns preserves hidden columns and resized widths'
   assert.equal(after.columns.find((c) => c.name === 'c2').visible, false);
   assert.equal(after.columns.find((c) => c.name === 'c3').visible, true);
   assert.equal(after.columns.find((c) => c.name === 'c4').visible, false);
+  eng.close();
+});
+
+test('detectColumnType, parseDateToMs, and type-aware numeric/date sorting', async () => {
+  assert.equal(detectColumnType(['1', '10', '200', '-5.5', '0']), 'number');
+  // Preserve leading-zero identifiers as text
+  assert.equal(detectColumnType(['08123456', '0819999', '0811111']), 'text');
+  assert.equal(detectColumnType(['https://example.com/a', 'http://test.local']), 'url');
+  assert.equal(detectColumnType(['true', 'false', 'ya', 'tidak']), 'boolean');
+  assert.equal(detectColumnType(['2026-12-01', '2026-01-15', '2026-05-20']), 'date');
+  assert.equal(detectColumnType(['30/12/2026', '02/01/2026', '15/06/2026']), 'date');
+  assert.ok(parseDateToMs('30/12/2026') > parseDateToMs('02/01/2026'));
+
+  const eng = createEngine();
+  const csv = [
+    'no,phone,tgl,link',
+    '10,08111,30/12/2026,https://a.test',
+    '2,08222,02/01/2026,https://b.test',
+    '100,08333,15/06/2026,https://c.test',
+    '1,08444,,https://d.test'
+  ].join('\n');
+
+  const imp = await eng.importCsv({ fileOrText: csv, fileName: 'types.csv', mode: 'new' });
+  const t = imp.table.tableName;
+  const colTypes = Object.fromEntries(imp.table.columns.map((c) => [c.name, c.type]));
+  assert.equal(colTypes.no, 'number');
+  assert.equal(colTypes.phone, 'text');
+  assert.equal(colTypes.tgl, 'date');
+  assert.equal(colTypes.link, 'url');
+
+  // Numeric sort: 1, 2, 10, 100 (not 1, 10, 100, 2)
+  const numSorted = eng.queryTable({ tableName: t, sortColumn: 'no', sortDir: 'asc' });
+  assert.deepEqual(numSorted.rows.map((r) => r.no), ['1', '2', '10', '100']);
+
+  // Date sort (DD/MM/YYYY): empty last, 02/01/2026 < 15/06/2026 < 30/12/2026
+  const dateSorted = eng.queryTable({ tableName: t, sortColumn: 'tgl', sortDir: 'asc' });
+  assert.deepEqual(dateSorted.rows.map((r) => r.tgl), ['02/01/2026', '15/06/2026', '30/12/2026', '']);
+
+  // Manual type override persists across updateTableColumns
+  const overridden = eng.updateTableColumns(
+    t,
+    imp.table.columns.map((c) => (c.name === 'no' ? { ...c, type: 'text' } : c))
+  );
+  assert.equal(overridden.columns.find((c) => c.name === 'no').type, 'text');
+  const textSorted = eng.queryTable({ tableName: t, sortColumn: 'no', sortDir: 'asc' });
+  assert.deepEqual(textSorted.rows.map((r) => r.no), ['1', '10', '100', '2']);
+  eng.close();
+});
+
+test('Saved Views CRUD persists in SQLite and cascades on deleteTable', async () => {
+  const eng = createEngine();
+  const imp = await eng.importCsv({ fileOrText: 'id,nama\n1,A\n2,B\n', fileName: 'v.csv', mode: 'new' });
+  const t = imp.table.tableName;
+
+  const saved = eng.saveView({
+    tableName: t,
+    name: 'Ringkas',
+    state: { search: 'A', sortColumn: 'id', sortDir: 'desc' }
+  });
+  assert.equal(saved.views.length, 1);
+  assert.equal(saved.view.name, 'Ringkas');
+  assert.equal(saved.view.state.search, 'A');
+
+  const bytes = eng.exportSqliteBytes();
+  eng.close();
+
+  const eng2 = new DatabaseEngine(SQL, Papa);
+  eng2.loadFromUint8Array(bytes);
+  const views = eng2.listViews(t);
+  assert.equal(views.length, 1);
+  assert.equal(views[0].state.sortColumn, 'id');
+
+  eng2.deleteView(views[0].viewId);
+  assert.equal(eng2.listViews(t).length, 0);
+
+  eng2.saveView({ tableName: t, name: 'Temp', state: {} });
+  eng2.deleteTable(t);
+  assert.equal(eng2.listViews(t).length, 0);
+  eng2.close();
+});
+
+test('append deduplication supports skip (including in-file dupes) and update strategies', async () => {
+  const eng = createEngine();
+  const baseCsv = 'id,nama,status\n1,Budi,OPEN\n2,Ani,OPEN\n,TanpaID,OPEN\n';
+  const imp = await eng.importCsv({ fileOrText: baseCsv, fileName: 'base.csv', mode: 'new' });
+  const t = imp.table.tableName;
+
+  // Skip duplicates (id=2 already exists, id=3 appears twice in same file, empty id is never deduped)
+  const appendSkip = 'id,nama,status\n2,Ani Baru,CLOSED\n3,Citra,OPEN\n3,Citra Dup,CLOSED\n,TanpaID2,OPEN\n';
+  const rSkip = await eng.importCsv({
+    fileOrText: appendSkip,
+    fileName: 'p2.csv',
+    mode: 'append',
+    tableName: t,
+    dedupColumn: 'id',
+    dedupStrategy: 'skip'
+  });
+  assert.equal(rSkip.rowsInserted, 2);
+  assert.equal(rSkip.rowsSkipped, 2);
+  assert.equal(rSkip.rowsUpdated, 0);
+  assert.equal(rSkip.table.rowCount, 5);
+
+  // Update duplicates (id=1 updated to Budi Updated / CLOSED, id=4 inserted)
+  const appendUpd = 'id,nama,status\n1,Budi Updated,CLOSED\n4,Dedi,OPEN\n';
+  const rUpd = await eng.importCsv({
+    fileOrText: appendUpd,
+    fileName: 'p3.csv',
+    mode: 'append',
+    tableName: t,
+    dedupColumn: 'id',
+    dedupStrategy: 'update'
+  });
+  assert.equal(rUpd.rowsInserted, 1);
+  assert.equal(rUpd.rowsUpdated, 1);
+  assert.equal(rUpd.rowsSkipped, 0);
+  const q1 = eng.queryTable({ tableName: t, search: '1', searchColumn: 'id', searchOptions: { exactMatch: true } });
+  assert.equal(q1.rows[0].nama, 'Budi Updated');
+  assert.equal(q1.rows[0].status, 'CLOSED');
   eng.close();
 });

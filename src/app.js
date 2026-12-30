@@ -249,6 +249,7 @@
     importing: false,
     activeDetailRow: null,
     availableUpdate: null,
+    views: [],
     colSearchQuery: '',
     filterIdCounter: 1
   };
@@ -434,7 +435,7 @@
     $('active-table-meta').textContent = `${formatNumber(meta.rowCount)} baris • ${meta.columns.length} kolom • ±${formatBytes(meta.approxBytes)}`;
     updateColumnCountBadge(meta);
     renderColumnManager();
-    await runQuery();
+    await Promise.all([runQuery(), refreshSavedViews(tableName)]);
   }
 
   function populateSearchColumnOptions(meta) {
@@ -595,7 +596,7 @@
           command: '--sort',
           'aria-description': 'Sortable',
           'data-col': col.name,
-          title: col.label || col.name
+          title: `${col.label || col.name} (${col.type || 'text'})`
         },
         [
           el('span', { className: 'sort-label', textContent: col.label || col.name }),
@@ -634,7 +635,7 @@
       const tr = el('tr', {
         onClick: (e) => {
           const td = e.target.closest('td[data-col]');
-          openRowDetail(rowObj, startIndex + idx + 1, td ? td.getAttribute('data-col') : '');
+          openRowDetail(rowObj, startIndex + idx + 1, td ? td.getAttribute('data-col') : '', idx);
         }
       });
       tr.appendChild(
@@ -649,8 +650,10 @@
         const val = rowObj[col.name] == null ? '' : String(rowObj[col.name]);
         const shouldHl =
           hlRegex && (state.searchColumn === '__all__' || state.searchColumn === col.name);
+        const isMonoType = col.type === 'number' || col.type === 'date';
         const td = el('td', {
           'data-col': col.name,
+          className: isMonoType ? 'mono' : null,
           title: val.length > 40 ? val.slice(0, 300) : null,
           style: { width: col.width + 'px', maxWidth: col.width + 'px' }
         });
@@ -801,6 +804,35 @@
       });
       checkbox.checked = Boolean(col.visible);
 
+      const typeSel = el(
+        'select',
+        {
+          className: 'col-type-select',
+          'aria-label': `Tipe data kolom ${col.label || colName}`,
+          onChange: () => {
+            const nextType = typeSel.value;
+            const liveMeta = mutateActiveColumn(colName, (c) => {
+              c.type = nextType;
+            });
+            if (!liveMeta) return;
+            persistColumnsConfig();
+            if (state.sortColumn === colName) {
+              runQuery();
+            } else {
+              renderTable(liveMeta, state.lastRows);
+            }
+          }
+        },
+        [
+          el('option', { value: 'text', textContent: 'Teks' }),
+          el('option', { value: 'number', textContent: 'Angka' }),
+          el('option', { value: 'date', textContent: 'Tanggal' }),
+          el('option', { value: 'url', textContent: 'URL' }),
+          el('option', { value: 'boolean', textContent: 'Bool' })
+        ]
+      );
+      typeSel.value = col.type || 'text';
+
       const widthInput = el('input', {
         type: 'number',
         className: 'col-width-input',
@@ -844,6 +876,7 @@
           el('span', { textContent: col.label || col.name })
         ]),
         el('div', { className: 'col-manager-controls' }, [
+          typeSel,
           widthInput,
           upBtn,
           downBtn
@@ -1007,7 +1040,302 @@
     }, 180);
   }
 
+  // --- Saved Views ---
+  async function refreshSavedViews(tableName) {
+    if (!tableName) {
+      state.views = [];
+      renderSavedViews();
+      return;
+    }
+    try {
+      state.views = await state.worker.call('listViews', { tableName });
+    } catch (_e) {
+      state.views = [];
+    }
+    renderSavedViews();
+  }
+
+  function renderSavedViews() {
+    const list = $('views-list');
+    const badge = $('views-count-badge');
+    if (!list) return;
+    list.textContent = '';
+
+    if (badge) {
+      badge.hidden = state.views.length === 0;
+      badge.textContent = String(state.views.length);
+    }
+
+    if (state.views.length === 0) {
+      list.appendChild(
+        el('p', {
+          className: 'sidebar-empty',
+          textContent: 'Belum ada preset view tersimpan untuk tabel ini.'
+        })
+      );
+      return;
+    }
+
+    for (const view of state.views) {
+      const applyBtn = el('button', {
+        type: 'button',
+        className: 'view-apply-btn',
+        textContent: view.name,
+        title: `Terapkan view "${view.name}"`,
+        onClick: () => applySavedView(view)
+      });
+      const updateBtn = el('button', {
+        type: 'button',
+        className: 'btn btn-xs',
+        textContent: 'Update',
+        title: 'Timpa preset ini dengan tampilan & filter saat ini',
+        onClick: () => saveCurrentView(view.viewId, view.name)
+      });
+      const delBtn = el('button', {
+        type: 'button',
+        className: 'icon-btn icon-btn-sm icon-btn-close',
+        textContent: '×',
+        title: 'Hapus view',
+        'aria-label': `Hapus view ${view.name}`,
+        onClick: () => deleteSavedView(view.viewId)
+      });
+      list.appendChild(
+        el('div', { className: 'view-item' }, [
+          applyBtn,
+          el('div', { className: 'col-manager-controls' }, [updateBtn, delBtn])
+        ])
+      );
+    }
+  }
+
+  async function saveCurrentView(viewId, overrideName) {
+    const meta = getActiveTableMeta();
+    if (!meta) return;
+    const nameInput = $('view-name-input');
+    const name = (overrideName || (nameInput && nameInput.value) || '').trim();
+    if (!name) {
+      showToast('Isi nama preset view terlebih dahulu.', 'error');
+      if (nameInput) nameInput.focus();
+      return;
+    }
+
+    const viewState = {
+      columns: meta.columns.map((c) => ({ ...c })),
+      search: state.search,
+      searchColumn: state.searchColumn,
+      searchOptions: { ...state.searchOptions },
+      filters: state.filters.map((f) => ({
+        column: f.column,
+        operator: f.operator,
+        value: f.value,
+        caseSensitive: Boolean(f.caseSensitive)
+      })),
+      filterLogic: state.filterLogic,
+      sortColumn: state.sortColumn,
+      sortDir: state.sortDir,
+      pageSize: state.pageSize
+    };
+
+    try {
+      const res = await state.worker.call('saveView', {
+        tableName: meta.tableName,
+        viewId: viewId || undefined,
+        name,
+        state: viewState
+      });
+      state.views = res.views;
+      if (!viewId && nameInput) nameInput.value = '';
+      renderSavedViews();
+      markDirty(true);
+      showToast(`View "${name}" disimpan.`, 'ok');
+    } catch (err) {
+      showToast('Gagal menyimpan view: ' + err.message, 'error');
+    }
+  }
+
+  async function applySavedView(view) {
+    const meta = getActiveTableMeta();
+    if (!meta || !view || !view.state) return;
+    const vs = view.state;
+
+    if (Array.isArray(vs.columns)) {
+      const res = await state.worker.call('updateTableColumns', {
+        tableName: meta.tableName,
+        columns: vs.columns
+      });
+      const idx = state.tables.findIndex((t) => t.tableName === meta.tableName);
+      if (idx !== -1) state.tables[idx].columns = res.table.columns;
+      updateColumnCountBadge(res.table);
+      renderColumnManager();
+    }
+
+    state.search = vs.search || '';
+    $('search-input').value = state.search;
+    const colValid = vs.searchColumn === '__all__' || meta.columns.some((c) => c.name === vs.searchColumn);
+    state.searchColumn = colValid ? vs.searchColumn : '__all__';
+    $('search-column-select').value = state.searchColumn;
+
+    const opts = vs.searchOptions || {};
+    state.searchOptions = {
+      caseSensitive: Boolean(opts.caseSensitive),
+      wholeWord: Boolean(opts.wholeWord),
+      exactMatch: Boolean(opts.exactMatch),
+      regex: Boolean(opts.regex)
+    };
+    $('opt-case').setAttribute('aria-pressed', String(state.searchOptions.caseSensitive));
+    $('opt-word').setAttribute('aria-pressed', String(state.searchOptions.wholeWord));
+    $('opt-exact').setAttribute('aria-pressed', String(state.searchOptions.exactMatch));
+    $('opt-regex').setAttribute('aria-pressed', String(state.searchOptions.regex));
+
+    state.filterLogic = vs.filterLogic === 'OR' ? 'OR' : 'AND';
+    $('filter-logic-select').value = state.filterLogic;
+    state.filters = Array.isArray(vs.filters)
+      ? vs.filters.map((f) => ({
+          id: state.filterIdCounter++,
+          column: f.column,
+          operator: f.operator || 'contains',
+          value: f.value || '',
+          caseSensitive: Boolean(f.caseSensitive)
+        }))
+      : [];
+    renderFilterRows();
+    const hasFilters = state.filters.length > 0;
+    $('filter-panel').hidden = !hasFilters;
+    $('btn-toggle-filters').setAttribute('aria-expanded', String(hasFilters));
+
+    state.sortColumn = vs.sortColumn || '';
+    state.sortDir = vs.sortDir === 'desc' ? 'desc' : 'asc';
+    state.pageSize = Math.max(10, parseInt(vs.pageSize, 10) || 100);
+    $('page-size-select').value = String(state.pageSize);
+    state.page = 1;
+
+    const pop = $('views-popover');
+    if (pop) {
+      if (typeof pop.hidePopover === 'function') {
+        try { pop.hidePopover(); } catch (_e) {}
+      }
+      pop.classList.remove(':popover-open');
+    }
+
+    await runQuery();
+    showToast(`View "${view.name}" diterapkan.`, 'ok');
+  }
+
+  async function deleteSavedView(viewId) {
+    try {
+      const res = await state.worker.call('deleteView', { viewId });
+      state.views = res.views;
+      renderSavedViews();
+      markDirty(true);
+    } catch (err) {
+      showToast('Gagal menghapus view: ' + err.message, 'error');
+    }
+  }
+
   // --- Row Detail Inspector ---
+  function appendDetailValue(parent, val) {
+    if (!val) {
+      parent.textContent = '—';
+      return;
+    }
+    const urlRe = /https?:\/\/[^\s<>"']+/gi;
+    let lastIdx = 0;
+    let m;
+    while ((m = urlRe.exec(val)) !== null) {
+      if (m.index > lastIdx) {
+        parent.appendChild(document.createTextNode(val.slice(lastIdx, m.index)));
+      }
+      const rawUrl = m[0];
+      let validHref = '';
+      try {
+        const parsed = new URL(rawUrl);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          validHref = parsed.href;
+        }
+      } catch (_e) {}
+      if (validHref) {
+        parent.appendChild(
+          el('a', {
+            href: validHref,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            className: 'detail-link',
+            textContent: rawUrl
+          })
+        );
+      } else {
+        parent.appendChild(document.createTextNode(rawUrl));
+      }
+      lastIdx = m.index + rawUrl.length;
+    }
+    if (lastIdx < val.length) {
+      parent.appendChild(document.createTextNode(val.slice(lastIdx)));
+    }
+  }
+
+  function applyQuickValueFilter(colName, colLabel, value) {
+    state.filters = [
+      {
+        id: state.filterIdCounter++,
+        column: colName,
+        operator: value === '' ? 'is_empty' : 'exact',
+        value: value === '' ? '' : value,
+        caseSensitive: true
+      }
+    ];
+    state.filterLogic = 'AND';
+    $('filter-logic-select').value = 'AND';
+    $('filter-panel').hidden = false;
+    $('btn-toggle-filters').setAttribute('aria-expanded', 'true');
+    renderFilterRows();
+    state.page = 1;
+    $('dialog-row-detail').close();
+    runQuery();
+    showToast(`Filter diterapkan: ${colLabel}`, 'ok');
+  }
+
+  function updateRowNavButtons() {
+    const detail = state.activeDetailRow;
+    const prevBtn = $('btn-row-prev');
+    const nextBtn = $('btn-row-next');
+    if (!detail || !prevBtn || !nextBtn) return;
+    const idx = detail.rowIndex;
+    prevBtn.disabled = idx <= 0 && state.page <= 1;
+    nextBtn.disabled = idx >= state.lastRows.length - 1 && state.page >= state.totalPages;
+  }
+
+  async function navigateRowDetail(delta) {
+    const detail = state.activeDetailRow;
+    if (!detail) return;
+    const nextIdx = detail.rowIndex + delta;
+
+    if (nextIdx >= 0 && nextIdx < state.lastRows.length) {
+      const startIndex = (state.page - 1) * state.pageSize;
+      openRowDetail(state.lastRows[nextIdx], startIndex + nextIdx + 1, detail.clickedCol, nextIdx);
+      return;
+    }
+
+    if (delta < 0 && state.page > 1) {
+      state.page--;
+      await runQuery();
+      if (state.lastRows.length > 0) {
+        const idx = state.lastRows.length - 1;
+        const startIndex = (state.page - 1) * state.pageSize;
+        openRowDetail(state.lastRows[idx], startIndex + idx + 1, detail.clickedCol, idx);
+      }
+      return;
+    }
+
+    if (delta > 0 && state.page < state.totalPages) {
+      state.page++;
+      await runQuery();
+      if (state.lastRows.length > 0) {
+        const startIndex = (state.page - 1) * state.pageSize;
+        openRowDetail(state.lastRows[0], startIndex + 1, detail.clickedCol, 0);
+      }
+    }
+  }
+
   function renderRowDetailList(filterText) {
     const detail = state.activeDetailRow;
     const list = $('row-detail-list');
@@ -1024,18 +1352,30 @@
         continue;
       }
       const isClicked = Boolean(detail.clickedCol && col.name === detail.clickedCol);
+      const valEl = el('div', { className: 'row-detail-val' });
+      appendDetailValue(valEl, val);
+
       const item = el(
         'div',
         { className: 'row-detail-item' + (isClicked ? ' is-clicked' : '') },
         [
           el('div', { className: 'row-detail-key', textContent: label }),
-          el('div', { className: 'row-detail-val', textContent: val || '—' }),
-          el('button', {
-            type: 'button',
-            className: 'btn btn-xs',
-            textContent: 'Copy',
-            onClick: () => copyText(val, label)
-          })
+          valEl,
+          el('div', { className: 'row-detail-actions' }, [
+            el('button', {
+              type: 'button',
+              className: 'btn btn-xs',
+              title: 'Saring tabel dengan nilai ini',
+              textContent: 'Filter',
+              onClick: () => applyQuickValueFilter(col.name, label, val)
+            }),
+            el('button', {
+              type: 'button',
+              className: 'btn btn-xs',
+              textContent: 'Copy',
+              onClick: () => copyText(val, label)
+            })
+          ])
         ]
       );
       if (isClicked) clickedEl = item;
@@ -1054,20 +1394,31 @@
     return clickedEl;
   }
 
-  function openRowDetail(rowObj, rowNum, clickedCol) {
+  function openRowDetail(rowObj, rowNum, clickedCol, rowIndex) {
     const meta = getActiveTableMeta();
     if (!meta) return;
-    state.activeDetailRow = { rowObj, rowNum, columns: meta.columns, clickedCol: clickedCol || '' };
+    const resolvedIdx = typeof rowIndex === 'number' ? rowIndex : state.lastRows.indexOf(rowObj);
+    state.activeDetailRow = {
+      rowObj,
+      rowNum,
+      columns: meta.columns,
+      clickedCol: clickedCol || '',
+      rowIndex: resolvedIdx >= 0 ? resolvedIdx : 0
+    };
     $('dialog-row-title').textContent = `Detail Baris #${formatNumber(rowNum)}`;
     $('dialog-row-subtitle').textContent = `${meta.displayName} • ${meta.columns.length} kolom (termasuk kolom tersembunyi)`;
 
     const filterInput = $('row-detail-filter');
-    filterInput.value = '';
-    const clickedEl = renderRowDetailList('');
-
+    const currentFilter = filterInput.value;
     const dlg = $('dialog-row-detail');
+    if (!dlg.open) {
+      filterInput.value = '';
+    }
+    const clickedEl = renderRowDetailList(dlg.open ? currentFilter : '');
+    updateRowNavButtons();
+
     const body = dlg.querySelector('.modal-body');
-    dlg.showModal();
+    if (!dlg.open) dlg.showModal();
     if (body) body.scrollTop = 0;
     if (clickedEl) {
       requestAnimationFrame(() => {
@@ -1289,6 +1640,8 @@
       $('import-preview-wrap').hidden = false;
 
       const diffEl = $('import-schema-diff');
+      const dedupWrap = $('import-dedup-wrap');
+      const dedupColSel = $('import-dedup-column');
       if (preview.schemaDiff && mode === 'append') {
         const d = preview.schemaDiff;
         diffEl.hidden = false;
@@ -1300,8 +1653,21 @@
               (d.missing.length ? ` • Tidak ada di CSV (diisi kosong): ${d.missing.join(', ')}` : '')
           )
         );
+
+        const prevDedup = dedupColSel.value;
+        dedupColSel.textContent = '';
+        dedupColSel.appendChild(el('option', { value: '', textContent: 'Jangan cek duplikat (tambah semua)' }));
+        for (const colName of d.matched) {
+          dedupColSel.appendChild(el('option', { value: colName, textContent: colName }));
+        }
+        dedupColSel.value = d.matched.includes(prevDedup) ? prevDedup : '';
+        $('import-dedup-strategy-wrap').hidden = !dedupColSel.value;
+        dedupWrap.hidden = d.matched.length === 0;
       } else {
         diffEl.hidden = true;
+        dedupWrap.hidden = true;
+        dedupColSel.value = '';
+        $('import-dedup-strategy-wrap').hidden = true;
       }
 
       $('btn-import-submit').disabled = preview.headers.length === 0;
@@ -1321,6 +1687,8 @@
     const headerMode = getSelectedHeaderMode();
     const customHeaders = headerMode === 'custom' ? state.importCustomHeaders.slice() : [];
     const skipFirstRow = headerMode === 'custom' ? $('import-custom-skip-first').checked : false;
+    const dedupColumn = mode === 'append' ? $('import-dedup-column').value : '';
+    const dedupStrategy = $('import-dedup-strategy').value || 'skip';
 
     state.importing = true;
     $('btn-import-submit').disabled = true;
@@ -1342,7 +1710,9 @@
           addMissingColumns,
           headerMode,
           customHeaders,
-          skipFirstRow
+          skipFirstRow,
+          dedupColumn,
+          dedupStrategy
         },
         {
           onProgress: (p) => {
@@ -1359,7 +1729,10 @@
       markDirty(true);
       $('dialog-import').close();
       await selectTable(res.table.tableName, false);
-      showToast(`Berhasil import ${formatNumber(res.rowsInserted)} baris ke "${res.table.displayName}".`, 'ok');
+      const summaryParts = [`${formatNumber(res.rowsInserted)} baris masuk`];
+      if (res.rowsUpdated > 0) summaryParts.push(`${formatNumber(res.rowsUpdated)} diperbarui`);
+      if (res.rowsSkipped > 0) summaryParts.push(`${formatNumber(res.rowsSkipped)} duplikat dilewati`);
+      showToast(`Import ke "${res.table.displayName}": ${summaryParts.join(', ')}.`, 'ok');
 
       if (res.stats.health === 'high') {
         showToast('Ukuran database melewati 120 MB. Pertimbangkan menyimpan .sqlite & memecah data besar.', 'error');
@@ -1784,14 +2157,20 @@
 
     // Fallback for Popover API
     if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
-      const pop = $('column-popover');
-      const trigger = $('btn-column-manager');
-      trigger.addEventListener('click', (e) => {
-        e.stopPropagation();
-        pop.classList.toggle(':popover-open');
-      });
-      document.querySelectorAll('[popovertarget="column-popover"][popovertargetaction="hide"]').forEach((btn) => {
-        btn.addEventListener('click', () => pop.classList.remove(':popover-open'));
+      [
+        ['column-popover', 'btn-column-manager'],
+        ['views-popover', 'btn-saved-views']
+      ].forEach(([popId, trigId]) => {
+        const pop = $(popId);
+        const trigger = $(trigId);
+        if (!pop || !trigger) return;
+        trigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          pop.classList.toggle(':popover-open');
+        });
+        document.querySelectorAll(`[popovertarget="${popId}"][popovertargetaction="hide"]`).forEach((btn) => {
+          btn.addEventListener('click', () => pop.classList.remove(':popover-open'));
+        });
       });
     }
   }
@@ -1939,6 +2318,13 @@
 
     // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {
+      if ($('dialog-row-detail').open) {
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+          if (e.key === 'ArrowLeft') { e.preventDefault(); navigateRowDetail(-1); return; }
+          if (e.key === 'ArrowRight') { e.preventDefault(); navigateRowDetail(1); return; }
+        }
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         saveSqliteFile({ saveAs: e.shiftKey, silent: false });
@@ -2050,6 +2436,9 @@
     });
     $('import-delimiter').addEventListener('change', refreshImportPreview);
     $('import-existing-table').addEventListener('change', refreshImportPreview);
+    $('import-dedup-column').addEventListener('change', (e) => {
+      $('import-dedup-strategy-wrap').hidden = !e.target.value;
+    });
     document.querySelectorAll('input[name="import-mode"]').forEach((r) => {
       r.addEventListener('change', syncImportModeUI);
     });
@@ -2104,7 +2493,18 @@
       $('dialog-export').returnValue = submitter ? submitter.value : '';
     });
 
-    // Row inspector filter & copy buttons
+    // Saved Views controls
+    $('btn-save-view').addEventListener('click', () => saveCurrentView());
+    $('view-name-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveCurrentView();
+      }
+    });
+
+    // Row inspector filter, navigation & copy buttons
+    $('btn-row-prev').addEventListener('click', () => navigateRowDetail(-1));
+    $('btn-row-next').addEventListener('click', () => navigateRowDetail(1));
     $('row-detail-filter').addEventListener('input', (e) => {
       renderRowDetailList(e.target.value);
     });

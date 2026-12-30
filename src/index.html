@@ -191,6 +191,10 @@
               <span id="active-table-meta" class="workspace-meta muted"></span>
             </div>
             <div class="workspace-head-actions">
+              <button type="button" id="btn-saved-views" class="btn btn-sm" popovertarget="views-popover">
+                <span>Views</span>
+                <span id="views-count-badge" class="count-badge count-badge-muted" hidden>0</span>
+              </button>
               <button type="button" id="btn-append-active" class="btn btn-sm">Append CSV</button>
               <button type="button" id="btn-rename-active" class="btn btn-sm">Ubah Nama</button>
               <button type="button" id="btn-delete-active" class="btn btn-sm btn-danger-ghost">Hapus</button>
@@ -330,6 +334,20 @@
     <p class="popover-foot muted">Tip: seret tepi header kolom untuk ubah lebar, atau double-click tepinya untuk shrink/lebarkan cepat.</p>
   </div>
 
+  <!-- Saved Views Popover -->
+  <div id="views-popover" popover="auto" class="column-popover views-popover">
+    <div class="popover-head">
+      <h2 class="popover-title">Saved Views</h2>
+      <button type="button" class="icon-btn icon-btn-sm icon-btn-close" popovertarget="views-popover" popovertargetaction="hide" aria-label="Tutup panel saved views">&times;</button>
+    </div>
+    <div class="view-save-row">
+      <input type="text" id="view-name-input" class="field-input field-input-sm" placeholder="Nama preset view..." aria-label="Nama preset view">
+      <button type="button" id="btn-save-view" class="btn btn-primary btn-xs">Simpan</button>
+    </div>
+    <div id="views-list" class="col-manager-list"></div>
+    <p class="popover-foot muted">Menyimpan kolom, lebar, tipe, pencarian, filter &amp; sort ke dalam <code>.sqlite</code>.</p>
+  </div>
+
   <!-- Dialog: Import CSV -->
   <dialog id="dialog-import" closedby="closerequest" aria-labelledby="dialog-import-title" class="modal modal-lg">
     <div class="modal-head">
@@ -401,6 +419,23 @@
           <span>Tambahkan kolom baru secara otomatis jika CSV memiliki header tambahan</span>
         </label>
         <div id="import-schema-diff" class="schema-diff" hidden></div>
+        <div id="import-dedup-wrap" class="dedup-box" hidden>
+          <div class="form-grid">
+            <label class="field">
+              <span class="field-label">Deduplikasi Baris (Opsional)</span>
+              <select id="import-dedup-column" class="field-input">
+                <option value="">Jangan cek duplikat (tambah semua)</option>
+              </select>
+            </label>
+            <label id="import-dedup-strategy-wrap" class="field" hidden>
+              <span class="field-label">Jika Key Sudah Ada</span>
+              <select id="import-dedup-strategy" class="field-input">
+                <option value="skip">Lewati baris duplikat</option>
+                <option value="update">Perbarui baris lama dengan data baru</option>
+              </select>
+            </label>
+          </div>
+        </div>
       </div>
 
       <fieldset class="mode-fieldset">
@@ -518,6 +553,8 @@
         <p id="dialog-row-subtitle" class="modal-subtitle mono"></p>
       </div>
       <div class="modal-head-actions">
+        <button type="button" id="btn-row-prev" class="btn btn-sm" title="Baris sebelumnya (Panah Kiri)">&larr; Prev</button>
+        <button type="button" id="btn-row-next" class="btn btn-sm" title="Baris berikutnya (Panah Kanan)">Next &rarr;</button>
         <button type="button" id="btn-copy-row-json" class="btn btn-sm">Copy JSON</button>
         <button type="button" id="btn-copy-row-tsv" class="btn btn-sm">Copy TSV</button>
         <button type="button" command="close" commandfor="dialog-row-detail" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>

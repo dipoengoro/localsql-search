@@ -11,7 +11,9 @@
   const INTERNAL_PREFIX = '_lsql_';
   const SETTINGS_TABLE = '_lsql_settings';
   const TABLES_TABLE = '_lsql_tables';
+  const VIEWS_TABLE = '_lsql_views';
   const ROWID_COL = '_lsql_rowid';
+  const VALID_COLUMN_TYPES = new Set(['text', 'number', 'date', 'url', 'boolean']);
   const WARN_BYTES = 50 * 1024 * 1024;
   const HIGH_BYTES = 120 * 1024 * 1024;
   const DEFAULT_COL_WIDTH = 180;
@@ -198,7 +200,81 @@
     return err;
   }
 
-  function makeColumnsConfig(headers, existingConfig) {
+  function parseDateToMs(str) {
+    if (str == null) return null;
+    const s = String(str).trim();
+    if (!s || s.length < 8 || s.length > 40) return null;
+
+    // YYYY-MM-DD or YYYY/MM/DD with optional time
+    let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i);
+    if (m) {
+      const y = Number(m[1]);
+      const mo = Number(m[2]);
+      const d = Number(m[3]);
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+      if (s.endsWith('Z') || /[+-]\d{2}:?\d{2}$/i.test(s)) {
+        const ms = Date.parse(s);
+        return Number.isFinite(ms) ? ms : null;
+      }
+      const hh = m[4] != null ? Number(m[4]) : 0;
+      const mm = m[5] != null ? Number(m[5]) : 0;
+      const ss = m[6] != null ? Number(m[6]) : 0;
+      if (hh > 23 || mm > 59 || ss > 59) return null;
+      const dt = new Date(Date.UTC(y, mo - 1, d, hh, mm, ss));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+      return dt.getTime();
+    }
+
+    // DD/MM/YYYY or DD-MM-YYYY with optional time
+    m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+    if (m) {
+      const d = Number(m[1]);
+      const mo = Number(m[2]);
+      const y = Number(m[3]);
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+      const hh = m[4] != null ? Number(m[4]) : 0;
+      const mm = m[5] != null ? Number(m[5]) : 0;
+      const ss = m[6] != null ? Number(m[6]) : 0;
+      if (hh > 23 || mm > 59 || ss > 59) return null;
+      const dt = new Date(Date.UTC(y, mo - 1, d, hh, mm, ss));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+      return dt.getTime();
+    }
+
+    return null;
+  }
+
+  function detectColumnType(samples) {
+    if (!Array.isArray(samples) || samples.length === 0) return 'text';
+    const nonEmpty = [];
+    for (let i = 0; i < samples.length && nonEmpty.length < 300; i++) {
+      const v = samples[i] == null ? '' : String(samples[i]).trim();
+      if (v) nonEmpty.push(v);
+    }
+    if (nonEmpty.length === 0) return 'text';
+
+    const threshold = Math.ceil(nonEmpty.length * 0.9);
+    let urlCount = 0;
+    let boolCount = 0;
+    let numCount = 0;
+    let dateCount = 0;
+
+    for (let i = 0; i < nonEmpty.length; i++) {
+      const v = nonEmpty[i];
+      if (/^https?:\/\/\S+$/i.test(v)) urlCount++;
+      if (/^(true|false|yes|no|ya|tidak)$/i.test(v)) boolCount++;
+      if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(v)) numCount++;
+      if (parseDateToMs(v) !== null) dateCount++;
+    }
+
+    if (urlCount >= threshold) return 'url';
+    if (boolCount >= threshold) return 'boolean';
+    if (numCount >= threshold) return 'number';
+    if (dateCount >= threshold) return 'date';
+    return 'text';
+  }
+
+  function makeColumnsConfig(headers, existingConfig, detectedTypesMap) {
     const existingMap = new Map();
     if (Array.isArray(existingConfig)) {
       for (const col of existingConfig) {
@@ -207,10 +283,13 @@
     }
     return headers.map((name, idx) => {
       const prev = existingMap.get(name);
+      const detectedType = detectedTypesMap && detectedTypesMap.get(name);
+      const fallbackType = VALID_COLUMN_TYPES.has(detectedType) ? detectedType : 'text';
       if (prev) {
         return {
           name,
           label: prev.label || name,
+          type: VALID_COLUMN_TYPES.has(prev.type) ? prev.type : fallbackType,
           visible: typeof prev.visible === 'boolean' ? prev.visible : true,
           width: Number.isFinite(prev.width) && prev.width >= 56 ? Math.round(prev.width) : DEFAULT_COL_WIDTH,
           order: Number.isFinite(prev.order) ? prev.order : idx
@@ -219,6 +298,7 @@
       return {
         name,
         label: name,
+        type: fallbackType,
         visible: true,
         width: DEFAULT_COL_WIDTH,
         order: idx
@@ -293,6 +373,8 @@
         );
         return re.test(String(value)) ? 1 : 0;
       });
+
+      this.db.create_function('lsql_date_ms', (value) => parseDateToMs(value));
     }
 
     _ensureInternalSchema() {
@@ -311,6 +393,16 @@
           `columns_json TEXT NOT NULL, ` +
           `row_count INTEGER NOT NULL, ` +
           `approx_bytes INTEGER NOT NULL, ` +
+          `created_at TEXT NOT NULL, ` +
+          `updated_at TEXT NOT NULL` +
+          `);`
+      );
+      this.db.run(
+        `CREATE TABLE IF NOT EXISTS ${quoteIdent(VIEWS_TABLE)} (` +
+          `view_id TEXT PRIMARY KEY, ` +
+          `table_name TEXT NOT NULL, ` +
+          `name TEXT NOT NULL, ` +
+          `state_json TEXT NOT NULL, ` +
           `created_at TEXT NOT NULL, ` +
           `updated_at TEXT NOT NULL` +
           `);`
@@ -347,7 +439,8 @@
         }
         const rowCount = this._countTableRows(tableName);
         const approxBytes = this._estimateTableBytes(tableName, physicalCols, rowCount);
-        const colsConfig = makeColumnsConfig(physicalCols);
+        const detectedTypes = this._detectTableColumnTypes(tableName, physicalCols);
+        const colsConfig = makeColumnsConfig(physicalCols, null, detectedTypes);
         const stmt = this.db.prepare(
           `INSERT INTO ${quoteIdent(TABLES_TABLE)} ` +
             `(table_name, display_name, source_files, columns_json, row_count, approx_bytes, created_at, updated_at) ` +
@@ -391,6 +484,18 @@
     _hasCustomRowIdCol(tableName) {
       const rows = this._queryAll(`PRAGMA table_info(${quoteIdent(tableName)})`);
       return rows.some((r) => r.name === ROWID_COL);
+    }
+
+    _detectTableColumnTypes(tableName, cols) {
+      const map = new Map();
+      if (!Array.isArray(cols) || cols.length === 0) return map;
+      const selectList = cols.map(quoteIdent).join(', ');
+      const rows = this._queryAll(`SELECT ${selectList} FROM ${quoteIdent(tableName)} LIMIT 400`);
+      for (const col of cols) {
+        const samples = rows.map((r) => r[col]);
+        map.set(col, detectColumnType(samples));
+      }
+      return map;
     }
 
     _countTableRows(tableName) {
@@ -492,7 +597,10 @@
           sourceFiles = [];
         }
         try {
-          columns = sortColumnsByOrder(JSON.parse(row.columns_json || '[]'));
+          columns = sortColumnsByOrder(JSON.parse(row.columns_json || '[]')).map((c) => ({
+            ...c,
+            type: VALID_COLUMN_TYPES.has(c.type) ? c.type : 'text'
+          }));
         } catch (_e) {
           columns = [];
         }
@@ -692,6 +800,8 @@
       headerMode = 'first_row',
       customHeaders = [],
       skipFirstRow = false,
+      dedupColumn = '',
+      dedupStrategy = 'skip',
       onProgress
     }) {
       this._requireDb();
@@ -732,7 +842,13 @@
       let targetCols = null;
       let insertColIndexes = null;
       let insertSql = '';
+      let updateSql = '';
+      let updateColIndexes = [];
+      let dedupTargetIdx = -1;
+      let existingKeyMap = null;
       let rowsInserted = 0;
+      let rowsUpdated = 0;
+      let rowsSkipped = 0;
       let bytesProcessed = 0;
       let replacedDropped = false;
       let parseError = null;
@@ -787,14 +903,47 @@
 
         const placeholders = targetCols.map(() => '?').join(', ');
         insertSql = `INSERT INTO ${quoteIdent(targetTable)} (${targetCols.map(quoteIdent).join(', ')}) VALUES (${placeholders})`;
+
+        if (mode === 'append' && dedupColumn && targetCols.includes(dedupColumn) && headers.includes(dedupColumn)) {
+          dedupTargetIdx = targetCols.indexOf(dedupColumn);
+          const rowIdColExpr = useCustomRowId ? quoteIdent(ROWID_COL) : `rowid AS ${quoteIdent(ROWID_COL)}`;
+          const existingRows = this._queryAll(
+            `SELECT ${rowIdColExpr}, COALESCE(${quoteIdent(dedupColumn)}, '') AS _dedup_key FROM ${quoteIdent(targetTable)}`
+          );
+          existingKeyMap = new Map();
+          for (const er of existingRows) {
+            const k = String(er._dedup_key || '');
+            if (k !== '' && !existingKeyMap.has(k)) {
+              existingKeyMap.set(k, Number(er[ROWID_COL]));
+            }
+          }
+          if (dedupStrategy === 'update') {
+            const updatableCols = [];
+            updateColIndexes = [];
+            for (let c = 0; c < targetCols.length; c++) {
+              if (insertColIndexes[c] !== -1 && targetCols[c] !== dedupColumn) {
+                updatableCols.push(targetCols[c]);
+                updateColIndexes.push(c);
+              }
+            }
+            if (updatableCols.length > 0) {
+              const setClause = updatableCols.map((col) => `${quoteIdent(col)} = ?`).join(', ');
+              const whereId = useCustomRowId ? quoteIdent(ROWID_COL) : 'rowid';
+              updateSql = `UPDATE ${quoteIdent(targetTable)} SET ${setClause} WHERE ${whereId} = ?`;
+            }
+          }
+        }
+
         isPrepared = true;
       };
 
       const insertBatchRows = (batchRows) => {
         if (!batchRows.length) return;
-        const stmt = this.db.prepare(insertSql);
+        const insertStmt = this.db.prepare(insertSql);
+        const updateStmt = updateSql ? this.db.prepare(updateSql) : null;
         const colCount = targetCols.length;
         const rowBuf = new Array(colCount);
+        const updateBuf = updateStmt ? new Array(updateColIndexes.length + 1) : null;
         try {
           this.db.run('BEGIN TRANSACTION');
           for (let r = 0; r < batchRows.length; r++) {
@@ -807,17 +956,44 @@
                 rowBuf[c] = String(raw[srcIdx]);
               }
             }
-            stmt.run(rowBuf);
+
+            if (existingKeyMap && dedupTargetIdx !== -1) {
+              const keyVal = rowBuf[dedupTargetIdx];
+              if (keyVal !== '' && existingKeyMap.has(keyVal)) {
+                if (dedupStrategy === 'update') {
+                  if (updateStmt) {
+                    for (let u = 0; u < updateColIndexes.length; u++) {
+                      updateBuf[u] = rowBuf[updateColIndexes[u]];
+                    }
+                    updateBuf[updateColIndexes.length] = existingKeyMap.get(keyVal);
+                    updateStmt.run(updateBuf);
+                  }
+                  rowsUpdated++;
+                } else {
+                  rowsSkipped++;
+                }
+                continue;
+              }
+              insertStmt.run(rowBuf);
+              rowsInserted++;
+              if (keyVal !== '') {
+                const ridRow = this._queryOne('SELECT last_insert_rowid() AS id');
+                if (ridRow) existingKeyMap.set(keyVal, Number(ridRow.id));
+              }
+            } else {
+              insertStmt.run(rowBuf);
+              rowsInserted++;
+            }
           }
           this.db.run('COMMIT');
-          rowsInserted += batchRows.length;
         } catch (err) {
           try {
             this.db.run('ROLLBACK');
           } catch (_e) {}
           throw err;
         } finally {
-          stmt.free();
+          insertStmt.free();
+          if (updateStmt) updateStmt.free();
         }
       };
 
@@ -894,14 +1070,19 @@
               let sourceFiles;
               let createdAt = now;
               if (mode === 'new') {
-                colsConfig = makeColumnsConfig(finalCols);
+                const detectedTypes = this._detectTableColumnTypes(targetTable, finalCols);
+                colsConfig = makeColumnsConfig(finalCols, null, detectedTypes);
                 sourceFiles = [fileName || 'upload.csv'];
               } else if (mode === 'replace') {
-                colsConfig = makeColumnsConfig(finalCols, prevMeta.columns);
+                const detectedTypes = this._detectTableColumnTypes(targetTable, finalCols);
+                colsConfig = makeColumnsConfig(finalCols, prevMeta.columns, detectedTypes);
                 sourceFiles = [fileName || 'upload.csv'];
                 createdAt = prevMeta.createdAt || now;
               } else {
-                colsConfig = makeColumnsConfig(finalCols, prevMeta.columns);
+                const prevColNames = new Set((prevMeta.columns || []).map((c) => c.name));
+                const addedCols = finalCols.filter((c) => !prevColNames.has(c));
+                const detectedTypes = addedCols.length ? this._detectTableColumnTypes(targetTable, addedCols) : null;
+                colsConfig = makeColumnsConfig(finalCols, prevMeta.columns, detectedTypes);
                 const prevFiles = Array.isArray(prevMeta.sourceFiles) ? prevMeta.sourceFiles.slice() : [];
                 if (fileName && !prevFiles.includes(fileName)) {
                   prevFiles.push(fileName);
@@ -945,6 +1126,8 @@
               resolve({
                 table: this.getTableMeta(targetTable),
                 rowsInserted,
+                rowsUpdated,
+                rowsSkipped,
                 stats: this.getStats(),
                 tables: this.listTables(),
                 useCustomRowId,
@@ -1123,6 +1306,27 @@
       return { whereSql, params };
     }
 
+    _buildOrderClause(meta, sortColumn, sortDir, hasCustomRowId) {
+      const defaultOrder = hasCustomRowId ? `ORDER BY ${quoteIdent(ROWID_COL)} ASC` : 'ORDER BY rowid ASC';
+      if (!sortColumn) return defaultOrder;
+      const colMeta = meta.columns.find((c) => c.name === sortColumn);
+      if (!colMeta) return defaultOrder;
+
+      const dir = String(sortDir || 'asc').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
+      const qCol = quoteIdent(sortColumn);
+      const colType = VALID_COLUMN_TYPES.has(colMeta.type) ? colMeta.type : 'text';
+
+      if (colType === 'number') {
+        const trimmed = `TRIM(COALESCE(${qCol}, ''))`;
+        const isInvalidNum = `(${trimmed} = '' OR (CAST(${trimmed} AS REAL) = 0 AND ${trimmed} NOT IN ('0', '0.0', '-0', '0.00')))`;
+        return `ORDER BY CASE WHEN ${isInvalidNum} THEN 1 ELSE 0 END ASC, CAST(${trimmed} AS REAL) ${dir}, COALESCE(${qCol}, '') COLLATE NOCASE ${dir}`;
+      }
+      if (colType === 'date') {
+        return `ORDER BY CASE WHEN lsql_date_ms(${qCol}) IS NULL THEN 1 ELSE 0 END ASC, lsql_date_ms(${qCol}) ${dir}, COALESCE(${qCol}, '') COLLATE NOCASE ${dir}`;
+      }
+      return `ORDER BY ${qCol} COLLATE NOCASE ${dir}`;
+    }
+
     queryTable(queryParams) {
       this._requireDb();
       const startTime = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
@@ -1142,12 +1346,7 @@
       const page = Math.max(1, Math.min(totalPages, Number(queryParams.page) || 1));
       const offset = (page - 1) * pageSize;
 
-      const colSet = new Set(meta.columns.map((c) => c.name));
-      let orderSql = hasCustomRowId ? `ORDER BY ${quoteIdent(ROWID_COL)} ASC` : 'ORDER BY rowid ASC';
-      if (queryParams.sortColumn && colSet.has(queryParams.sortColumn)) {
-        const dir = String(queryParams.sortDir || 'asc').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
-        orderSql = `ORDER BY ${quoteIdent(queryParams.sortColumn)} COLLATE NOCASE ${dir}`;
-      }
+      const orderSql = this._buildOrderClause(meta, queryParams.sortColumn, queryParams.sortDir, hasCustomRowId);
 
       const colList = meta.columns.map((c) => quoteIdent(c.name)).join(', ');
       const selectCols = colList ? `${rowIdExpr}, ${colList}` : rowIdExpr;
@@ -1181,6 +1380,7 @@
             incomingMap.set(c.name, {
               name: c.name,
               label: c.label || c.name,
+              type: VALID_COLUMN_TYPES.has(c.type) ? c.type : 'text',
               visible: typeof c.visible === 'boolean' ? c.visible : true,
               width: Number.isFinite(c.width) ? Math.max(56, Math.min(1200, Math.round(c.width))) : DEFAULT_COL_WIDTH,
               order: Number.isFinite(c.order) ? c.order : idx
@@ -1229,6 +1429,77 @@
       return this.getTableMeta(tableName);
     }
 
+    listViews(tableName) {
+      this._requireDb();
+      const rows = this._queryAll(
+        `SELECT view_id, table_name, name, state_json, created_at, updated_at ` +
+          `FROM ${quoteIdent(VIEWS_TABLE)} WHERE table_name = ? ORDER BY updated_at DESC, name ASC`,
+        [tableName]
+      );
+      return rows.map((r) => {
+        let stateObj = {};
+        try {
+          stateObj = JSON.parse(r.state_json || '{}');
+        } catch (_e) {
+          stateObj = {};
+        }
+        return {
+          viewId: r.view_id,
+          tableName: r.table_name,
+          name: r.name,
+          state: stateObj,
+          createdAt: r.created_at,
+          updatedAt: r.updated_at
+        };
+      });
+    }
+
+    saveView({ tableName, viewId, name, state }) {
+      this._requireDb();
+      this.getTableMeta(tableName);
+      const trimmed = String(name || '').trim();
+      if (!trimmed) {
+        throw createEngineError('INVALID_NAME', 'Nama view tidak boleh kosong.');
+      }
+      const id = viewId || ('v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+      const now = new Date().toISOString();
+      const stateJson = JSON.stringify(state || {});
+      const stmt = this.db.prepare(
+        `INSERT INTO ${quoteIdent(VIEWS_TABLE)} (view_id, table_name, name, state_json, created_at, updated_at) ` +
+          `VALUES (?, ?, ?, ?, ?, ?) ` +
+          `ON CONFLICT(view_id) DO UPDATE SET ` +
+          `name = excluded.name, state_json = excluded.state_json, updated_at = excluded.updated_at`
+      );
+      try {
+        stmt.run([id, tableName, trimmed, stateJson, now, now]);
+      } finally {
+        stmt.free();
+      }
+      const views = this.listViews(tableName);
+      return {
+        view: views.find((v) => v.viewId === id) || null,
+        views
+      };
+    }
+
+    deleteView(viewId) {
+      this._requireDb();
+      const row = this._queryOne(
+        `SELECT table_name FROM ${quoteIdent(VIEWS_TABLE)} WHERE view_id = ?`,
+        [viewId]
+      );
+      const tableName = row ? row.table_name : '';
+      const stmt = this.db.prepare(`DELETE FROM ${quoteIdent(VIEWS_TABLE)} WHERE view_id = ?`);
+      try {
+        stmt.run([viewId]);
+      } finally {
+        stmt.free();
+      }
+      return {
+        views: tableName ? this.listViews(tableName) : []
+      };
+    }
+
     deleteTable(tableName) {
       this._requireDb();
       this.getTableMeta(tableName);
@@ -1238,6 +1509,12 @@
         stmt.run([tableName]);
       } finally {
         stmt.free();
+      }
+      const vStmt = this.db.prepare(`DELETE FROM ${quoteIdent(VIEWS_TABLE)} WHERE table_name = ?`);
+      try {
+        vStmt.run([tableName]);
+      } finally {
+        vStmt.free();
       }
       this.db.run('VACUUM');
       return this._getSummary();
@@ -1272,12 +1549,7 @@
       }
 
       const hasCustomRowId = this._hasCustomRowIdCol(tableName);
-      const colSet = new Set(meta.columns.map((c) => c.name));
-      let orderSql = hasCustomRowId ? `ORDER BY ${quoteIdent(ROWID_COL)} ASC` : 'ORDER BY rowid ASC';
-      if (queryParams.sortColumn && colSet.has(queryParams.sortColumn)) {
-        const dir = String(queryParams.sortDir || 'asc').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
-        orderSql = `ORDER BY ${quoteIdent(queryParams.sortColumn)} COLLATE NOCASE ${dir}`;
-      }
+      const orderSql = this._buildOrderClause(meta, queryParams.sortColumn, queryParams.sortDir, hasCustomRowId);
 
       const sql = `SELECT ${colNames.map(quoteIdent).join(', ')} FROM ${qTable} ${whereSql} ${orderSql}`;
       const stmt = this.db.prepare(sql);
@@ -1313,13 +1585,17 @@
     INTERNAL_PREFIX,
     SETTINGS_TABLE,
     TABLES_TABLE,
+    VIEWS_TABLE,
     ROWID_COL,
+    VALID_COLUMN_TYPES,
     quoteIdent,
     stripBom,
     normalizeHeaders,
     resolveImportHeaders,
     shouldSkipFirstRow,
     preprocessCsvInput,
+    parseDateToMs,
+    detectColumnType,
     slugifyTableName,
     escapeRegex
   };
