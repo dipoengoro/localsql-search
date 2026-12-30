@@ -2,18 +2,35 @@
   'use strict';
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
+  const OTHER_COLOR = '#64748b';
   const PALETTE = [
-    '#2563eb',
-    '#059669',
-    '#d97706',
-    '#dc2626',
-    '#7c3aed',
-    '#0891b2',
-    '#db2777',
-    '#65a30d',
-    '#ea580c',
-    '#4f46e5'
+    '#2563eb', // 0: Royal Blue
+    '#10b981', // 1: Emerald
+    '#f97316', // 2: Vivid Orange
+    '#8b5cf6', // 3: Purple
+    '#ef4444', // 4: Crimson Red
+    '#06b6d4', // 5: Cyan
+    '#b47b44', // 6: Warm Bronze
+    '#84cc16', // 7: Lime Green
+    '#ec4899', // 8: Pink / Magenta
+    '#eab308', // 9: Bright Gold
+    '#38bdf8', // 10: Sky Blue
+    '#fb7185', // 11: Coral Rose
+    '#14b8a6', // 12: Teal
+    '#c084fc', // 13: Lavender
+    '#d946ef', // 14: Fuchsia
+    '#4ade80'  // 15: Mint Green
   ];
+
+  function getSeriesColor(index, isOther) {
+    if (isOther) return OTHER_COLOR;
+    if (index >= 0 && index < PALETTE.length) return PALETTE[index];
+    const extra = Math.max(0, index - PALETTE.length);
+    const hue = Math.round((extra * 137.508 + 21) % 360);
+    const sat = extra % 2 === 0 ? 72 : 62;
+    const light = extra % 3 === 0 ? 52 : extra % 3 === 1 ? 62 : 44;
+    return `hsl(${hue}, ${sat}%, ${light}%)`;
+  }
 
   function svgEl(tag, attrs, children) {
     const node = document.createElementNS(SVG_NS, tag);
@@ -88,12 +105,12 @@
     }
 
     const theme = getThemeColors();
-    const rows = pivot.rows.slice(0, chartType === 'donut' ? 10 : 25);
+    const rows = pivot.rows.slice(0, chartType === 'donut' ? 12 : 25);
     const seriesKeys = pivot.is2D ? pivot.colKeys : ['Total'];
     const width = Math.max(620, container.clientWidth || 720);
 
     if (chartType === 'donut') {
-      const height = 320;
+      const height = Math.max(320, 44 + rows.length * 25);
       const svg = svgEl('svg', {
         viewBox: `0 0 ${width} ${height}`,
         width: '100%',
@@ -126,7 +143,7 @@
         const val = Math.max(0, r.total);
         const frac = val / total;
         const sweep = frac * Math.PI * 2;
-        const color = PALETTE[idx % PALETTE.length];
+        const color = getSeriesColor(idx, r.isOther || r.rowKey === '(Lainnya)');
 
         if (frac >= 0.9999) {
           const ring = svgEl('circle', {
@@ -186,7 +203,7 @@
       rows.forEach((r, idx) => {
         const ly = 36 + idx * 25;
         const g = svgEl('g');
-        g.appendChild(svgEl('rect', { x: lx, y: ly - 9, width: 11, height: 11, rx: 2, fill: PALETTE[idx % PALETTE.length] }));
+        g.appendChild(svgEl('rect', { x: lx, y: ly - 9, width: 11, height: 11, rx: 2, fill: getSeriesColor(idx, r.isOther || r.rowKey === '(Lainnya)') }));
         g.appendChild(
           svgEl('text', {
             x: lx + 18,
@@ -252,7 +269,7 @@
               width: Math.max(1.5, w),
               height: barH,
               rx: pivot.is2D ? 0 : 3,
-              fill: PALETTE[sIdx % PALETTE.length]
+              fill: pivot.is2D ? getSeriesColor(sIdx, sk === '(Lainnya)') : getSeriesColor(0, r.isOther || r.rowKey === '(Lainnya)')
             });
             bindInteractive(
               rect,
@@ -328,7 +345,7 @@
 
     if (chartType === 'line') {
       seriesKeys.forEach((sk, sIdx) => {
-        const color = PALETTE[sIdx % PALETTE.length];
+        const color = getSeriesColor(sIdx, pivot.is2D && sk === '(Lainnya)');
         const pts = rows.map((r, idx) => {
           const val = Math.max(0, pivot.is2D ? r.values[sk] || 0 : r.total);
           const x = pad.left + idx * slotW + slotW / 2;
@@ -372,7 +389,7 @@
               width: barW,
               height: Math.max(1.5, h),
               rx: pivot.is2D ? 0 : 3,
-              fill: PALETTE[sIdx % PALETTE.length]
+              fill: pivot.is2D ? getSeriesColor(sIdx, sk === '(Lainnya)') : getSeriesColor(0, r.isOther || r.rowKey === '(Lainnya)')
             });
             bindInteractive(
               rect,
@@ -415,7 +432,7 @@
       const label = truncateLabel(keys[i], 14);
       const itemW = label.length * 6.6 + 24;
       if (x + itemW > maxX) break;
-      svg.appendChild(svgEl('rect', { x, y: y - 9, width: 10, height: 10, rx: 2, fill: PALETTE[i % PALETTE.length] }));
+      svg.appendChild(svgEl('rect', { x, y: y - 9, width: 10, height: 10, rx: 2, fill: getSeriesColor(i, keys[i] === '(Lainnya)') }));
       svg.appendChild(svgEl('text', { x: x + 14, y, fill: theme.text, 'font-size': '11', textContent: label }));
       x += itemW;
     }
@@ -560,6 +577,8 @@
   }
 
   root.LocalSqlAnalytics = {
+    PALETTE,
+    getSeriesColor,
     renderPivotChart,
     renderMiniHistogram: (bins) => renderMiniBars(bins, 'count', 'label'),
     renderMiniTrend: (trend) => renderMiniBars(trend, 'count', 'bucket'),

@@ -129,3 +129,20 @@ test('embedded worker bundle executes in a single-realm Worker and initializes S
   assert.equal(results.queryResp.result.totalMatches, 1);
   assert.equal(results.queryResp.result.rows[0].nama, 'Budi');
 });
+
+test('LocalSqlAnalytics palette has 16 unique colors, HSL fallback, and neutral Other color', () => {
+  const analyticsCode = fs.readFileSync(path.join(rootDir, 'src', 'analytics-ui.js'), 'utf8');
+  const sandbox = { window: {}, globalThis: {} };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(analyticsCode, sandbox);
+  const api = sandbox.window.LocalSqlAnalytics;
+  assert.ok(api && Array.isArray(api.PALETTE), 'PALETTE harus diekspor');
+  assert.ok(api.PALETTE.length >= 16, 'PALETTE minimal 16 warna');
+  assert.equal(new Set(api.PALETTE).size, api.PALETTE.length, 'Semua warna PALETTE harus unik');
+  assert.equal(api.getSeriesColor(0, true), '#64748b', 'Kategori (Lainnya) harus memakai warna netral #64748b');
+  const c16 = api.getSeriesColor(16, false);
+  const c17 = api.getSeriesColor(17, false);
+  assert.ok(c16.startsWith('hsl(') && c17.startsWith('hsl('), 'Fallback >= 16 harus memakai HSL');
+  assert.notEqual(c16, c17, 'Warna HSL berurutan tidak boleh sama');
+  assert.notEqual(c16, api.PALETTE[0], 'Warna ke-17 tidak boleh mengulang PALETTE[0]');
+});
