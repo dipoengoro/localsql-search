@@ -1300,7 +1300,19 @@ dialog::backdrop {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  flex: 1 1 auto;
   min-block-size: 0;
+}
+
+.modal-subbar {
+  padding: 8px 16px;
+  border-block-end: 1px solid var(--border-subtle);
+  background: var(--surface-alt);
+  flex-shrink: 0;
+}
+
+.modal-subbar .field-input {
+  inline-size: 100%;
 }
 
 .modal-foot {
@@ -1599,9 +1611,14 @@ dialog::backdrop {
 .row-detail-list {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  overflow: hidden;
+}
+
+.row-detail-item.is-clicked {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .row-detail-item {

@@ -631,7 +631,10 @@
 
     rows.forEach((rowObj, idx) => {
       const tr = el('tr', {
-        onClick: () => openRowDetail(rowObj, startIndex + idx + 1)
+        onClick: (e) => {
+          const td = e.target.closest('td[data-col]');
+          openRowDetail(rowObj, startIndex + idx + 1, td ? td.getAttribute('data-col') : '');
+        }
       });
       tr.appendChild(
         el('th', {
@@ -646,6 +649,7 @@
         const shouldHl =
           hlRegex && (state.searchColumn === '__all__' || state.searchColumn === col.name);
         const td = el('td', {
+          'data-col': col.name,
           title: val.length > 40 ? val.slice(0, 300) : null,
           style: { width: col.width + 'px', maxWidth: col.width + 'px' }
         });
@@ -969,31 +973,72 @@
   }
 
   // --- Row Detail Inspector ---
-  function openRowDetail(rowObj, rowNum) {
-    const meta = getActiveTableMeta();
-    if (!meta) return;
-    state.activeDetailRow = { rowObj, rowNum, columns: meta.columns };
-    $('dialog-row-title').textContent = `Detail Baris #${formatNumber(rowNum)}`;
-    $('dialog-row-subtitle').textContent = `${meta.displayName} • ${meta.columns.length} kolom (termasuk kolom tersembunyi)`;
-
+  function renderRowDetailList(filterText) {
+    const detail = state.activeDetailRow;
     const list = $('row-detail-list');
     list.textContent = '';
-    for (const col of meta.columns) {
-      const val = rowObj[col.name] == null ? '' : String(rowObj[col.name]);
-      list.appendChild(
-        el('div', { className: 'row-detail-item' }, [
-          el('div', { className: 'row-detail-key', textContent: col.label || col.name }),
+    if (!detail) return null;
+
+    const q = String(filterText || '').trim().toLowerCase();
+    let clickedEl = null;
+
+    for (const col of detail.columns) {
+      const label = col.label || col.name;
+      const val = detail.rowObj[col.name] == null ? '' : String(detail.rowObj[col.name]);
+      if (q && !label.toLowerCase().includes(q) && !col.name.toLowerCase().includes(q) && !val.toLowerCase().includes(q)) {
+        continue;
+      }
+      const isClicked = Boolean(detail.clickedCol && col.name === detail.clickedCol);
+      const item = el(
+        'div',
+        { className: 'row-detail-item' + (isClicked ? ' is-clicked' : '') },
+        [
+          el('div', { className: 'row-detail-key', textContent: label }),
           el('div', { className: 'row-detail-val', textContent: val || '—' }),
           el('button', {
             type: 'button',
             className: 'btn btn-xs',
             textContent: 'Copy',
-            onClick: () => copyText(val, col.label || col.name)
+            onClick: () => copyText(val, label)
           })
-        ])
+        ]
+      );
+      if (isClicked) clickedEl = item;
+      list.appendChild(item);
+    }
+
+    if (!list.children.length) {
+      list.appendChild(
+        el('div', {
+          className: 'row-detail-item',
+          textContent: 'Tidak ada kolom yang cocok dengan filter.'
+        })
       );
     }
-    $('dialog-row-detail').showModal();
+
+    return clickedEl;
+  }
+
+  function openRowDetail(rowObj, rowNum, clickedCol) {
+    const meta = getActiveTableMeta();
+    if (!meta) return;
+    state.activeDetailRow = { rowObj, rowNum, columns: meta.columns, clickedCol: clickedCol || '' };
+    $('dialog-row-title').textContent = `Detail Baris #${formatNumber(rowNum)}`;
+    $('dialog-row-subtitle').textContent = `${meta.displayName} • ${meta.columns.length} kolom (termasuk kolom tersembunyi)`;
+
+    const filterInput = $('row-detail-filter');
+    filterInput.value = '';
+    const clickedEl = renderRowDetailList('');
+
+    const dlg = $('dialog-row-detail');
+    const body = dlg.querySelector('.modal-body');
+    dlg.showModal();
+    if (body) body.scrollTop = 0;
+    if (clickedEl) {
+      requestAnimationFrame(() => {
+        clickedEl.scrollIntoView({ block: 'center' });
+      });
+    }
   }
 
   // --- Import CSV Flow ---
@@ -2024,7 +2069,10 @@
       $('dialog-export').returnValue = submitter ? submitter.value : '';
     });
 
-    // Row inspector copy buttons
+    // Row inspector filter & copy buttons
+    $('row-detail-filter').addEventListener('input', (e) => {
+      renderRowDetailList(e.target.value);
+    });
     $('btn-copy-row-json').addEventListener('click', () => {
       if (!state.activeDetailRow) return;
       const obj = {};

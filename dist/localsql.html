@@ -1315,7 +1315,19 @@ dialog::backdrop {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  flex: 1 1 auto;
   min-block-size: 0;
+}
+
+.modal-subbar {
+  padding: 8px 16px;
+  border-block-end: 1px solid var(--border-subtle);
+  background: var(--surface-alt);
+  flex-shrink: 0;
+}
+
+.modal-subbar .field-input {
+  inline-size: 100%;
 }
 
 .modal-foot {
@@ -1614,9 +1626,14 @@ dialog::backdrop {
 .row-detail-list {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  overflow: hidden;
+}
+
+.row-detail-item.is-clicked {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .row-detail-item {
@@ -2208,6 +2225,9 @@ dialog::backdrop {
         <button type="button" id="btn-copy-row-tsv" class="btn btn-sm">Copy TSV</button>
         <button type="button" command="close" commandfor="dialog-row-detail" class="icon-btn" aria-label="Tutup dialog">&times;</button>
       </div>
+    </div>
+    <div class="modal-subbar">
+      <input type="search" id="row-detail-filter" class="field-input field-input-sm" placeholder="Filter nama kolom atau isi..." aria-label="Filter kolom detail baris" autocomplete="off">
     </div>
     <div class="modal-body">
       <div id="row-detail-list" class="row-detail-list"></div>
@@ -4665,7 +4685,10 @@ License: MIT
 
     rows.forEach((rowObj, idx) => {
       const tr = el('tr', {
-        onClick: () => openRowDetail(rowObj, startIndex + idx + 1)
+        onClick: (e) => {
+          const td = e.target.closest('td[data-col]');
+          openRowDetail(rowObj, startIndex + idx + 1, td ? td.getAttribute('data-col') : '');
+        }
       });
       tr.appendChild(
         el('th', {
@@ -4680,6 +4703,7 @@ License: MIT
         const shouldHl =
           hlRegex && (state.searchColumn === '__all__' || state.searchColumn === col.name);
         const td = el('td', {
+          'data-col': col.name,
           title: val.length > 40 ? val.slice(0, 300) : null,
           style: { width: col.width + 'px', maxWidth: col.width + 'px' }
         });
@@ -5003,31 +5027,72 @@ License: MIT
   }
 
   // --- Row Detail Inspector ---
-  function openRowDetail(rowObj, rowNum) {
-    const meta = getActiveTableMeta();
-    if (!meta) return;
-    state.activeDetailRow = { rowObj, rowNum, columns: meta.columns };
-    $('dialog-row-title').textContent = `Detail Baris #${formatNumber(rowNum)}`;
-    $('dialog-row-subtitle').textContent = `${meta.displayName} • ${meta.columns.length} kolom (termasuk kolom tersembunyi)`;
-
+  function renderRowDetailList(filterText) {
+    const detail = state.activeDetailRow;
     const list = $('row-detail-list');
     list.textContent = '';
-    for (const col of meta.columns) {
-      const val = rowObj[col.name] == null ? '' : String(rowObj[col.name]);
-      list.appendChild(
-        el('div', { className: 'row-detail-item' }, [
-          el('div', { className: 'row-detail-key', textContent: col.label || col.name }),
+    if (!detail) return null;
+
+    const q = String(filterText || '').trim().toLowerCase();
+    let clickedEl = null;
+
+    for (const col of detail.columns) {
+      const label = col.label || col.name;
+      const val = detail.rowObj[col.name] == null ? '' : String(detail.rowObj[col.name]);
+      if (q && !label.toLowerCase().includes(q) && !col.name.toLowerCase().includes(q) && !val.toLowerCase().includes(q)) {
+        continue;
+      }
+      const isClicked = Boolean(detail.clickedCol && col.name === detail.clickedCol);
+      const item = el(
+        'div',
+        { className: 'row-detail-item' + (isClicked ? ' is-clicked' : '') },
+        [
+          el('div', { className: 'row-detail-key', textContent: label }),
           el('div', { className: 'row-detail-val', textContent: val || '—' }),
           el('button', {
             type: 'button',
             className: 'btn btn-xs',
             textContent: 'Copy',
-            onClick: () => copyText(val, col.label || col.name)
+            onClick: () => copyText(val, label)
           })
-        ])
+        ]
+      );
+      if (isClicked) clickedEl = item;
+      list.appendChild(item);
+    }
+
+    if (!list.children.length) {
+      list.appendChild(
+        el('div', {
+          className: 'row-detail-item',
+          textContent: 'Tidak ada kolom yang cocok dengan filter.'
+        })
       );
     }
-    $('dialog-row-detail').showModal();
+
+    return clickedEl;
+  }
+
+  function openRowDetail(rowObj, rowNum, clickedCol) {
+    const meta = getActiveTableMeta();
+    if (!meta) return;
+    state.activeDetailRow = { rowObj, rowNum, columns: meta.columns, clickedCol: clickedCol || '' };
+    $('dialog-row-title').textContent = `Detail Baris #${formatNumber(rowNum)}`;
+    $('dialog-row-subtitle').textContent = `${meta.displayName} • ${meta.columns.length} kolom (termasuk kolom tersembunyi)`;
+
+    const filterInput = $('row-detail-filter');
+    filterInput.value = '';
+    const clickedEl = renderRowDetailList('');
+
+    const dlg = $('dialog-row-detail');
+    const body = dlg.querySelector('.modal-body');
+    dlg.showModal();
+    if (body) body.scrollTop = 0;
+    if (clickedEl) {
+      requestAnimationFrame(() => {
+        clickedEl.scrollIntoView({ block: 'center' });
+      });
+    }
   }
 
   // --- Import CSV Flow ---
@@ -6058,7 +6123,10 @@ License: MIT
       $('dialog-export').returnValue = submitter ? submitter.value : '';
     });
 
-    // Row inspector copy buttons
+    // Row inspector filter & copy buttons
+    $('row-detail-filter').addEventListener('input', (e) => {
+      renderRowDetailList(e.target.value);
+    });
     $('btn-copy-row-json').addEventListener('click', () => {
       if (!state.activeDetailRow) return;
       const obj = {};
