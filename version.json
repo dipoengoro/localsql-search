@@ -1,7 +1,7 @@
 {
-  "version": "1.4.1",
+  "version": "1.4.2",
   "releasedAt": "2026-12-30",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
-  "notes": "Menambahkan favicon SVG inline (tab browser) dan logo brand LocalSQL Search pada header serta halaman awal."
+  "notes": "Tombol shrink/expand sidebar digabung ke ikon logo LocalSQL Search (berubah otomatis saat di-hover)."
 }
