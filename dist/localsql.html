@@ -180,10 +180,30 @@ code {
   background: var(--surface-alt);
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
-  max-inline-size: 220px;
+  max-inline-size: 320px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.sync-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.sync-badge.sync-live {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.sync-badge.sync-saving {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .dirty-dot {
@@ -1658,6 +1678,7 @@ dialog::backdrop {
         <span id="db-file-indicator" class="db-file-indicator" hidden>
           <span id="dirty-dot" class="dirty-dot" title="Ada perubahan belum disimpan ke file .sqlite" hidden></span>
           <span id="db-file-name">Memori baru</span>
+          <span id="db-sync-badge" class="sync-badge" hidden></span>
         </span>
       </div>
 
@@ -1675,7 +1696,7 @@ dialog::backdrop {
           </svg>
           <span>Buka .sqlite</span>
         </button>
-        <button type="button" id="btn-save-sqlite" class="btn">
+        <button type="button" id="btn-save-sqlite" class="btn" title="Simpan .sqlite (Ctrl+S) • Shift+Klik atau Ctrl+Shift+S untuk Simpan Sebagai">
           <span id="save-dirty-dot" class="dirty-dot" hidden></span>
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M3 2.5h8.2L13.5 5v8a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 .5-.86Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
@@ -2158,6 +2179,18 @@ dialog::backdrop {
         </fieldset>
 
         <fieldset class="settings-group">
+          <legend class="settings-group-title">Penyimpanan &amp; Hak Tulis (.sqlite)</legend>
+          <label class="checkbox-row">
+            <input type="checkbox" id="setting-auto-save" checked>
+            <span>Auto-save ke file <code>.sqlite</code> setiap ada perubahan (bila hak tulis file aktif)</span>
+          </label>
+          <div class="update-check-row">
+            <button type="button" id="btn-save-as-sqlite" class="btn btn-sm">Simpan Sebagai .sqlite...</button>
+            <span id="fs-access-status" class="muted"></span>
+          </div>
+        </fieldset>
+
+        <fieldset class="settings-group">
           <legend class="settings-group-title">Auto-Update GitHub (Repo Publik)</legend>
           <label class="field">
             <span class="field-label">Repository Publik (<code>owner/repo</code>)</span>
@@ -2477,6 +2510,7 @@ License: MIT
     github_branch: 'main',
     github_asset_name: 'localsql.html',
     auto_check_update: 'true',
+    auto_save_sqlite: 'true',
     page_size: '100',
     highlight_matches: 'true',
     compact_mode: 'false',
@@ -3774,7 +3808,7 @@ License: MIT
 </script>
 
   <!-- App Version & Main Script (Classic script for file:/// compatibility) -->
-  <script>window.__APP_VERSION__ = "1.0.0";</script>
+  <script>window.__APP_VERSION__ = "1.1.0";</script>
   <script>(function () {
   'use strict';
 
@@ -3978,6 +4012,7 @@ License: MIT
       github_branch: 'main',
       github_asset_name: 'localsql.html',
       auto_check_update: 'true',
+      auto_save_sqlite: 'true',
       page_size: '100',
       highlight_matches: 'true',
       compact_mode: 'false',
@@ -3992,6 +4027,11 @@ License: MIT
     },
     activeTable: '',
     currentDbFileName: '',
+    dbFileHandle: null,
+    dbHandleWritable: false,
+    saving: false,
+    pendingAutoSave: false,
+    autoSaveTimer: null,
     dirty: false,
     search: '',
     searchColumn: '__all__',
@@ -4027,11 +4067,67 @@ License: MIT
     return state.tables.find((t) => t.tableName === state.activeTable) || null;
   }
 
+  const SQLITE_PICKER_TYPES = [
+    {
+      description: 'SQLite Database',
+      accept: { 'application/x-sqlite3': ['.sqlite', '.db', '.sqlite3'] }
+    }
+  ];
+
+  function supportsFsOpen() {
+    return typeof window.showOpenFilePicker === 'function';
+  }
+
+  function supportsFsSave() {
+    return typeof window.showSaveFilePicker === 'function';
+  }
+
+  function setSyncBadge(text, variant) {
+    const badge = $('db-sync-badge');
+    if (!badge) return;
+    if (!text) {
+      badge.hidden = true;
+      badge.textContent = '';
+      badge.className = 'sync-badge';
+      return;
+    }
+    badge.hidden = false;
+    badge.textContent = text;
+    badge.className = 'sync-badge' + (variant ? ' sync-' + variant : '');
+  }
+
+  function updateFsAccessStatus() {
+    const statusEl = $('fs-access-status');
+    if (!statusEl) return;
+    if (state.dbFileHandle && state.dbHandleWritable) {
+      statusEl.textContent = `Hak tulis aktif: ${state.dbFileHandle.name}`;
+    } else if (state.dbFileHandle) {
+      statusEl.textContent = `File tertaut (read-only): ${state.dbFileHandle.name}. Klik Simpan untuk minta izin tulis.`;
+    } else if (supportsFsSave()) {
+      statusEl.textContent = 'Belum ada file .sqlite tertaut. Klik Buka/Simpan untuk mengaktifkan hak tulis langsung.';
+    } else {
+      statusEl.textContent = 'Browser ini belum mendukung File System Access API — simpan memakai download biasa.';
+    }
+  }
+
+  function scheduleAutoSave() {
+    clearTimeout(state.autoSaveTimer);
+    if (state.settings.auto_save_sqlite !== 'true' || !state.dbFileHandle || !state.dbHandleWritable) {
+      return;
+    }
+    state.autoSaveTimer = setTimeout(() => {
+      saveSqliteFile({ silent: true });
+    }, 600);
+  }
+
   function markDirty(isDirty) {
     state.dirty = Boolean(isDirty);
     $('dirty-dot').hidden = !state.dirty;
     $('save-dirty-dot').hidden = !state.dirty;
     updateDbIndicator();
+    if (state.dirty) {
+      scheduleAutoSave();
+    }
   }
 
   function updateDbIndicator() {
@@ -4039,10 +4135,26 @@ License: MIT
     const nameEl = $('db-file-name');
     if (state.tables.length === 0 && !state.currentDbFileName) {
       ind.hidden = true;
+      setSyncBadge('', '');
       return;
     }
     ind.hidden = false;
     nameEl.textContent = state.currentDbFileName || 'database-baru.sqlite';
+
+    if (state.saving) {
+      setSyncBadge('Menyimpan...', 'saving');
+    } else if (state.dbFileHandle && state.dbHandleWritable) {
+      if (state.settings.auto_save_sqlite === 'true') {
+        setSyncBadge(state.dirty ? 'Auto-save...' : 'Auto-save', 'live');
+      } else {
+        setSyncBadge(state.dirty ? 'Belum disimpan' : 'Tersimpan', state.dirty ? '' : 'live');
+      }
+    } else if (state.dbFileHandle) {
+      setSyncBadge('Tautkan tulis', '');
+    } else {
+      setSyncBadge('', '');
+    }
+    updateFsAccessStatus();
   }
 
   function renderSidebar() {
@@ -4882,8 +4994,56 @@ License: MIT
     }
   }
 
-  // --- Save / Load SQLite ---
-  async function loadSqliteFile(file) {
+  // --- Save / Load SQLite (File System Access API + Fallback) ---
+  async function ensureHandleWritePermission(handle, interactive) {
+    if (!handle || typeof handle.queryPermission !== 'function') return false;
+    try {
+      const current = await handle.queryPermission({ mode: 'readwrite' });
+      if (current === 'granted') return true;
+      if (!interactive || typeof handle.requestPermission !== 'function') return false;
+      const requested = await handle.requestPermission({ mode: 'readwrite' });
+      return requested === 'granted';
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  async function writeBytesToHandle(handle, arrayBuffer) {
+    const writable = await handle.createWritable();
+    try {
+      await writable.write(new Uint8Array(arrayBuffer));
+      await writable.close();
+    } catch (err) {
+      try {
+        await writable.abort();
+      } catch (_e) {}
+      throw err;
+    }
+  }
+
+  async function openSqliteWithPicker() {
+    if (!supportsFsOpen()) {
+      $('input-sqlite-file').click();
+      return;
+    }
+    try {
+      const handles = await window.showOpenFilePicker({
+        multiple: false,
+        types: SQLITE_PICKER_TYPES
+      });
+      const handle = handles && handles[0];
+      if (!handle) return;
+      const file = await handle.getFile();
+      const writable = await ensureHandleWritePermission(handle, true);
+      await loadSqliteFile(file, handle, writable);
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      // Fallback for restricted file:/// policies
+      $('input-sqlite-file').click();
+    }
+  }
+
+  async function loadSqliteFile(file, handle = null, writable = false) {
     try {
       const buf = await file.arrayBuffer();
       const res = await state.worker.call(
@@ -4894,6 +5054,8 @@ License: MIT
       state.tables = res.tables;
       state.stats = res.stats;
       state.currentDbFileName = file.name;
+      state.dbFileHandle = handle || null;
+      state.dbHandleWritable = Boolean(handle && writable);
       applyLoadedSettings(res.settings);
       markDirty(false);
 
@@ -4911,23 +5073,98 @@ License: MIT
         renderSidebar();
         updateVisibility();
       }
-      showToast(`Database "${file.name}" dimuat (${formatNumber(res.stats.totalRows)} baris).`, 'ok');
+      if (state.dbFileHandle && state.dbHandleWritable) {
+        showToast(`Database "${file.name}" dimuat (hak tulis langsung aktif).`, 'ok');
+      } else if (state.dbFileHandle) {
+        showToast(`Database "${file.name}" dimuat (read-only — izin tulis belum diberikan).`, 'ok');
+      } else {
+        showToast(`Database "${file.name}" dimuat (${formatNumber(res.stats.totalRows)} baris).`, 'ok');
+      }
     } catch (err) {
       showToast('Gagal membuka file SQLite: ' + err.message, 'error');
     }
   }
 
-  async function saveSqliteFile() {
+  async function saveSqliteFile(options) {
+    const opts = options || {};
+    const saveAs = Boolean(opts.saveAs);
+    const silent = Boolean(opts.silent);
+
+    if (state.saving) {
+      if (silent) state.pendingAutoSave = true;
+      return;
+    }
+
+    state.saving = true;
+    updateDbIndicator();
+
     try {
       const res = await state.worker.call('exportSqliteBytes');
-      const blob = new Blob([res.buffer], { type: 'application/x-sqlite3' });
       const filename = state.currentDbFileName || 'localsql-data.sqlite';
-      triggerBlobDownload(blob, filename);
-      state.currentDbFileName = filename;
-      markDirty(false);
-      showToast(`File "${filename}" (${formatBytes(res.byteLength)}) berhasil disimpan.`, 'ok');
+
+      // Path A: Overwrite currently linked writable handle
+      if (!saveAs && state.dbFileHandle) {
+        const granted = await ensureHandleWritePermission(state.dbFileHandle, !silent);
+        if (granted) {
+          await writeBytesToHandle(state.dbFileHandle, res.buffer);
+          state.dbHandleWritable = true;
+          state.currentDbFileName = state.dbFileHandle.name || filename;
+          state.saving = false;
+          markDirty(false);
+          if (!silent) {
+            showToast(`Tersimpan langsung ke "${state.currentDbFileName}" (${formatBytes(res.byteLength)}).`, 'ok');
+          }
+          return;
+        }
+        if (silent) {
+          state.dbHandleWritable = false;
+          return;
+        }
+      }
+
+      // Path B: Ask user for a writable handle via showSaveFilePicker
+      if (supportsFsSave() && !silent) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: filename,
+            types: SQLITE_PICKER_TYPES
+          });
+          await writeBytesToHandle(handle, res.buffer);
+          state.dbFileHandle = handle;
+          state.dbHandleWritable = true;
+          state.currentDbFileName = handle.name || filename;
+          state.saving = false;
+          markDirty(false);
+          showToast(`Tersimpan langsung ke "${state.currentDbFileName}" (hak tulis aktif).`, 'ok');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          // Fall through to Blob download on restricted environments
+        }
+      }
+
+      // Path C: Fallback download (Firefox / Safari / restricted file:///)
+      if (!silent) {
+        const blob = new Blob([res.buffer], { type: 'application/x-sqlite3' });
+        triggerBlobDownload(blob, filename);
+        state.currentDbFileName = filename;
+        state.saving = false;
+        markDirty(false);
+        showToast(`File "${filename}" (${formatBytes(res.byteLength)}) berhasil disimpan.`, 'ok');
+      }
     } catch (err) {
-      showToast('Gagal menyimpan file SQLite: ' + err.message, 'error');
+      if (!silent) {
+        showToast('Gagal menyimpan file SQLite: ' + err.message, 'error');
+      } else {
+        setSyncBadge('Gagal auto-save', '');
+      }
+    } finally {
+      state.saving = false;
+      updateDbIndicator();
+      if (state.pendingAutoSave) {
+        state.pendingAutoSave = false;
+        scheduleAutoSave();
+      }
     }
   }
 
@@ -4988,11 +5225,13 @@ License: MIT
     $('setting-highlight').checked = s.highlight_matches !== 'false';
     $('setting-compact').checked = s.compact_mode === 'true';
     $('setting-search-visible').checked = s.search_visible_only === 'true';
+    $('setting-auto-save').checked = s.auto_save_sqlite !== 'false';
     $('setting-gh-repo').value = s.github_repo || '';
     $('setting-gh-branch').value = s.github_branch || 'main';
     $('setting-gh-asset').value = s.github_asset_name || 'localsql.html';
     $('setting-gh-autocheck').checked = s.auto_check_update !== 'false';
     $('update-check-result').textContent = '';
+    updateFsAccessStatus();
 
     $('dialog-settings').showModal();
   }
@@ -5005,6 +5244,7 @@ License: MIT
       highlight_matches: $('setting-highlight').checked ? 'true' : 'false',
       compact_mode: $('setting-compact').checked ? 'true' : 'false',
       search_visible_only: $('setting-search-visible').checked ? 'true' : 'false',
+      auto_save_sqlite: $('setting-auto-save').checked ? 'true' : 'false',
       github_repo: $('setting-gh-repo').value.trim(),
       github_branch: $('setting-gh-branch').value.trim() || 'main',
       github_asset_name: $('setting-gh-asset').value.trim() || 'localsql.html',
@@ -5191,9 +5431,14 @@ License: MIT
     $('btn-import-csv').addEventListener('click', () => openImportDialog(null, 'new'));
     $('btn-sidebar-add-csv').addEventListener('click', () => openImportDialog(null, 'new'));
     $('btn-empty-csv').addEventListener('click', () => $('input-quick-csv').click());
-    $('btn-open-sqlite').addEventListener('click', () => $('input-sqlite-file').click());
-    $('btn-empty-sqlite').addEventListener('click', () => $('input-sqlite-file').click());
-    $('btn-save-sqlite').addEventListener('click', saveSqliteFile);
+    $('btn-open-sqlite').addEventListener('click', openSqliteWithPicker);
+    $('btn-empty-sqlite').addEventListener('click', openSqliteWithPicker);
+    $('btn-save-sqlite').addEventListener('click', (e) => {
+      saveSqliteFile({ saveAs: e.shiftKey, silent: false });
+    });
+    $('btn-save-as-sqlite').addEventListener('click', () => {
+      saveSqliteFile({ saveAs: true, silent: false });
+    });
     $('btn-open-settings').addEventListener('click', openSettingsDialog);
     $('btn-update-status').addEventListener('click', () => {
       $('update-banner').hidden = false;
@@ -5247,9 +5492,29 @@ License: MIT
         if (evt === 'drop' || !e.relatedTarget) dz.classList.remove('drag-over');
       });
     });
-    document.addEventListener('drop', (e) => {
+    document.addEventListener('drop', async (e) => {
+      const item = e.dataTransfer && e.dataTransfer.items && e.dataTransfer.items[0];
       const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (file && !state.importing) handleFileDrop(file);
+      if (!file || state.importing) return;
+
+      if (/\.(sqlite|sqlite3|db)$/i.test(file.name)) {
+        let handle = null;
+        let writable = false;
+        if (item && typeof item.getAsFileSystemHandle === 'function') {
+          try {
+            const h = await item.getAsFileSystemHandle();
+            if (h && h.kind === 'file') {
+              handle = h;
+              writable = await ensureHandleWritePermission(handle, false);
+            }
+          } catch (_err) {
+            handle = null;
+          }
+        }
+        loadSqliteFile(file, handle, writable);
+      } else {
+        handleFileDrop(file);
+      }
     });
 
     // Workspace head actions
@@ -5295,6 +5560,11 @@ License: MIT
 
     // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveSqliteFile({ saveAs: e.shiftKey, silent: false });
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && getActiveTableMeta()) {
         e.preventDefault();
         $('search-input').focus();

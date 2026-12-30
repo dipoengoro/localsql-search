@@ -37,11 +37,13 @@ test('initEmpty and settings persist across export and reload', () => {
   const eng = createEngine();
   const initial = eng.getSettings();
   assert.equal(initial.theme, 'system');
+  assert.equal(initial.auto_save_sqlite, 'true');
 
   eng.setSettings({
     theme: 'dark',
     github_repo: 'user/localsql-search',
     page_size: '250',
+    auto_save_sqlite: 'false',
     active_table: 't_demo'
   });
 
@@ -53,6 +55,7 @@ test('initEmpty and settings persist across export and reload', () => {
   assert.equal(summary.settings.theme, 'dark');
   assert.equal(summary.settings.github_repo, 'user/localsql-search');
   assert.equal(summary.settings.page_size, '250');
+  assert.equal(summary.settings.auto_save_sqlite, 'false');
   assert.equal(summary.settings.active_table, 't_demo');
   eng2.close();
 });

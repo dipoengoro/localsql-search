@@ -23,7 +23,8 @@ Aplikasi pencarian CSV **100% offline** berbentuk **1 file HTML tunggal** (`dist
 - **Atur & Shrink Kolom:** Sembunyikan/tampilkan kolom, ubah urutan, seret tepi header untuk resize (double-click untuk toggle shrink `90px` vs `200px`), tombol cepat *Shrink Semua* / *Normal*. Tersimpan di dalam `.sqlite`.
 - **Inspektor Baris:** Klik baris mana pun untuk melihat semua kolom (termasuk yang tersembunyi/shrink) + tombol Copy per field, Copy JSON, dan Copy TSV.
 - **Export CSV:** Export hasil pencarian saat ini atau seluruh tabel, pilihan kolom terlihat atau semua kolom, dengan opsi UTF-8 BOM (kompatibel Excel).
-- **Pengaturan Tersimpan di SQLite:** Tema (`Sistem`, `Terang`, `Gelap`), ukuran halaman, highlight hasil, mode compact, dan konfigurasi GitHub Auto-Update.
+- **Hak Tulis Langsung & Auto-Save `.sqlite`:** Di Chrome/Edge/Brave, gunakan **Buka `.sqlite`** atau **Simpan `.sqlite`** (`Ctrl+S`, atau `Ctrl+Shift+S` / `Shift+Klik` untuk *Simpan Sebagai*) agar aplikasi memegang hak tulis langsung (`File System Access API`) dan dapat **auto-save** setiap ada perubahan tanpa membuat duplikat di folder *Downloads*. Di browser lain (misal Firefox), otomatis *fallback* ke download biasa.
+- **Pengaturan Tersimpan di SQLite:** Tema (`Sistem`, `Terang`, `Gelap`), ukuran halaman, highlight hasil, mode compact, auto-save `.sqlite`, dan konfigurasi GitHub Auto-Update.
 
 ## Build & Testing
 

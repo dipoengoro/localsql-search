@@ -165,10 +165,30 @@ code {
   background: var(--surface-alt);
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
-  max-inline-size: 220px;
+  max-inline-size: 320px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.sync-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.sync-badge.sync-live {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.sync-badge.sync-saving {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .dirty-dot {

@@ -24,6 +24,7 @@
     github_branch: 'main',
     github_asset_name: 'localsql.html',
     auto_check_update: 'true',
+    auto_save_sqlite: 'true',
     page_size: '100',
     highlight_matches: 'true',
     compact_mode: 'false',
