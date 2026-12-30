@@ -1468,6 +1468,58 @@ dialog::backdrop {
   font-size: 12px;
 }
 
+.custom-headers-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+}
+
+.custom-headers-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.custom-headers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  max-block-size: 165px;
+  overflow-y: auto;
+  padding-inline-end: 2px;
+}
+
+.custom-hdr-field {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-inline-size: 0;
+}
+
+.custom-hdr-idx {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  background: var(--surface-hover);
+  padding: 2px 5px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.custom-hdr-field input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 4px 7px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
 .preview-wrap {
   display: flex;
   flex-direction: column;
@@ -2037,6 +2089,46 @@ dialog::backdrop {
         <div id="import-schema-diff" class="schema-diff" hidden></div>
       </div>
 
+      <fieldset class="mode-fieldset">
+        <legend class="field-label">Header Kolom CSV</legend>
+        <div class="mode-cards">
+          <label class="mode-card">
+            <input type="radio" name="import-header-mode" value="first_row" checked>
+            <div>
+              <strong>Baris Pertama</strong>
+              <span class="muted">Baris 1 CSV dipakai sebagai nama kolom</span>
+            </div>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="import-header-mode" value="default">
+            <div>
+              <strong>Default</strong>
+              <span class="muted"><code>col_1, col_2, ...</code> &bull; Baris 1 masuk jadi data</span>
+            </div>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="import-header-mode" value="custom">
+            <div>
+              <strong>Isi Sendiri</strong>
+              <span class="muted">Tentukan nama kolom secara manual</span>
+            </div>
+          </label>
+        </div>
+      </fieldset>
+
+      <div id="import-custom-headers-wrap" class="custom-headers-wrap" hidden>
+        <div class="custom-headers-actions">
+          <button type="button" id="btn-custom-hdr-from-row1" class="btn btn-xs">Isi dari Baris 1</button>
+          <button type="button" id="btn-custom-hdr-from-table" class="btn btn-xs" hidden>Samakan dengan Tabel Tujuan</button>
+          <button type="button" id="btn-custom-hdr-reset" class="btn btn-xs btn-ghost">Reset (col_1..)</button>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="import-custom-skip-first">
+          <span>Lewati baris pertama CSV (centang jika baris 1 adalah header lama, bukan data)</span>
+        </label>
+        <div id="import-custom-headers-grid" class="custom-headers-grid"></div>
+      </div>
+
       <div id="import-preview-wrap" class="preview-wrap" hidden>
         <div class="field-label">Preview 5 Baris Pertama (<span id="import-preview-meta" class="mono"></span>)</div>
         <div class="preview-table-scroll">
@@ -2560,6 +2652,38 @@ License: MIT
     return result;
   }
 
+  function resolveImportHeaders(firstRow, options) {
+    const opts = options || {};
+    const headerMode = opts.headerMode || 'first_row';
+    const customHeaders = Array.isArray(opts.customHeaders) ? opts.customHeaders : [];
+    const rowArr = Array.isArray(firstRow) ? firstRow : [];
+    const colCount = Math.max(
+      rowArr.length,
+      headerMode === 'custom' ? customHeaders.length : 0
+    );
+    if (colCount === 0) return [];
+
+    if (headerMode === 'default') {
+      return Array.from({ length: colCount }, (_, i) => 'col_' + (i + 1));
+    }
+    if (headerMode === 'custom') {
+      const raw = new Array(colCount);
+      for (let i = 0; i < colCount; i++) {
+        const val = customHeaders[i] == null ? '' : String(customHeaders[i]).trim();
+        raw[i] = val || ('col_' + (i + 1));
+      }
+      return normalizeHeaders(raw);
+    }
+    return normalizeHeaders(rowArr);
+  }
+
+  function shouldSkipFirstRow(headerMode, skipFirstRow) {
+    const mode = headerMode || 'first_row';
+    if (mode === 'first_row') return true;
+    if (mode === 'custom') return Boolean(skipFirstRow);
+    return false;
+  }
+
   function slugifyTableName(rawName, existingNames) {
     const existing = new Set(Array.from(existingNames || []).map((n) => String(n).toLowerCase()));
     let base = stripBom(String(rawName || 'dataset'))
@@ -3004,6 +3128,9 @@ License: MIT
       const opts = options || {};
       const delimiter = opts.delimiter || '';
       const compareTable = opts.compareTable || '';
+      const headerMode = opts.headerMode || 'first_row';
+      const customHeaders = Array.isArray(opts.customHeaders) ? opts.customHeaders : [];
+      const skipFirst = shouldSkipFirstRow(headerMode, opts.skipFirstRow);
 
       return new Promise((resolve, reject) => {
         this.Papa.parse(fileOrText, {
@@ -3013,9 +3140,16 @@ License: MIT
           preview: 6,
           complete: (results) => {
             const rawRows = Array.isArray(results.data) ? results.data : [];
-            const headerRow = rawRows.length > 0 ? rawRows[0] : [];
-            const headers = normalizeHeaders(headerRow);
-            const previewRows = rawRows.slice(1, 6).map((row) => {
+            if (rawRows.length > 0 && Array.isArray(rawRows[0]) && typeof rawRows[0][0] === 'string') {
+              rawRows[0] = rawRows[0].slice();
+              rawRows[0][0] = stripBom(rawRows[0][0]);
+            }
+            const firstRowRaw = rawRows.length > 0 && Array.isArray(rawRows[0])
+              ? rawRows[0].map((v) => (v == null ? '' : String(v)))
+              : [];
+            const headers = resolveImportHeaders(firstRowRaw, { headerMode, customHeaders });
+            const start = skipFirst ? 1 : 0;
+            const previewRows = rawRows.slice(start, start + 5).map((row) => {
               const padded = new Array(headers.length);
               for (let i = 0; i < headers.length; i++) {
                 padded[i] = row[i] == null ? '' : String(row[i]);
@@ -3043,6 +3177,9 @@ License: MIT
             resolve({
               delimiter: (results.meta && results.meta.delimiter) || delimiter || ',',
               headers,
+              firstRowRaw,
+              columnCount: headers.length,
+              skipFirst,
               previewRows,
               errors: (results.errors || []).slice(0, 5),
               schemaDiff
@@ -3064,6 +3201,9 @@ License: MIT
       displayName,
       delimiter = '',
       addMissingColumns = true,
+      headerMode = 'first_row',
+      customHeaders = [],
+      skipFirstRow = false,
       onProgress
     }) {
       this._requireDb();
@@ -3220,8 +3360,16 @@ License: MIT
 
               let startIdx = 0;
               if (!isPrepared) {
-                prepareTargetSchema(data[0]);
-                startIdx = 1;
+                const firstRow = Array.isArray(data[0]) ? data[0].slice() : [];
+                if (firstRow.length > 0 && typeof firstRow[0] === 'string') {
+                  firstRow[0] = stripBom(firstRow[0]);
+                }
+                const resolved = resolveImportHeaders(firstRow, { headerMode, customHeaders });
+                prepareTargetSchema(resolved);
+                startIdx = shouldSkipFirstRow(headerMode, skipFirstRow) ? 1 : 0;
+                if (startIdx === 0) {
+                  data[0] = firstRow;
+                }
               }
               const batch = startIdx > 0 ? data.slice(startIdx) : data;
               if (batch.length) {
@@ -3678,6 +3826,8 @@ License: MIT
     quoteIdent,
     stripBom,
     normalizeHeaders,
+    resolveImportHeaders,
+    shouldSkipFirstRow,
     slugifyTableName,
     escapeRegex
   };
@@ -3754,6 +3904,9 @@ License: MIT
             displayName: payload.displayName,
             delimiter: payload.delimiter,
             addMissingColumns: payload.addMissingColumns,
+            headerMode: payload.headerMode,
+            customHeaders: payload.customHeaders,
+            skipFirstRow: payload.skipFirstRow,
             onProgress: (progress) => {
               self.postMessage({ type: 'PROGRESS', id, ...progress });
             }
@@ -4054,6 +4207,8 @@ License: MIT
     lastQuerySeq: 0,
     importFile: null,
     importPreview: null,
+    importCustomHeaders: [],
+    importFirstRowRaw: [],
     importing: false,
     activeDetailRow: null,
     availableUpdate: null,
@@ -4815,6 +4970,15 @@ License: MIT
     if (modeRadio) modeRadio.checked = true;
     $('radio-mode-append').disabled = state.tables.length === 0;
     $('radio-mode-replace').disabled = state.tables.length === 0;
+
+    const firstRowRadio = dlg.querySelector('input[name="import-header-mode"][value="first_row"]');
+    if (firstRowRadio) firstRowRadio.checked = true;
+    state.importCustomHeaders = [];
+    state.importFirstRowRaw = [];
+    $('import-custom-skip-first').checked = false;
+    $('import-custom-headers-wrap').hidden = true;
+    $('import-custom-headers-grid').textContent = '';
+
     syncImportModeUI();
 
     $('import-progress-wrap').hidden = true;
@@ -4856,11 +5020,79 @@ License: MIT
     return checked ? checked.value : 'new';
   }
 
+  function getSelectedHeaderMode() {
+    const checked = document.querySelector('input[name="import-header-mode"]:checked');
+    return checked ? checked.value : 'first_row';
+  }
+
+  let customHdrDebounceTimer = null;
+
+  function renderCustomHeaderInputs(colCount) {
+    const grid = $('import-custom-headers-grid');
+    grid.textContent = '';
+    const count = Math.max(0, Number(colCount) || 0);
+    while (state.importCustomHeaders.length < count) {
+      state.importCustomHeaders.push('');
+    }
+    if (state.importCustomHeaders.length > count) {
+      state.importCustomHeaders.length = count;
+    }
+
+    for (let i = 0; i < count; i++) {
+      const inp = el('input', {
+        type: 'text',
+        placeholder: `col_${i + 1}`,
+        value: state.importCustomHeaders[i] || '',
+        'aria-label': `Nama kolom ke-${i + 1}`,
+        onInput: () => {
+          state.importCustomHeaders[i] = inp.value;
+          clearTimeout(customHdrDebounceTimer);
+          customHdrDebounceTimer = setTimeout(() => {
+            refreshImportPreview();
+          }, 150);
+        }
+      });
+      grid.appendChild(
+        el('label', { className: 'custom-hdr-field' }, [
+          el('span', { className: 'custom-hdr-idx', textContent: `#${i + 1}` }),
+          inp
+        ])
+      );
+    }
+  }
+
+  function syncCustomHeaderInputsValues() {
+    const inputs = $('import-custom-headers-grid').querySelectorAll('input');
+    inputs.forEach((inp, i) => {
+      inp.value = state.importCustomHeaders[i] || '';
+    });
+  }
+
+  function syncHeaderModeUI() {
+    const headerMode = getSelectedHeaderMode();
+    const importMode = getSelectedImportMode();
+    $('import-custom-headers-wrap').hidden = headerMode !== 'custom';
+    $('btn-custom-hdr-from-table').hidden = importMode === 'new';
+    if (headerMode === 'custom') {
+      const colCount =
+        (state.importPreview && state.importPreview.columnCount) ||
+        state.importFirstRowRaw.length ||
+        state.importCustomHeaders.length;
+      if ($('import-custom-headers-grid').children.length !== colCount) {
+        renderCustomHeaderInputs(colCount);
+      }
+    }
+    if (state.importFile) {
+      refreshImportPreview();
+    }
+  }
+
   function syncImportModeUI() {
     const mode = getSelectedImportMode();
     $('import-target-new').hidden = mode !== 'new';
     $('import-target-existing').hidden = mode === 'new';
     $('import-add-missing-wrap').hidden = mode !== 'append';
+    $('btn-custom-hdr-from-table').hidden = mode === 'new';
     if (state.importFile) {
       refreshImportPreview();
     }
@@ -4868,6 +5100,9 @@ License: MIT
 
   function setImportFile(file) {
     state.importFile = file;
+    state.importCustomHeaders = [];
+    state.importFirstRowRaw = [];
+    $('import-custom-headers-grid').textContent = '';
     $('import-file-info').textContent = `${file.name} (${formatBytes(file.size)})`;
     const baseName = file.name.replace(/\.(csv|tsv|txt)$/i, '');
     $('import-new-name').value = baseName;
@@ -4893,15 +5128,33 @@ License: MIT
     const mode = getSelectedImportMode();
     const compareTable = mode !== 'new' ? $('import-existing-table').value : '';
     const delimiter = $('import-delimiter').value;
+    const headerMode = getSelectedHeaderMode();
+    const skipFirstRow = $('import-custom-skip-first').checked;
 
     try {
       const preview = await state.worker.call('inspectCsvPreview', {
         file: state.importFile,
-        options: { delimiter, compareTable }
+        options: {
+          delimiter,
+          compareTable,
+          headerMode,
+          customHeaders: state.importCustomHeaders,
+          skipFirstRow
+        }
       });
       state.importPreview = preview;
+      state.importFirstRowRaw = preview.firstRowRaw || [];
+
+      if (headerMode === 'custom') {
+        const expected = preview.columnCount || state.importFirstRowRaw.length;
+        if ($('import-custom-headers-grid').children.length !== expected) {
+          renderCustomHeaderInputs(expected);
+        }
+      }
+
+      const row1Label = preview.skipFirst ? 'baris 1 = header' : 'baris 1 = data';
       $('import-preview-meta').textContent =
-        `${preview.headers.length} kolom • delimiter: ${preview.delimiter === '\t' ? 'TAB' : `"${preview.delimiter}"`}`;
+        `${preview.headers.length} kolom • delimiter: ${preview.delimiter === '\t' ? 'TAB' : `"${preview.delimiter}"`} • ${row1Label}`;
 
       const pt = $('import-preview-table');
       pt.textContent = '';
@@ -4945,6 +5198,9 @@ License: MIT
     const displayName = mode === 'new' ? $('import-new-name').value.trim() : '';
     const delimiter = $('import-delimiter').value;
     const addMissingColumns = $('import-add-missing').checked;
+    const headerMode = getSelectedHeaderMode();
+    const customHeaders = headerMode === 'custom' ? state.importCustomHeaders.slice() : [];
+    const skipFirstRow = headerMode === 'custom' ? $('import-custom-skip-first').checked : false;
 
     state.importing = true;
     $('btn-import-submit').disabled = true;
@@ -4963,7 +5219,10 @@ License: MIT
           tableName,
           displayName,
           delimiter,
-          addMissingColumns
+          addMissingColumns,
+          headerMode,
+          customHeaders,
+          skipFirstRow
         },
         {
           onProgress: (p) => {
@@ -5673,6 +5932,35 @@ License: MIT
     $('import-existing-table').addEventListener('change', refreshImportPreview);
     document.querySelectorAll('input[name="import-mode"]').forEach((r) => {
       r.addEventListener('change', syncImportModeUI);
+    });
+    document.querySelectorAll('input[name="import-header-mode"]').forEach((r) => {
+      r.addEventListener('change', syncHeaderModeUI);
+    });
+    $('import-custom-skip-first').addEventListener('change', refreshImportPreview);
+    $('btn-custom-hdr-from-row1').addEventListener('click', () => {
+      state.importCustomHeaders = state.importFirstRowRaw.slice();
+      renderCustomHeaderInputs(state.importCustomHeaders.length);
+      refreshImportPreview();
+    });
+    $('btn-custom-hdr-from-table').addEventListener('click', () => {
+      const targetName = $('import-existing-table').value;
+      const meta = state.tables.find((t) => t.tableName === targetName);
+      if (!meta) return;
+      const colCount = Math.max(
+        meta.columns.length,
+        state.importFirstRowRaw.length
+      );
+      state.importCustomHeaders = Array.from({ length: colCount }, (_, i) =>
+        meta.columns[i] ? meta.columns[i].name : ''
+      );
+      renderCustomHeaderInputs(colCount);
+      refreshImportPreview();
+    });
+    $('btn-custom-hdr-reset').addEventListener('click', () => {
+      const count = state.importCustomHeaders.length;
+      state.importCustomHeaders = Array.from({ length: count }, () => '');
+      syncCustomHeaderInputsValues();
+      refreshImportPreview();
     });
     $('btn-import-submit').addEventListener('click', submitImport);
     $('btn-import-cancel').addEventListener('click', () => {

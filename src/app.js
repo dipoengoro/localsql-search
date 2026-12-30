@@ -243,6 +243,8 @@
     lastQuerySeq: 0,
     importFile: null,
     importPreview: null,
+    importCustomHeaders: [],
+    importFirstRowRaw: [],
     importing: false,
     activeDetailRow: null,
     availableUpdate: null,
@@ -1004,6 +1006,15 @@
     if (modeRadio) modeRadio.checked = true;
     $('radio-mode-append').disabled = state.tables.length === 0;
     $('radio-mode-replace').disabled = state.tables.length === 0;
+
+    const firstRowRadio = dlg.querySelector('input[name="import-header-mode"][value="first_row"]');
+    if (firstRowRadio) firstRowRadio.checked = true;
+    state.importCustomHeaders = [];
+    state.importFirstRowRaw = [];
+    $('import-custom-skip-first').checked = false;
+    $('import-custom-headers-wrap').hidden = true;
+    $('import-custom-headers-grid').textContent = '';
+
     syncImportModeUI();
 
     $('import-progress-wrap').hidden = true;
@@ -1045,11 +1056,79 @@
     return checked ? checked.value : 'new';
   }
 
+  function getSelectedHeaderMode() {
+    const checked = document.querySelector('input[name="import-header-mode"]:checked');
+    return checked ? checked.value : 'first_row';
+  }
+
+  let customHdrDebounceTimer = null;
+
+  function renderCustomHeaderInputs(colCount) {
+    const grid = $('import-custom-headers-grid');
+    grid.textContent = '';
+    const count = Math.max(0, Number(colCount) || 0);
+    while (state.importCustomHeaders.length < count) {
+      state.importCustomHeaders.push('');
+    }
+    if (state.importCustomHeaders.length > count) {
+      state.importCustomHeaders.length = count;
+    }
+
+    for (let i = 0; i < count; i++) {
+      const inp = el('input', {
+        type: 'text',
+        placeholder: `col_${i + 1}`,
+        value: state.importCustomHeaders[i] || '',
+        'aria-label': `Nama kolom ke-${i + 1}`,
+        onInput: () => {
+          state.importCustomHeaders[i] = inp.value;
+          clearTimeout(customHdrDebounceTimer);
+          customHdrDebounceTimer = setTimeout(() => {
+            refreshImportPreview();
+          }, 150);
+        }
+      });
+      grid.appendChild(
+        el('label', { className: 'custom-hdr-field' }, [
+          el('span', { className: 'custom-hdr-idx', textContent: `#${i + 1}` }),
+          inp
+        ])
+      );
+    }
+  }
+
+  function syncCustomHeaderInputsValues() {
+    const inputs = $('import-custom-headers-grid').querySelectorAll('input');
+    inputs.forEach((inp, i) => {
+      inp.value = state.importCustomHeaders[i] || '';
+    });
+  }
+
+  function syncHeaderModeUI() {
+    const headerMode = getSelectedHeaderMode();
+    const importMode = getSelectedImportMode();
+    $('import-custom-headers-wrap').hidden = headerMode !== 'custom';
+    $('btn-custom-hdr-from-table').hidden = importMode === 'new';
+    if (headerMode === 'custom') {
+      const colCount =
+        (state.importPreview && state.importPreview.columnCount) ||
+        state.importFirstRowRaw.length ||
+        state.importCustomHeaders.length;
+      if ($('import-custom-headers-grid').children.length !== colCount) {
+        renderCustomHeaderInputs(colCount);
+      }
+    }
+    if (state.importFile) {
+      refreshImportPreview();
+    }
+  }
+
   function syncImportModeUI() {
     const mode = getSelectedImportMode();
     $('import-target-new').hidden = mode !== 'new';
     $('import-target-existing').hidden = mode === 'new';
     $('import-add-missing-wrap').hidden = mode !== 'append';
+    $('btn-custom-hdr-from-table').hidden = mode === 'new';
     if (state.importFile) {
       refreshImportPreview();
     }
@@ -1057,6 +1136,9 @@
 
   function setImportFile(file) {
     state.importFile = file;
+    state.importCustomHeaders = [];
+    state.importFirstRowRaw = [];
+    $('import-custom-headers-grid').textContent = '';
     $('import-file-info').textContent = `${file.name} (${formatBytes(file.size)})`;
     const baseName = file.name.replace(/\.(csv|tsv|txt)$/i, '');
     $('import-new-name').value = baseName;
@@ -1082,15 +1164,33 @@
     const mode = getSelectedImportMode();
     const compareTable = mode !== 'new' ? $('import-existing-table').value : '';
     const delimiter = $('import-delimiter').value;
+    const headerMode = getSelectedHeaderMode();
+    const skipFirstRow = $('import-custom-skip-first').checked;
 
     try {
       const preview = await state.worker.call('inspectCsvPreview', {
         file: state.importFile,
-        options: { delimiter, compareTable }
+        options: {
+          delimiter,
+          compareTable,
+          headerMode,
+          customHeaders: state.importCustomHeaders,
+          skipFirstRow
+        }
       });
       state.importPreview = preview;
+      state.importFirstRowRaw = preview.firstRowRaw || [];
+
+      if (headerMode === 'custom') {
+        const expected = preview.columnCount || state.importFirstRowRaw.length;
+        if ($('import-custom-headers-grid').children.length !== expected) {
+          renderCustomHeaderInputs(expected);
+        }
+      }
+
+      const row1Label = preview.skipFirst ? 'baris 1 = header' : 'baris 1 = data';
       $('import-preview-meta').textContent =
-        `${preview.headers.length} kolom • delimiter: ${preview.delimiter === '\t' ? 'TAB' : `"${preview.delimiter}"`}`;
+        `${preview.headers.length} kolom • delimiter: ${preview.delimiter === '\t' ? 'TAB' : `"${preview.delimiter}"`} • ${row1Label}`;
 
       const pt = $('import-preview-table');
       pt.textContent = '';
@@ -1134,6 +1234,9 @@
     const displayName = mode === 'new' ? $('import-new-name').value.trim() : '';
     const delimiter = $('import-delimiter').value;
     const addMissingColumns = $('import-add-missing').checked;
+    const headerMode = getSelectedHeaderMode();
+    const customHeaders = headerMode === 'custom' ? state.importCustomHeaders.slice() : [];
+    const skipFirstRow = headerMode === 'custom' ? $('import-custom-skip-first').checked : false;
 
     state.importing = true;
     $('btn-import-submit').disabled = true;
@@ -1152,7 +1255,10 @@
           tableName,
           displayName,
           delimiter,
-          addMissingColumns
+          addMissingColumns,
+          headerMode,
+          customHeaders,
+          skipFirstRow
         },
         {
           onProgress: (p) => {
@@ -1862,6 +1968,35 @@
     $('import-existing-table').addEventListener('change', refreshImportPreview);
     document.querySelectorAll('input[name="import-mode"]').forEach((r) => {
       r.addEventListener('change', syncImportModeUI);
+    });
+    document.querySelectorAll('input[name="import-header-mode"]').forEach((r) => {
+      r.addEventListener('change', syncHeaderModeUI);
+    });
+    $('import-custom-skip-first').addEventListener('change', refreshImportPreview);
+    $('btn-custom-hdr-from-row1').addEventListener('click', () => {
+      state.importCustomHeaders = state.importFirstRowRaw.slice();
+      renderCustomHeaderInputs(state.importCustomHeaders.length);
+      refreshImportPreview();
+    });
+    $('btn-custom-hdr-from-table').addEventListener('click', () => {
+      const targetName = $('import-existing-table').value;
+      const meta = state.tables.find((t) => t.tableName === targetName);
+      if (!meta) return;
+      const colCount = Math.max(
+        meta.columns.length,
+        state.importFirstRowRaw.length
+      );
+      state.importCustomHeaders = Array.from({ length: colCount }, (_, i) =>
+        meta.columns[i] ? meta.columns[i].name : ''
+      );
+      renderCustomHeaderInputs(colCount);
+      refreshImportPreview();
+    });
+    $('btn-custom-hdr-reset').addEventListener('click', () => {
+      const count = state.importCustomHeaders.length;
+      state.importCustomHeaders = Array.from({ length: count }, () => '');
+      syncCustomHeaderInputsValues();
+      refreshImportPreview();
     });
     $('btn-import-submit').addEventListener('click', submitImport);
     $('btn-import-cancel').addEventListener('click', () => {

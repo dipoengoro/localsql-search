@@ -74,6 +74,38 @@
     return result;
   }
 
+  function resolveImportHeaders(firstRow, options) {
+    const opts = options || {};
+    const headerMode = opts.headerMode || 'first_row';
+    const customHeaders = Array.isArray(opts.customHeaders) ? opts.customHeaders : [];
+    const rowArr = Array.isArray(firstRow) ? firstRow : [];
+    const colCount = Math.max(
+      rowArr.length,
+      headerMode === 'custom' ? customHeaders.length : 0
+    );
+    if (colCount === 0) return [];
+
+    if (headerMode === 'default') {
+      return Array.from({ length: colCount }, (_, i) => 'col_' + (i + 1));
+    }
+    if (headerMode === 'custom') {
+      const raw = new Array(colCount);
+      for (let i = 0; i < colCount; i++) {
+        const val = customHeaders[i] == null ? '' : String(customHeaders[i]).trim();
+        raw[i] = val || ('col_' + (i + 1));
+      }
+      return normalizeHeaders(raw);
+    }
+    return normalizeHeaders(rowArr);
+  }
+
+  function shouldSkipFirstRow(headerMode, skipFirstRow) {
+    const mode = headerMode || 'first_row';
+    if (mode === 'first_row') return true;
+    if (mode === 'custom') return Boolean(skipFirstRow);
+    return false;
+  }
+
   function slugifyTableName(rawName, existingNames) {
     const existing = new Set(Array.from(existingNames || []).map((n) => String(n).toLowerCase()));
     let base = stripBom(String(rawName || 'dataset'))
@@ -518,6 +550,9 @@
       const opts = options || {};
       const delimiter = opts.delimiter || '';
       const compareTable = opts.compareTable || '';
+      const headerMode = opts.headerMode || 'first_row';
+      const customHeaders = Array.isArray(opts.customHeaders) ? opts.customHeaders : [];
+      const skipFirst = shouldSkipFirstRow(headerMode, opts.skipFirstRow);
 
       return new Promise((resolve, reject) => {
         this.Papa.parse(fileOrText, {
@@ -527,9 +562,16 @@
           preview: 6,
           complete: (results) => {
             const rawRows = Array.isArray(results.data) ? results.data : [];
-            const headerRow = rawRows.length > 0 ? rawRows[0] : [];
-            const headers = normalizeHeaders(headerRow);
-            const previewRows = rawRows.slice(1, 6).map((row) => {
+            if (rawRows.length > 0 && Array.isArray(rawRows[0]) && typeof rawRows[0][0] === 'string') {
+              rawRows[0] = rawRows[0].slice();
+              rawRows[0][0] = stripBom(rawRows[0][0]);
+            }
+            const firstRowRaw = rawRows.length > 0 && Array.isArray(rawRows[0])
+              ? rawRows[0].map((v) => (v == null ? '' : String(v)))
+              : [];
+            const headers = resolveImportHeaders(firstRowRaw, { headerMode, customHeaders });
+            const start = skipFirst ? 1 : 0;
+            const previewRows = rawRows.slice(start, start + 5).map((row) => {
               const padded = new Array(headers.length);
               for (let i = 0; i < headers.length; i++) {
                 padded[i] = row[i] == null ? '' : String(row[i]);
@@ -557,6 +599,9 @@
             resolve({
               delimiter: (results.meta && results.meta.delimiter) || delimiter || ',',
               headers,
+              firstRowRaw,
+              columnCount: headers.length,
+              skipFirst,
               previewRows,
               errors: (results.errors || []).slice(0, 5),
               schemaDiff
@@ -578,6 +623,9 @@
       displayName,
       delimiter = '',
       addMissingColumns = true,
+      headerMode = 'first_row',
+      customHeaders = [],
+      skipFirstRow = false,
       onProgress
     }) {
       this._requireDb();
@@ -734,8 +782,16 @@
 
               let startIdx = 0;
               if (!isPrepared) {
-                prepareTargetSchema(data[0]);
-                startIdx = 1;
+                const firstRow = Array.isArray(data[0]) ? data[0].slice() : [];
+                if (firstRow.length > 0 && typeof firstRow[0] === 'string') {
+                  firstRow[0] = stripBom(firstRow[0]);
+                }
+                const resolved = resolveImportHeaders(firstRow, { headerMode, customHeaders });
+                prepareTargetSchema(resolved);
+                startIdx = shouldSkipFirstRow(headerMode, skipFirstRow) ? 1 : 0;
+                if (startIdx === 0) {
+                  data[0] = firstRow;
+                }
               }
               const batch = startIdx > 0 ? data.slice(startIdx) : data;
               if (batch.length) {
@@ -1192,6 +1248,8 @@
     quoteIdent,
     stripBom,
     normalizeHeaders,
+    resolveImportHeaders,
+    shouldSkipFirstRow,
     slugifyTableName,
     escapeRegex
   };

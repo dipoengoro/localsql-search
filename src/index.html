@@ -399,6 +399,46 @@
         <div id="import-schema-diff" class="schema-diff" hidden></div>
       </div>
 
+      <fieldset class="mode-fieldset">
+        <legend class="field-label">Header Kolom CSV</legend>
+        <div class="mode-cards">
+          <label class="mode-card">
+            <input type="radio" name="import-header-mode" value="first_row" checked>
+            <div>
+              <strong>Baris Pertama</strong>
+              <span class="muted">Baris 1 CSV dipakai sebagai nama kolom</span>
+            </div>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="import-header-mode" value="default">
+            <div>
+              <strong>Default</strong>
+              <span class="muted"><code>col_1, col_2, ...</code> &bull; Baris 1 masuk jadi data</span>
+            </div>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="import-header-mode" value="custom">
+            <div>
+              <strong>Isi Sendiri</strong>
+              <span class="muted">Tentukan nama kolom secara manual</span>
+            </div>
+          </label>
+        </div>
+      </fieldset>
+
+      <div id="import-custom-headers-wrap" class="custom-headers-wrap" hidden>
+        <div class="custom-headers-actions">
+          <button type="button" id="btn-custom-hdr-from-row1" class="btn btn-xs">Isi dari Baris 1</button>
+          <button type="button" id="btn-custom-hdr-from-table" class="btn btn-xs" hidden>Samakan dengan Tabel Tujuan</button>
+          <button type="button" id="btn-custom-hdr-reset" class="btn btn-xs btn-ghost">Reset (col_1..)</button>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="import-custom-skip-first">
+          <span>Lewati baris pertama CSV (centang jika baris 1 adalah header lama, bukan data)</span>
+        </label>
+        <div id="import-custom-headers-grid" class="custom-headers-grid"></div>
+      </div>
+
       <div id="import-preview-wrap" class="preview-wrap" hidden>
         <div class="field-label">Preview 5 Baris Pertama (<span id="import-preview-meta" class="mono"></span>)</div>
         <div class="preview-table-scroll">

@@ -312,3 +312,73 @@ test('getStats reports memory health metadata', () => {
   assert.equal(st.tableCount, 0);
   eng.close();
 });
+
+test('importCsv and inspectCsvPreview support first_row, default, and custom headers', async () => {
+  const eng = createEngine();
+  const noHeaderCsv = '\uFEFF101,Budi,Jakarta\n102,Ani,Bandung\n';
+
+  // Preview with default headers keeps row 1 as data & strips BOM
+  const prevDefault = await eng.inspectCsvPreview(noHeaderCsv, { headerMode: 'default' });
+  assert.deepEqual(prevDefault.headers, ['col_1', 'col_2', 'col_3']);
+  assert.equal(prevDefault.skipFirst, false);
+  assert.equal(prevDefault.previewRows.length, 2);
+  assert.deepEqual(prevDefault.previewRows[0], ['101', 'Budi', 'Jakarta']);
+  assert.deepEqual(prevDefault.firstRowRaw, ['101', 'Budi', 'Jakarta']);
+
+  // Import with default headers includes row 1 as data
+  const impDefault = await eng.importCsv({
+    fileOrText: noHeaderCsv,
+    fileName: 'no_header.csv',
+    mode: 'new',
+    headerMode: 'default'
+  });
+  assert.equal(impDefault.rowsInserted, 2);
+  assert.deepEqual(impDefault.table.columns.map((c) => c.name), ['col_1', 'col_2', 'col_3']);
+  const qDefault = eng.queryTable({ tableName: impDefault.table.tableName });
+  assert.equal(qDefault.rows[0].col_1, '101');
+  assert.equal(qDefault.rows[0].col_2, 'Budi');
+
+  // Preview custom headers + schemaDiff against target table
+  const prevCustom = await eng.inspectCsvPreview(noHeaderCsv, {
+    headerMode: 'custom',
+    customHeaders: ['id', 'nama', ''],
+    skipFirstRow: false,
+    compareTable: impDefault.table.tableName
+  });
+  assert.deepEqual(prevCustom.headers, ['id', 'nama', 'col_3']);
+  assert.equal(prevCustom.skipFirst, false);
+  assert.deepEqual(prevCustom.schemaDiff.matched, ['col_3']);
+  assert.deepEqual(prevCustom.schemaDiff.added, ['id', 'nama']);
+
+  // Import custom headers with skipFirstRow = false (normalizes empty/duplicates)
+  const impCustomKeep = await eng.importCsv({
+    fileOrText: noHeaderCsv,
+    fileName: 'custom_keep.csv',
+    mode: 'new',
+    headerMode: 'custom',
+    customHeaders: ['nama', 'nama', ''],
+    skipFirstRow: false
+  });
+  assert.equal(impCustomKeep.rowsInserted, 2);
+  assert.deepEqual(impCustomKeep.table.columns.map((c) => c.name), ['nama', 'nama_2', 'col_3']);
+  const qKeep = eng.queryTable({ tableName: impCustomKeep.table.tableName });
+  assert.equal(qKeep.rows[0].nama, '101');
+
+  // Import custom headers with skipFirstRow = true skips row 1
+  const withOldHeader = 'old_a,old_b,old_c\n201,Citra,Surabaya\n202,Dedi,Medan\n';
+  const impCustomSkip = await eng.importCsv({
+    fileOrText: withOldHeader,
+    fileName: 'custom_skip.csv',
+    mode: 'new',
+    headerMode: 'custom',
+    customHeaders: ['kode', 'nama', 'kota'],
+    skipFirstRow: true
+  });
+  assert.equal(impCustomSkip.rowsInserted, 2);
+  assert.deepEqual(impCustomSkip.table.columns.map((c) => c.name), ['kode', 'nama', 'kota']);
+  const qSkip = eng.queryTable({ tableName: impCustomSkip.table.tableName });
+  assert.equal(qSkip.rows[0].kode, '201');
+  assert.equal(qSkip.rows[0].nama, 'Citra');
+
+  eng.close();
+});

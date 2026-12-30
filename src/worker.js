@@ -68,6 +68,9 @@
             displayName: payload.displayName,
             delimiter: payload.delimiter,
             addMissingColumns: payload.addMissingColumns,
+            headerMode: payload.headerMode,
+            customHeaders: payload.customHeaders,
+            skipFirstRow: payload.skipFirstRow,
             onProgress: (progress) => {
               self.postMessage({ type: 'PROGRESS', id, ...progress });
             }
