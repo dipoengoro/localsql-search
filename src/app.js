@@ -1189,8 +1189,12 @@
       }
 
       const row1Label = preview.skipFirst ? 'baris 1 = header' : 'baris 1 = data';
+      const sepLabel = preview.delimiter === '\t' ? 'TAB' : `"${preview.delimiter}"`;
+      const sepHint = preview.sepDirective
+        ? ` (dari sep=${preview.sepDirective === '\t' ? 'TAB' : preview.sepDirective})`
+        : '';
       $('import-preview-meta').textContent =
-        `${preview.headers.length} kolom • delimiter: ${preview.delimiter === '\t' ? 'TAB' : `"${preview.delimiter}"`} • ${row1Label}`;
+        `${preview.headers.length} kolom • delimiter: ${sepLabel}${sepHint} • ${row1Label}`;
 
       const pt = $('import-preview-table');
       pt.textContent = '';

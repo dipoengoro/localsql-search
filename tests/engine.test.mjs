@@ -382,3 +382,58 @@ test('importCsv and inspectCsvPreview support first_row, default, and custom hea
 
   eng.close();
 });
+
+test('strips Excel sep= directive with UTF-8 BOM and handles multiline quoted fields', async () => {
+  const eng = createEngine();
+  const commaCsv =
+    '\uFEFFsep=,\r\n' +
+    '"No","Title","Notes"\r\n' +
+    '1,"Ticket A","Line 1\r\nLine 2\r\n\r\nLine 3"\r\n' +
+    '2,"Ticket B","Simple note"\r\n';
+
+  const prev = await eng.inspectCsvPreview(commaCsv, { headerMode: 'first_row' });
+  assert.equal(prev.sepDirective, ',');
+  assert.equal(prev.delimiter, ',');
+  assert.deepEqual(prev.headers, ['No', 'Title', 'Notes']);
+  assert.equal(prev.previewRows.length, 2);
+  assert.equal(prev.previewRows[0][1], 'Ticket A');
+  assert.ok(prev.previewRows[0][2].includes('Line 3'));
+
+  const imp = await eng.importCsv({
+    fileOrText: commaCsv,
+    fileName: 'excel_comma.csv',
+    mode: 'new'
+  });
+  assert.equal(imp.sepDirective, ',');
+  assert.equal(imp.rowsInserted, 2);
+  assert.equal(imp.table.columns.length, 3);
+  const q = eng.queryTable({ tableName: imp.table.tableName });
+  assert.equal(q.rows[0].Title, 'Ticket A');
+  assert.equal(q.rows[1].Notes, 'Simple note');
+
+  // Test semicolon sep=; directive via Blob input (mirrors browser File slicing)
+  const semiCsv = '\uFEFFsep=;\r\nid;name;city\r\n1;Budi;Jakarta\r\n2;Ani;Bandung\r\n';
+  const semiBlob = new Blob([Buffer.from(semiCsv, 'utf8')], { type: 'text/csv' });
+  const prevFileReader = globalThis.FileReader;
+  globalThis.FileReader = class {
+    readAsText(b) {
+      b.text().then(
+        (res) => this.onload && this.onload({ target: { result: res } }),
+        (err) => this.onerror && this.onerror(err)
+      );
+    }
+  };
+  try {
+    const prevSemi = await eng.inspectCsvPreview(semiBlob, { headerMode: 'first_row' });
+    assert.equal(prevSemi.sepDirective, ';');
+    assert.equal(prevSemi.delimiter, ';');
+    assert.deepEqual(prevSemi.headers, ['id', 'name', 'city']);
+    assert.equal(prevSemi.previewRows.length, 2);
+    assert.deepEqual(prevSemi.previewRows[0], ['1', 'Budi', 'Jakarta']);
+  } finally {
+    if (prevFileReader === undefined) delete globalThis.FileReader;
+    else globalThis.FileReader = prevFileReader;
+  }
+
+  eng.close();
+});

@@ -106,6 +106,69 @@
     return false;
   }
 
+  const SEP_DIRECTIVE_RE = /^(sep=)(?:"([^"\r\n])"|([^\r\n]))\r?\n/i;
+
+  function detectSepDirective(text) {
+    if (typeof text !== 'string' || !text) return null;
+    const hasBom = text.charCodeAt(0) === 0xfeff;
+    const stripped = hasBom ? text.slice(1) : text;
+    const m = stripped.match(SEP_DIRECTIVE_RE);
+    if (!m) return null;
+    const sepChar = m[2] != null ? m[2] : m[3];
+    if (!sepChar || sepChar.length !== 1) return null;
+    const bomBytes = hasBom ? 3 : 0;
+    const encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+    const directiveBytes = encoder ? encoder.encode(m[0]).length : m[0].length;
+    return {
+      sepChar,
+      charOffset: (hasBom ? 1 : 0) + m[0].length,
+      byteOffset: bomBytes + directiveBytes
+    };
+  }
+
+  async function preprocessCsvInput(fileOrText, userDelimiter) {
+    const fallbackDelimiter = userDelimiter || '';
+    if (typeof fileOrText === 'string') {
+      const detected = detectSepDirective(fileOrText);
+      if (!detected) {
+        return { input: fileOrText, delimiter: fallbackDelimiter, sepDirective: null, byteOffset: 0 };
+      }
+      return {
+        input: fileOrText.slice(detected.charOffset),
+        delimiter: fallbackDelimiter || detected.sepChar,
+        sepDirective: detected.sepChar,
+        byteOffset: detected.byteOffset
+      };
+    }
+
+    if (fileOrText && typeof fileOrText.slice === 'function') {
+      const headBlob = fileOrText.slice(0, 64);
+      let headBuf;
+      if (typeof headBlob.arrayBuffer === 'function') {
+        headBuf = await headBlob.arrayBuffer();
+      } else if (typeof FileReaderSync !== 'undefined') {
+        const reader = new FileReaderSync();
+        headBuf = reader.readAsArrayBuffer(headBlob);
+      } else {
+        return { input: fileOrText, delimiter: fallbackDelimiter, sepDirective: null, byteOffset: 0 };
+      }
+      const decoder = new TextDecoder('utf-8');
+      const headText = decoder.decode(new Uint8Array(headBuf));
+      const detected = detectSepDirective(headText);
+      if (!detected) {
+        return { input: fileOrText, delimiter: fallbackDelimiter, sepDirective: null, byteOffset: 0 };
+      }
+      return {
+        input: fileOrText.slice(detected.byteOffset),
+        delimiter: fallbackDelimiter || detected.sepChar,
+        sepDirective: detected.sepChar,
+        byteOffset: detected.byteOffset
+      };
+    }
+
+    return { input: fileOrText, delimiter: fallbackDelimiter, sepDirective: null, byteOffset: 0 };
+  }
+
   function slugifyTableName(rawName, existingNames) {
     const existing = new Set(Array.from(existingNames || []).map((n) => String(n).toLowerCase()));
     let base = stripBom(String(rawName || 'dataset'))
@@ -545,7 +608,7 @@
       };
     }
 
-    inspectCsvPreview(fileOrText, options) {
+    async inspectCsvPreview(fileOrText, options) {
       this._requireDb();
       const opts = options || {};
       const delimiter = opts.delimiter || '';
@@ -554,11 +617,13 @@
       const customHeaders = Array.isArray(opts.customHeaders) ? opts.customHeaders : [];
       const skipFirst = shouldSkipFirstRow(headerMode, opts.skipFirstRow);
 
+      const prep = await preprocessCsvInput(fileOrText, delimiter);
+
       return new Promise((resolve, reject) => {
-        this.Papa.parse(fileOrText, {
+        this.Papa.parse(prep.input, {
           header: false,
           skipEmptyLines: 'greedy',
-          delimiter,
+          delimiter: prep.delimiter,
           preview: 6,
           complete: (results) => {
             const rawRows = Array.isArray(results.data) ? results.data : [];
@@ -597,7 +662,8 @@
             }
 
             resolve({
-              delimiter: (results.meta && results.meta.delimiter) || delimiter || ',',
+              delimiter: (results.meta && results.meta.delimiter) || prep.delimiter || ',',
+              sepDirective: prep.sepDirective,
               headers,
               firstRowRaw,
               columnCount: headers.length,
@@ -614,7 +680,7 @@
       });
     }
 
-    importCsv({
+    async importCsv({
       fileOrText,
       fileName,
       fileSize,
@@ -629,7 +695,8 @@
       onProgress
     }) {
       this._requireDb();
-      const totalBytes =
+      const prep = await preprocessCsvInput(fileOrText, delimiter);
+      const rawTotalBytes =
         Number.isFinite(fileSize) && fileSize > 0
           ? fileSize
           : typeof fileOrText === 'string'
@@ -637,6 +704,7 @@
             : fileOrText && typeof fileOrText.size === 'number'
               ? fileOrText.size
               : 0;
+      const totalBytes = Math.max(0, rawTotalBytes - prep.byteOffset);
 
       const existingTables = this.listTables().map((t) => t.tableName);
       let targetTable = tableName || '';
@@ -767,10 +835,10 @@
       };
 
       return new Promise((resolve, reject) => {
-        this.Papa.parse(fileOrText, {
+        this.Papa.parse(prep.input, {
           header: false,
           skipEmptyLines: 'greedy',
-          delimiter: delimiter || '',
+          delimiter: prep.delimiter,
           chunkSize: 1024 * 1024,
           chunk: (results, parser) => {
             try {
@@ -879,7 +947,8 @@
                 rowsInserted,
                 stats: this.getStats(),
                 tables: this.listTables(),
-                useCustomRowId
+                useCustomRowId,
+                sepDirective: prep.sepDirective
               });
             } catch (err) {
               reject(err);
@@ -1250,6 +1319,7 @@
     normalizeHeaders,
     resolveImportHeaders,
     shouldSkipFirstRow,
+    preprocessCsvInput,
     slugifyTableName,
     escapeRegex
   };
