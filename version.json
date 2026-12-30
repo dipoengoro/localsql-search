@@ -1,7 +1,16 @@
 {
-  "version": "1.4.8",
+  "version": "1.5.0",
   "releasedAt": "2026-12-30",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
-  "notes": "Perbaikan audit UI/UX & aksesibilitas: sinkronisasi otomatis Pivot & Chart dengan filter/search, Ctrl+F sadar-tab, re-render grafik saat ganti tema/resize, feedback tombol Copy Grafik tahan klik cepat, pesan kosong saat semua kolom disembunyikan, dan navigasi keyboard baris tabel."
+  "languages": ["id", "en", "zh", "es", "ja", "de"],
+  "assets": {
+    "id": "dist/localsql-id.html",
+    "en": "dist/localsql-en.html",
+    "zh": "dist/localsql-zh.html",
+    "es": "dist/localsql-es.html",
+    "ja": "dist/localsql-ja.html",
+    "de": "dist/localsql-de.html"
+  },
+  "notes": "Dukungan 6 bahasa populer (Bahasa Indonesia, English, 简体中文, Español, 日本語, Deutsch) dengan rilis multi-file HTML per bahasa serta auto-update sadar-bahasa."
 }

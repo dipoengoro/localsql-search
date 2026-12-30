@@ -10,17 +10,44 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 const htmlPath = path.join(rootDir, 'dist', 'localsql.html');
 
-test('dist/localsql.html is a self-contained classic HTML file with matching versions', () => {
-  assert.ok(fs.existsSync(htmlPath), 'dist/localsql.html harus sudah di-build');
-  const html = fs.readFileSync(htmlPath, 'utf8');
+test('all 7 multi-language dist/*.html files are self-contained classic HTML with matching versions & i18n', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
   const ver = JSON.parse(fs.readFileSync(path.join(rootDir, 'version.json'), 'utf8'));
-
   assert.equal(pkg.version, ver.version, 'version.json harus sama dengan package.json');
-  assert.ok(html.includes(`window.__APP_VERSION__ = "${pkg.version}"`), 'APP_VERSION harus cocok');
-  assert.ok(!/<script[^>]+src=/i.test(html), 'Tidak boleh ada external <script src=...>');
-  assert.ok(!/<link[^>]+rel=["']stylesheet["']/i.test(html), 'Tidak boleh ada external stylesheet');
-  assert.ok(!/<script[^>]+type=["']module["']/i.test(html), 'Tidak boleh ada <script type="module">');
+
+  const targets = [
+    { file: 'localsql.html', lang: 'id', htmlLang: 'id' },
+    { file: 'localsql-id.html', lang: 'id', htmlLang: 'id' },
+    { file: 'localsql-en.html', lang: 'en', htmlLang: 'en' },
+    { file: 'localsql-zh.html', lang: 'zh', htmlLang: 'zh-CN' },
+    { file: 'localsql-es.html', lang: 'es', htmlLang: 'es' },
+    { file: 'localsql-ja.html', lang: 'ja', htmlLang: 'ja' },
+    { file: 'localsql-de.html', lang: 'de', htmlLang: 'de' }
+  ];
+
+  for (const tgt of targets) {
+    const filePath = path.join(rootDir, 'dist', tgt.file);
+    assert.ok(fs.existsSync(filePath), `dist/${tgt.file} harus sudah di-build`);
+    const html = fs.readFileSync(filePath, 'utf8');
+
+    assert.ok(html.includes(`<html lang="${tgt.htmlLang}">`), `${tgt.file} harus memiliki lang="${tgt.htmlLang}"`);
+    assert.ok(html.includes(`window.__APP_VERSION__ = "${pkg.version}"`), `${tgt.file} APP_VERSION harus cocok`);
+    assert.ok(html.includes(`window.__APP_LANG__ = "${tgt.lang}"`), `${tgt.file} APP_LANG harus ${tgt.lang}`);
+    assert.ok(html.includes(`window.__APP_ASSET__ = "${tgt.file}"`), `${tgt.file} APP_ASSET harus ${tgt.file}`);
+    assert.ok(html.includes('window.__APP_I18N__ = {'), `${tgt.file} harus menyertakan kamus __APP_I18N__`);
+    assert.ok(!/<script[^>]+src=/i.test(html), `${tgt.file}: tidak boleh ada external <script src=...>`);
+    assert.ok(!/<link[^>]+rel=["']stylesheet["']/i.test(html), `${tgt.file}: tidak boleh ada external stylesheet`);
+    assert.ok(!/<script[^>]+type=["']module["']/i.test(html), `${tgt.file}: tidak boleh ada <script type="module">`);
+    assert.ok(html.length < 5 * 1024 * 1024, `${tgt.file}: ukuran bundle harus < 5 MB`);
+
+    const scriptMatches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    assert.ok(scriptMatches.length >= 2, `${tgt.file}: harus ada script versi dan script app utama`);
+    for (const sm of scriptMatches) {
+      assert.doesNotThrow(() => new vm.Script(sm[1]), `${tgt.file}: inline script harus valid`);
+    }
+  }
+
+  const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(/\[hidden\]\s*\{[^}]*display:\s*none\s*!important/i.test(html), 'CSS harus memaksa [hidden] { display: none !important }');
   assert.ok(/\.row-detail-list\s*\{[^}]*flex-shrink:\s*0/i.test(html), '.row-detail-list harus flex-shrink: 0 agar semua kolom bisa di-scroll');
   assert.ok(/\.tab-panel-scroll\s*>\s*\*\s*\{[^}]*flex-shrink:\s*0/i.test(html), '.tab-panel-scroll > * harus flex-shrink: 0 agar tabel pivot tidak terjepit');
@@ -35,7 +62,6 @@ test('dist/localsql.html is a self-contained classic HTML file with matching ver
   );
   assert.ok(html.includes('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,'), 'Inline SVG favicon harus ada di bundle');
   assert.ok(html.includes('showOpenFilePicker') && html.includes('showSaveFilePicker'), 'Dukungan File System Access API harus ada di bundle');
-  assert.ok(html.length < 5 * 1024 * 1024, 'Ukuran bundle harus < 5 MB');
 });
 
 test('embedded worker bundle executes in a single-realm Worker and initializes SQLite', async () => {

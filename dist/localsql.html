@@ -2588,7 +2588,7 @@ dialog::backdrop {
     <header class="app-header">
       <div class="header-left">
         <div class="brand">
-          <button type="button" id="btn-toggle-sidebar" class="brand-toggle" title="Sembunyikan Sidebar" aria-label="Sembunyikan sidebar" aria-expanded="true" aria-controls="sidebar">
+          <button type="button" id="btn-toggle-sidebar" class="brand-toggle" data-i18n-title="header.toggle_sidebar_hide" data-i18n-aria="header.toggle_sidebar_hide" title="Sembunyikan Sidebar" aria-label="Sembunyikan sidebar" aria-expanded="true" aria-controls="sidebar">
             <span class="brand-logo-svg" aria-hidden="true">
               <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
                 <defs>
@@ -2623,8 +2623,8 @@ dialog::backdrop {
           <span id="app-version-pill" class="version-pill">v1.0.0</span>
         </div>
         <span id="db-file-indicator" class="db-file-indicator" hidden>
-          <span id="dirty-dot" class="dirty-dot" title="Ada perubahan belum disimpan ke file .sqlite" hidden></span>
-          <span id="db-file-name">Memori baru</span>
+          <span id="dirty-dot" class="dirty-dot" data-i18n-title="header.dirty_title" title="Ada perubahan belum disimpan ke file .sqlite" hidden></span>
+          <span id="db-file-name" data-i18n="common.new_memory">Memori baru</span>
           <span id="db-sync-badge" class="sync-badge" hidden></span>
         </span>
       </div>
@@ -2635,28 +2635,28 @@ dialog::backdrop {
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M8 10V2.5m0 0L5 5.5m3-3 3 3M2.5 11v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span>Import CSV</span>
+          <span data-i18n="header.import_csv">Import CSV</span>
         </button>
         <button type="button" id="btn-open-sqlite" class="btn">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M2 4.5a1 1 0 0 1 1-1h3.2l1.3 1.5H13a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
           </svg>
-          <span>Buka .sqlite</span>
+          <span data-i18n="header.open_sqlite">Buka .sqlite</span>
         </button>
-        <button type="button" id="btn-save-sqlite" class="btn" title="Simpan .sqlite (Ctrl+S) • Shift+Klik atau Ctrl+Shift+S untuk Simpan Sebagai">
+        <button type="button" id="btn-save-sqlite" class="btn" data-i18n-title="header.save_sqlite_title" title="Simpan .sqlite (Ctrl+S) • Shift+Klik atau Ctrl+Shift+S untuk Simpan Sebagai">
           <span id="save-dirty-dot" class="dirty-dot" hidden></span>
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M3 2.5h8.2L13.5 5v8a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 .5-.86Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
             <path d="M5.5 2.5v3h5v-3M5 13.5v-4h6v4" stroke="currentColor" stroke-width="1.4"/>
           </svg>
-          <span>Simpan .sqlite</span>
+          <span data-i18n="header.save_sqlite">Simpan .sqlite</span>
         </button>
-        <button type="button" id="btn-open-settings" class="btn" aria-label="Pengaturan">
+        <button type="button" id="btn-open-settings" class="btn" data-i18n-aria="header.settings" aria-label="Pengaturan">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.4"/>
             <path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
           </svg>
-          <span class="btn-label-desktop">Pengaturan</span>
+          <span class="btn-label-desktop" data-i18n="header.settings">Pengaturan</span>
         </button>
       </div>
     </header>
@@ -2668,60 +2668,60 @@ dialog::backdrop {
     <!-- Update Banner -->
     <div id="update-banner" class="update-banner" role="status" hidden>
       <div class="update-banner-text">
-        <strong id="update-banner-title">Versi baru tersedia</strong>
+        <strong id="update-banner-title" data-i18n="update.available_default">Versi baru tersedia</strong>
         <span id="update-banner-notes" class="muted"></span>
-        <span class="update-safe-note">File <code>.sqlite</code> dan pengaturan Anda tetap aman.</span>
+        <span class="update-safe-note" data-i18n-rich="update.safe_note">File <code>.sqlite</code> dan pengaturan Anda tetap aman.</span>
       </div>
       <div class="update-banner-actions">
-        <button type="button" id="btn-download-update" class="btn btn-primary btn-sm">Download Update (.html)</button>
-        <button type="button" id="btn-dismiss-update" class="btn btn-ghost btn-sm btn-danger-hover" aria-label="Tutup pemberitahuan update">Nanti</button>
+        <button type="button" id="btn-download-update" class="btn btn-primary btn-sm" data-i18n="update.download_btn">Download Update (.html)</button>
+        <button type="button" id="btn-dismiss-update" class="btn btn-ghost btn-sm btn-danger-hover" data-i18n="update.later_btn" data-i18n-aria="update.dismiss_aria" aria-label="Tutup pemberitahuan update">Nanti</button>
       </div>
     </div>
 
     <!-- Main Body -->
     <div class="app-body">
       <!-- Sidebar -->
-      <aside id="sidebar" class="sidebar" aria-label="Daftar dataset dan kapasitas memori">
+      <aside id="sidebar" class="sidebar" data-i18n-aria="sidebar.aria" aria-label="Daftar dataset dan kapasitas memori">
         <div class="sidebar-section">
           <div class="sidebar-section-head">
-            <h2 class="sidebar-title">Dataset / Tabel</h2>
-            <button type="button" id="btn-sidebar-add-csv" class="icon-btn icon-btn-sm" title="Tambah tabel dari CSV" aria-label="Tambah tabel dari CSV">+</button>
+            <h2 class="sidebar-title" data-i18n="sidebar.datasets_title">Dataset / Tabel</h2>
+            <button type="button" id="btn-sidebar-add-csv" class="icon-btn icon-btn-sm" data-i18n-title="sidebar.add_csv_title" data-i18n-aria="sidebar.add_csv_title" title="Tambah tabel dari CSV" aria-label="Tambah tabel dari CSV">+</button>
           </div>
           <div id="table-list" class="table-list">
-            <p class="sidebar-empty">Belum ada tabel. Import file CSV atau buka file <code>.sqlite</code>.</p>
+            <p class="sidebar-empty" data-i18n-rich="sidebar.empty">Belum ada tabel. Import file CSV atau buka file <code>.sqlite</code>.</p>
           </div>
         </div>
 
         <div class="sidebar-section sidebar-memory">
           <div class="sidebar-section-head">
-            <h2 class="sidebar-title">Ukuran &amp; Batas RAM</h2>
-            <span id="memory-health-badge" class="health-badge health-ok">Optimal</span>
+            <h2 class="sidebar-title" data-i18n="sidebar.memory_title">Ukuran &amp; Batas RAM</h2>
+            <span id="memory-health-badge" class="health-badge health-ok" data-i18n="sidebar.health_ok">Optimal</span>
           </div>
           <div class="memory-stats">
             <div class="memory-row">
-              <span class="muted">Ukuran SQLite</span>
+              <span class="muted" data-i18n="sidebar.db_size">Ukuran SQLite</span>
               <strong id="stat-db-bytes" class="mono">0 KB</strong>
             </div>
             <div class="memory-row">
-              <span class="muted">Total baris</span>
+              <span class="muted" data-i18n="sidebar.total_rows">Total baris</span>
               <strong id="stat-total-rows" class="mono">0</strong>
             </div>
             <div class="memory-row">
-              <span class="muted">Jumlah tabel</span>
+              <span class="muted" data-i18n="sidebar.table_count">Jumlah tabel</span>
               <strong id="stat-table-count" class="mono">0</strong>
             </div>
           </div>
-          <div class="meter-track" role="progressbar" id="memory-meter" aria-label="Penggunaan terhadap batas nyaman 120 MB" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0">
+          <div class="meter-track" role="progressbar" id="memory-meter" data-i18n-aria="sidebar.memory_meter_aria" aria-label="Penggunaan terhadap batas nyaman 120 MB" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0">
             <div id="memory-meter-fill" class="meter-fill health-ok" style="width: 0%"></div>
           </div>
           <div class="meter-caption">
             <span>0 MB</span>
-            <span>50 MB (waspada)</span>
+            <span data-i18n="sidebar.cap_warn">50 MB (waspada)</span>
             <span>120 MB</span>
           </div>
           <details class="memory-info">
-            <summary>Info batasan <code>file:///</code></summary>
-            <p>Karena berjalan 100% di RAM browser tanpa server, ukuran database yang nyaman adalah <strong>&lt; 50 MB</strong> (masih baik hingga ±120 MB tergantung RAM laptop). Data tidak otomatis tersimpan di browser pada mode <code>file:///</code> — gunakan tombol <strong>Simpan .sqlite</strong> agar lain kali cukup buka ulang dalam &lt; 1 detik.</p>
+            <summary data-i18n-rich="sidebar.limits_summary">Info batasan <code>file:///</code></summary>
+            <p data-i18n-rich="sidebar.limits_body">Karena berjalan 100% di RAM browser tanpa server, ukuran database yang nyaman adalah <strong>&lt; 50 MB</strong> (masih baik hingga ±120 MB tergantung RAM laptop). Data tidak otomatis tersimpan di browser pada mode <code>file:///</code> — gunakan tombol <strong>Simpan .sqlite</strong> agar lain kali cukup buka ulang dalam &lt; 1 detik.</p>
           </details>
         </div>
       </aside>
@@ -2730,7 +2730,7 @@ dialog::backdrop {
       <main id="workspace" class="workspace">
         <!-- Empty State -->
         <section id="empty-state" class="empty-state">
-          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Pilih atau seret file CSV atau SQLite ke sini">
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" data-i18n-aria="empty.dropzone_aria" aria-label="Pilih atau seret file CSV atau SQLite ke sini">
             <div class="empty-brand" aria-hidden="true">
               <span class="empty-logo">
                 <svg width="44" height="44" viewBox="0 0 32 32" fill="none">
@@ -2742,32 +2742,32 @@ dialog::backdrop {
                 </svg>
               </span>
             </div>
-            <h1 class="empty-title">Seret file <code>.csv</code> atau <code>.sqlite</code> ke sini</h1>
-            <p class="empty-subtitle">Semua diproses 100% offline di laptop Anda — agnostik terhadap struktur kolom, cepat untuk puluhan MB.</p>
+            <h1 class="empty-title" data-i18n-rich="empty.title">Seret file <code>.csv</code> atau <code>.sqlite</code> ke sini</h1>
+            <p class="empty-subtitle" data-i18n="empty.subtitle">Semua diproses 100% offline di laptop Anda — agnostik terhadap struktur kolom, cepat untuk puluhan MB.</p>
             <div class="empty-cta-row">
-              <button type="button" id="btn-empty-csv" class="btn btn-primary">Pilih File CSV</button>
-              <button type="button" id="btn-empty-sqlite" class="btn">Buka File .sqlite</button>
+              <button type="button" id="btn-empty-csv" class="btn btn-primary" data-i18n="empty.btn_csv">Pilih File CSV</button>
+              <button type="button" id="btn-empty-sqlite" class="btn" data-i18n="empty.btn_sqlite">Buka File .sqlite</button>
             </div>
           </div>
 
           <div class="guide-grid">
             <article class="guide-card">
               <span class="guide-step">1</span>
-              <h2>Upload CSV (Multi-Tabel)</h2>
-              <p>Import sebagai tabel baru, append ke tabel yang ada (kolom baru opsional otomatis ditambah), atau timpa tabel lama.</p>
+              <h2 data-i18n="empty.guide1_title">Upload CSV (Multi-Tabel)</h2>
+              <p data-i18n="empty.guide1_body">Import sebagai tabel baru, append ke tabel yang ada (kolom baru opsional otomatis ditambah), atau timpa tabel lama.</p>
             </article>
             <article class="guide-card">
               <span class="guide-step">2</span>
-              <h2>Search ala Kode Editor</h2>
-              <p>Cari semua kolom atau kolom spesifik dengan toggle <code>Aa</code>, <code>\b</code>, <code>==</code>, <code>.*</code> regex, serta filter kombinasi <code>AND/OR</code>.</p>
+              <h2 data-i18n="empty.guide2_title">Search ala Kode Editor</h2>
+              <p data-i18n-rich="empty.guide2_body">Cari semua kolom atau kolom spesifik dengan toggle <code>Aa</code>, <code>\b</code>, <code>==</code>, <code>.*</code> regex, serta filter kombinasi <code>AND/OR</code>.</p>
             </article>
             <article class="guide-card">
               <span class="guide-step">3</span>
-              <h2>Simpan &amp; Buka &lt; 1 Detik</h2>
-              <p>Semua tabel, pengaturan, dan ukuran/visibilitas kolom ikut tersimpan di 1 file <code>.sqlite</code> untuk dibuka kembali kapan saja.</p>
+              <h2 data-i18n="empty.guide3_title">Simpan &amp; Buka &lt; 1 Detik</h2>
+              <p data-i18n-rich="empty.guide3_body">Semua tabel, pengaturan, dan ukuran/visibilitas kolom ikut tersimpan di 1 file <code>.sqlite</code> untuk dibuka kembali kapan saja.</p>
             </article>
           </div>
-          <p class="empty-limit-note">
+          <p class="empty-limit-note" data-i18n-rich="empty.limit_note">
             <strong>Catatan ukuran:</strong> Mode <code>file:///</code> menyimpan data di memori tab browser. Ideal untuk database <strong>&lt; 50 MB</strong> (batas nyaman ±120 MB). Untuk file &gt; 150 MB, pertimbangkan memecah CSV per periode/kategori.
           </p>
         </section>
@@ -2782,21 +2782,21 @@ dialog::backdrop {
             </div>
             <div class="workspace-head-actions">
               <button type="button" id="btn-saved-views" class="btn btn-sm" popovertarget="views-popover">
-                <span>Views</span>
+                <span data-i18n="workspace.views_btn">Views</span>
                 <span id="views-count-badge" class="count-badge count-badge-muted" hidden>0</span>
               </button>
-              <button type="button" id="btn-append-active" class="btn btn-sm">Append CSV</button>
-              <button type="button" id="btn-rename-active" class="btn btn-sm">Ubah Nama</button>
-              <button type="button" id="btn-delete-active" class="btn btn-sm btn-danger-ghost">Hapus</button>
+              <button type="button" id="btn-append-active" class="btn btn-sm" data-i18n="workspace.append_btn">Append CSV</button>
+              <button type="button" id="btn-rename-active" class="btn btn-sm" data-i18n="workspace.rename_btn">Ubah Nama</button>
+              <button type="button" id="btn-delete-active" class="btn btn-sm btn-danger-ghost" data-i18n="workspace.delete_btn">Hapus</button>
             </div>
           </div>
 
           <!-- Workspace Tabs -->
-          <div id="workspace-tablist" role="tablist" class="workspace-tablist" aria-label="Mode tampilan dataset">
-            <button type="button" role="tab" id="tab-data" class="workspace-tab" aria-selected="true" tabindex="0">Data</button>
-            <button type="button" role="tab" id="tab-observe" class="workspace-tab" aria-selected="false" tabindex="-1">Observasi</button>
-            <button type="button" role="tab" id="tab-pivot" class="workspace-tab" aria-selected="false" tabindex="-1">Pivot &amp; Chart</button>
-            <button type="button" role="tab" id="tab-sql" class="workspace-tab" aria-selected="false" tabindex="-1">SQL Console</button>
+          <div id="workspace-tablist" role="tablist" class="workspace-tablist" data-i18n-aria="workspace.tablist_aria" aria-label="Mode tampilan dataset">
+            <button type="button" role="tab" id="tab-data" class="workspace-tab" aria-selected="true" tabindex="0" data-i18n="workspace.tab_data">Data</button>
+            <button type="button" role="tab" id="tab-observe" class="workspace-tab" aria-selected="false" tabindex="-1" data-i18n="workspace.tab_observe">Observasi</button>
+            <button type="button" role="tab" id="tab-pivot" class="workspace-tab" aria-selected="false" tabindex="-1" data-i18n="workspace.tab_pivot">Pivot &amp; Chart</button>
+            <button type="button" role="tab" id="tab-sql" class="workspace-tab" aria-selected="false" tabindex="-1" data-i18n="workspace.tab_sql">SQL Console</button>
           </div>
 
           <!-- Tab Panel: Data -->
@@ -2804,8 +2804,8 @@ dialog::backdrop {
           <!-- Search Toolbar -->
           <div class="search-toolbar">
             <div class="search-combo">
-              <select id="search-column-select" class="search-scope" aria-label="Kolom pencarian">
-                <option value="__all__">Semua Kolom</option>
+              <select id="search-column-select" class="search-scope" data-i18n-aria="search.scope_aria" aria-label="Kolom pencarian">
+                <option value="__all__" data-i18n="common.all_columns">Semua Kolom</option>
               </select>
               <div class="search-input-wrap">
                 <svg class="search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -2816,51 +2816,53 @@ dialog::backdrop {
                   type="search"
                   id="search-input"
                   class="search-input"
+                  data-i18n-placeholder="search.placeholder"
+                  data-i18n-aria="search.input_aria"
                   placeholder="Cari data... (Ctrl+F / Regex tersedia)"
                   aria-label="Kata kunci pencarian"
                   autocomplete="off"
                   spellcheck="false"
                 >
-                <div class="search-toggles" role="group" aria-label="Opsi pencarian lanjutan">
-                  <button type="button" id="opt-case" class="toggle-chip" aria-pressed="false" title="Case-Sensitive (Alt+C)" aria-label="Case-Sensitive">Aa</button>
-                  <button type="button" id="opt-word" class="toggle-chip" aria-pressed="false" title="Whole Word (Alt+W)" aria-label="Whole Word">\b</button>
-                  <button type="button" id="opt-exact" class="toggle-chip" aria-pressed="false" title="Exact Cell Match (Alt+E)" aria-label="Exact Match">==</button>
-                  <button type="button" id="opt-regex" class="toggle-chip" aria-pressed="false" title="Regular Expression (Alt+R)" aria-label="Regex">.*</button>
+                <div class="search-toggles" role="group" data-i18n-aria="search.toggles_aria" aria-label="Opsi pencarian lanjutan">
+                  <button type="button" id="opt-case" class="toggle-chip" aria-pressed="false" data-i18n-title="search.opt_case_title" data-i18n-aria="search.opt_case_aria" title="Case-Sensitive (Alt+C)" aria-label="Case-Sensitive">Aa</button>
+                  <button type="button" id="opt-word" class="toggle-chip" aria-pressed="false" data-i18n-title="search.opt_word_title" data-i18n-aria="search.opt_word_aria" title="Whole Word (Alt+W)" aria-label="Whole Word">\b</button>
+                  <button type="button" id="opt-exact" class="toggle-chip" aria-pressed="false" data-i18n-title="search.opt_exact_title" data-i18n-aria="search.opt_exact_aria" title="Exact Cell Match (Alt+E)" aria-label="Exact Match">==</button>
+                  <button type="button" id="opt-regex" class="toggle-chip" aria-pressed="false" data-i18n-title="search.opt_regex_title" data-i18n-aria="search.opt_regex_aria" title="Regular Expression (Alt+R)" aria-label="Regex">.*</button>
                 </div>
               </div>
             </div>
 
             <div class="toolbar-buttons">
               <button type="button" id="btn-toggle-filters" class="btn" aria-expanded="false" aria-controls="filter-panel">
-                <span>+ Filter Kolom</span>
+                <span data-i18n="search.filter_btn">+ Filter Kolom</span>
                 <span id="filter-count-badge" class="count-badge" hidden>0</span>
               </button>
               <button type="button" id="btn-column-manager" class="btn" popovertarget="column-popover">
-                <span>Atur Kolom</span>
+                <span data-i18n="search.columns_btn">Atur Kolom</span>
                 <span id="column-count-badge" class="count-badge count-badge-muted"></span>
               </button>
-              <button type="button" id="btn-export-csv" class="btn">Export CSV</button>
+              <button type="button" id="btn-export-csv" class="btn" data-i18n="search.export_btn">Export CSV</button>
             </div>
           </div>
 
           <div class="search-meta-bar">
             <div id="search-error" class="inline-error" role="alert" hidden></div>
-            <div id="search-summary" class="search-summary mono">0 baris</div>
+            <div id="search-summary" class="search-summary mono" data-i18n="search.summary_initial">0 baris</div>
           </div>
 
           <!-- Expandable Multi-Column Filter Bar -->
           <div id="filter-panel" class="filter-panel" hidden>
             <div class="filter-panel-head">
               <div class="filter-logic-group">
-                <span class="muted">Cocokkan</span>
-                <select id="filter-logic-select" aria-label="Logika kombinasi filter">
-                  <option value="AND">Semua filter (AND)</option>
-                  <option value="OR">Salah satu filter (OR)</option>
+                <span class="muted" data-i18n="filter.match_label">Cocokkan</span>
+                <select id="filter-logic-select" data-i18n-aria="filter.logic_aria" aria-label="Logika kombinasi filter">
+                  <option value="AND" data-i18n="filter.logic_and">Semua filter (AND)</option>
+                  <option value="OR" data-i18n="filter.logic_or">Salah satu filter (OR)</option>
                 </select>
               </div>
               <div class="filter-panel-actions">
-                <button type="button" id="btn-add-filter-row" class="btn btn-sm">+ Tambah Kondisi</button>
-                <button type="button" id="btn-clear-filters" class="btn btn-sm btn-ghost btn-danger-hover">Reset Filter</button>
+                <button type="button" id="btn-add-filter-row" class="btn btn-sm" data-i18n="filter.add_btn">+ Tambah Kondisi</button>
+                <button type="button" id="btn-clear-filters" class="btn btn-sm btn-ghost btn-danger-hover" data-i18n="filter.reset_btn">Reset Filter</button>
               </div>
             </div>
             <div id="filter-rows" class="filter-rows"></div>
@@ -2869,14 +2871,14 @@ dialog::backdrop {
           <!-- Data Table Container -->
           <div tabindex="0" role="region" aria-labelledby="table-caption" class="table-wrapper" id="table-wrapper">
             <table id="data-table" class="data-table">
-              <caption id="table-caption" class="visually-hidden">Hasil data tabel</caption>
+              <caption id="table-caption" class="visually-hidden" data-i18n="table.region_caption_default">Hasil data tabel</caption>
               <thead id="table-head"></thead>
               <tbody id="table-body"></tbody>
             </table>
             <div id="table-empty-results" class="table-empty-results" hidden>
-              <p id="table-empty-message">Tidak ada baris yang cocok dengan pencarian atau filter saat ini.</p>
-              <button type="button" id="btn-reset-search-empty" class="btn btn-sm btn-danger-hover">Hapus Pencarian &amp; Filter</button>
-              <button type="button" id="btn-show-all-cols-empty" class="btn btn-sm btn-primary" hidden>Tampilkan Semua Kolom</button>
+              <p id="table-empty-message" data-i18n="table.empty_no_matches">Tidak ada baris yang cocok dengan pencarian atau filter saat ini.</p>
+              <button type="button" id="btn-reset-search-empty" class="btn btn-sm btn-danger-hover" data-i18n="table.reset_search_btn">Hapus Pencarian &amp; Filter</button>
+              <button type="button" id="btn-show-all-cols-empty" class="btn btn-sm btn-primary" data-i18n="table.show_all_cols_btn" hidden>Tampilkan Semua Kolom</button>
             </div>
           </div>
 
@@ -2884,7 +2886,7 @@ dialog::backdrop {
           <footer class="pagination-bar">
             <div class="pagination-left">
               <label class="inline-label">
-                <span class="muted">Baris / halaman</span>
+                <span class="muted" data-i18n="pagination.rows_per_page">Baris / halaman</span>
                 <select id="page-size-select">
                   <option value="50">50</option>
                   <option value="100" selected>100</option>
@@ -2892,18 +2894,18 @@ dialog::backdrop {
                   <option value="500">500</option>
                 </select>
               </label>
-              <span id="page-range-label" class="muted mono">0–0 dari 0</span>
+              <span id="page-range-label" class="muted mono">0–0 / 0</span>
             </div>
             <div class="pagination-right">
-              <button type="button" id="btn-page-first" class="btn btn-sm" aria-label="Halaman pertama">&laquo;</button>
-              <button type="button" id="btn-page-prev" class="btn btn-sm" aria-label="Halaman sebelumnya">&lsaquo; Prev</button>
+              <button type="button" id="btn-page-first" class="btn btn-sm" data-i18n-aria="pagination.first_aria" aria-label="Halaman pertama">&laquo;</button>
+              <button type="button" id="btn-page-prev" class="btn btn-sm" data-i18n="pagination.prev_btn" data-i18n-aria="pagination.prev_aria" aria-label="Halaman sebelumnya">&lsaquo; Prev</button>
               <label class="inline-label">
-                <span class="muted">Hal</span>
-                <input type="number" id="page-jump-input" class="page-jump mono" min="1" value="1" aria-label="Nomor halaman">
+                <span class="muted" data-i18n="pagination.page_label">Hal</span>
+                <input type="number" id="page-jump-input" class="page-jump mono" min="1" value="1" data-i18n-aria="pagination.page_aria" aria-label="Nomor halaman">
                 <span id="page-total-label" class="muted mono">/ 1</span>
               </label>
-              <button type="button" id="btn-page-next" class="btn btn-sm" aria-label="Halaman berikutnya">Next &rsaquo;</button>
-              <button type="button" id="btn-page-last" class="btn btn-sm" aria-label="Halaman terakhir">&raquo;</button>
+              <button type="button" id="btn-page-next" class="btn btn-sm" data-i18n="pagination.next_btn" data-i18n-aria="pagination.next_aria" aria-label="Halaman berikutnya">Next &rsaquo;</button>
+              <button type="button" id="btn-page-last" class="btn btn-sm" data-i18n-aria="pagination.last_aria" aria-label="Halaman terakhir">&raquo;</button>
             </div>
           </footer>
           </div><!-- /#panel-data -->
@@ -2913,17 +2915,17 @@ dialog::backdrop {
             <div class="panel-controls-bar">
               <div class="panel-controls-left">
                 <label class="inline-label">
-                  <span class="muted">Sumber</span>
+                  <span class="muted" data-i18n="observe.source">Sumber</span>
                   <select id="observe-scope" class="field-input field-input-sm">
-                    <option value="filtered">Hasil Search / Filter Saat Ini</option>
-                    <option value="all">Seluruh Tabel</option>
+                    <option value="filtered" data-i18n="observe.scope_filtered">Hasil Search / Filter Saat Ini</option>
+                    <option value="all" data-i18n="observe.scope_all">Seluruh Tabel</option>
                   </select>
                 </label>
-                <input type="search" id="observe-col-filter" class="field-input field-input-sm" placeholder="Filter nama kolom..." aria-label="Filter kartu observasi kolom">
+                <input type="search" id="observe-col-filter" class="field-input field-input-sm" data-i18n-placeholder="observe.col_filter_placeholder" data-i18n-aria="observe.col_filter_aria" placeholder="Filter nama kolom..." aria-label="Filter kartu observasi kolom">
               </div>
               <div class="panel-controls-right">
                 <span id="observe-meta" class="muted mono"></span>
-                <button type="button" id="btn-observe-refresh" class="btn btn-sm">Muat Ulang</button>
+                <button type="button" id="btn-observe-refresh" class="btn btn-sm" data-i18n="observe.refresh">Muat Ulang</button>
               </div>
             </div>
 
@@ -2936,68 +2938,68 @@ dialog::backdrop {
             <div class="pivot-config-card">
               <div class="pivot-config-grid">
                 <label class="field">
-                  <span class="field-label">Sumber Data</span>
+                  <span class="field-label" data-i18n="pivot.source_data">Sumber Data</span>
                   <select id="pivot-scope" class="field-input field-input-sm">
-                    <option value="filtered">Hasil Search / Filter</option>
-                    <option value="all">Seluruh Tabel</option>
+                    <option value="filtered" data-i18n="pivot.scope_filtered">Hasil Search / Filter</option>
+                    <option value="all" data-i18n="pivot.scope_all">Seluruh Tabel</option>
                   </select>
                 </label>
                 <label class="field">
-                  <span class="field-label">Rows (Baris)</span>
+                  <span class="field-label" data-i18n="pivot.rows_label">Rows (Baris)</span>
                   <select id="pivot-row-col" class="field-input field-input-sm"></select>
                 </label>
                 <label id="pivot-row-grain-wrap" class="field" hidden>
-                  <span class="field-label">Grup Tanggal (Row)</span>
+                  <span class="field-label" data-i18n="pivot.row_grain">Grup Tanggal (Row)</span>
                   <select id="pivot-row-grain" class="field-input field-input-sm">
-                    <option value="none">Nilai Asli</option>
-                    <option value="day">Per Hari</option>
-                    <option value="week">Per Minggu</option>
-                    <option value="month" selected>Per Bulan</option>
-                    <option value="year">Per Tahun</option>
+                    <option value="none" data-i18n="pivot.grain_none">Nilai Asli</option>
+                    <option value="day" data-i18n="pivot.grain_day">Per Hari</option>
+                    <option value="week" data-i18n="pivot.grain_week">Per Minggu</option>
+                    <option value="month" selected data-i18n="pivot.grain_month">Per Bulan</option>
+                    <option value="year" data-i18n="pivot.grain_year">Per Tahun</option>
                   </select>
                 </label>
                 <label class="field">
-                  <span class="field-label">Columns (2D Opsional)</span>
+                  <span class="field-label" data-i18n="pivot.cols_label">Columns (2D Opsional)</span>
                   <select id="pivot-col-col" class="field-input field-input-sm">
-                    <option value="">(Tidak ada — 1D)</option>
+                    <option value="" data-i18n="pivot.cols_none">(Tidak ada — 1D)</option>
                   </select>
                 </label>
                 <label id="pivot-col-grain-wrap" class="field" hidden>
-                  <span class="field-label">Grup Tanggal (Col)</span>
+                  <span class="field-label" data-i18n="pivot.col_grain">Grup Tanggal (Col)</span>
                   <select id="pivot-col-grain" class="field-input field-input-sm">
-                    <option value="none">Nilai Asli</option>
-                    <option value="day">Per Hari</option>
-                    <option value="week">Per Minggu</option>
-                    <option value="month" selected>Per Bulan</option>
-                    <option value="year">Per Tahun</option>
+                    <option value="none" data-i18n="pivot.grain_none">Nilai Asli</option>
+                    <option value="day" data-i18n="pivot.grain_day">Per Hari</option>
+                    <option value="week" data-i18n="pivot.grain_week">Per Minggu</option>
+                    <option value="month" selected data-i18n="pivot.grain_month">Per Bulan</option>
+                    <option value="year" data-i18n="pivot.grain_year">Per Tahun</option>
                   </select>
                 </label>
                 <label class="field">
-                  <span class="field-label">Hitungan (Values)</span>
+                  <span class="field-label" data-i18n="pivot.agg_label">Hitungan (Values)</span>
                   <select id="pivot-agg" class="field-input field-input-sm">
-                    <option value="count">COUNT (Jumlah Baris)</option>
-                    <option value="count_distinct">COUNT DISTINCT</option>
-                    <option value="sum">SUM (Total Angka)</option>
-                    <option value="avg">AVG (Rata-rata)</option>
-                    <option value="min">MIN</option>
-                    <option value="max">MAX</option>
+                    <option value="count" data-i18n="pivot.agg_count">COUNT (Jumlah Baris)</option>
+                    <option value="count_distinct" data-i18n="pivot.agg_count_distinct">COUNT DISTINCT</option>
+                    <option value="sum" data-i18n="pivot.agg_sum">SUM (Total Angka)</option>
+                    <option value="avg" data-i18n="pivot.agg_avg">AVG (Rata-rata)</option>
+                    <option value="min" data-i18n="pivot.agg_min">MIN</option>
+                    <option value="max" data-i18n="pivot.agg_max">MAX</option>
                   </select>
                 </label>
                 <label id="pivot-val-col-wrap" class="field" hidden>
-                  <span class="field-label">Kolom Nilai</span>
+                  <span class="field-label" data-i18n="pivot.val_col">Kolom Nilai</span>
                   <select id="pivot-val-col" class="field-input field-input-sm"></select>
                 </label>
                 <label class="field">
-                  <span class="field-label">Urutkan</span>
+                  <span class="field-label" data-i18n="pivot.sort_label">Urutkan</span>
                   <select id="pivot-sort" class="field-input field-input-sm">
-                    <option value="total_desc">Nilai Terbesar</option>
-                    <option value="total_asc">Nilai Terkecil</option>
-                    <option value="label_asc">Label A &rarr; Z</option>
-                    <option value="label_desc">Label Z &rarr; A</option>
+                    <option value="total_desc" data-i18n="pivot.sort_total_desc">Nilai Terbesar</option>
+                    <option value="total_asc" data-i18n="pivot.sort_total_asc">Nilai Terkecil</option>
+                    <option value="label_asc" data-i18n="pivot.sort_label_asc">Label A &rarr; Z</option>
+                    <option value="label_desc" data-i18n="pivot.sort_label_desc">Label Z &rarr; A</option>
                   </select>
                 </label>
                 <label class="field">
-                  <span class="field-label">Maks Baris</span>
+                  <span class="field-label" data-i18n="pivot.max_rows">Maks Baris</span>
                   <select id="pivot-top-rows" class="field-input field-input-sm">
                     <option value="15">15</option>
                     <option value="30" selected>30</option>
@@ -3009,8 +3011,8 @@ dialog::backdrop {
 
               <div class="pivot-presets-bar">
                 <div class="pivot-preset-save">
-                  <input type="text" id="pivot-preset-name" class="field-input field-input-sm" placeholder="Simpan preset pivot..." aria-label="Nama preset pivot">
-                  <button type="button" id="btn-save-pivot" class="btn btn-sm">Simpan Preset</button>
+                  <input type="text" id="pivot-preset-name" class="field-input field-input-sm" data-i18n-placeholder="pivot.preset_placeholder" data-i18n-aria="pivot.preset_aria" placeholder="Simpan preset pivot..." aria-label="Nama preset pivot">
+                  <button type="button" id="btn-save-pivot" class="btn btn-sm" data-i18n="pivot.preset_save_btn">Simpan Preset</button>
                 </div>
                 <div id="pivot-presets-list" class="pivot-presets-list"></div>
               </div>
@@ -3018,22 +3020,22 @@ dialog::backdrop {
 
             <div class="pivot-chart-card">
               <div class="pivot-chart-head">
-                <div class="segmented-control chart-type-switch" role="group" aria-label="Jenis grafik pivot">
-                  <button type="button" class="seg-btn" data-chart="bar" aria-pressed="true">Bar</button>
-                  <button type="button" class="seg-btn" data-chart="hbar" aria-pressed="false">Horizontal</button>
-                  <button type="button" class="seg-btn" data-chart="line" aria-pressed="false">Line</button>
-                  <button type="button" class="seg-btn" data-chart="donut" aria-pressed="false">Donut</button>
+                <div class="segmented-control chart-type-switch" role="group" data-i18n-aria="pivot.chart_types_aria" aria-label="Jenis grafik pivot">
+                  <button type="button" class="seg-btn" data-chart="bar" aria-pressed="true" data-i18n="pivot.type_bar">Bar</button>
+                  <button type="button" class="seg-btn" data-chart="hbar" aria-pressed="false" data-i18n="pivot.type_hbar">Horizontal</button>
+                  <button type="button" class="seg-btn" data-chart="line" aria-pressed="false" data-i18n="pivot.type_line">Line</button>
+                  <button type="button" class="seg-btn" data-chart="donut" aria-pressed="false" data-i18n="pivot.type_donut">Donut</button>
                 </div>
                 <div class="pivot-chart-actions">
                   <span id="pivot-meta" class="muted mono"></span>
-                  <button type="button" id="btn-toggle-pivot-chart" class="btn btn-sm" aria-expanded="true" aria-controls="pivot-chart-box">Sembunyikan Grafik</button>
+                  <button type="button" id="btn-toggle-pivot-chart" class="btn btn-sm" aria-expanded="true" aria-controls="pivot-chart-box" data-i18n="pivot.hide_chart">Sembunyikan Grafik</button>
                   <div class="split-btn" id="pivot-export-split">
-                    <button type="button" id="btn-pivot-copy" class="btn btn-primary btn-sm split-btn-main" title="Salin grafik sebagai gambar PNG ke clipboard">Copy Grafik</button>
-                    <button type="button" id="btn-pivot-export-more" class="btn btn-primary btn-sm split-btn-caret" popovertarget="pivot-export-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="pivot-export-menu" title="Opsi unduh PNG / SVG">
+                    <button type="button" id="btn-pivot-copy" class="btn btn-primary btn-sm split-btn-main" data-i18n="pivot.copy_chart" data-i18n-title="pivot.copy_chart_title" title="Salin grafik sebagai gambar PNG ke clipboard">Copy Grafik</button>
+                    <button type="button" id="btn-pivot-export-more" class="btn btn-primary btn-sm split-btn-caret" popovertarget="pivot-export-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="pivot-export-menu" data-i18n-title="pivot.export_more_title" title="Opsi unduh PNG / SVG">
                       <span aria-hidden="true">&#9662;</span>
                     </button>
                   </div>
-                  <button type="button" id="btn-pivot-csv" class="btn btn-sm">Export Pivot CSV</button>
+                  <button type="button" id="btn-pivot-csv" class="btn btn-sm" data-i18n="pivot.export_csv">Export Pivot CSV</button>
                 </div>
               </div>
               <div id="pivot-chart-box" class="pivot-chart-box"></div>
@@ -3052,16 +3054,16 @@ dialog::backdrop {
           <div id="panel-sql" role="tabpanel" aria-labelledby="tab-sql" class="tab-panel tab-panel-sql" hidden>
             <div class="sql-toolbar">
               <div class="sql-templates">
-                <span class="muted">Template:</span>
-                <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="sample">100 Baris</button>
-                <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="group">Rekap Grup</button>
-                <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="dupes">Cek Duplikat</button>
-                <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="tables">Daftar Tabel</button>
+                <span class="muted" data-i18n="sql.template_label">Template:</span>
+                <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="sample" data-i18n="sql.tpl_sample">100 Baris</button>
+                <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="group" data-i18n="sql.tpl_group">Rekap Grup</button>
+                <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="dupes" data-i18n="sql.tpl_dupes">Cek Duplikat</button>
+                <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="tables" data-i18n="sql.tpl_tables">Daftar Tabel</button>
               </div>
               <div class="sql-actions">
                 <span id="sql-meta" class="muted mono"></span>
-                <button type="button" id="btn-sql-export" class="btn btn-sm" disabled>Export Hasil CSV</button>
-                <button type="button" id="btn-sql-run" class="btn btn-primary btn-sm">Jalankan (Ctrl+Enter)</button>
+                <button type="button" id="btn-sql-export" class="btn btn-sm" disabled data-i18n="sql.export_btn">Export Hasil CSV</button>
+                <button type="button" id="btn-sql-run" class="btn btn-primary btn-sm" data-i18n="sql.run_btn">Jalankan (Ctrl+Enter)</button>
               </div>
             </div>
 
@@ -3069,13 +3071,13 @@ dialog::backdrop {
 
             <div class="sql-editor-grid">
               <div class="sql-editor-pane">
-                <textarea id="sql-editor" class="sql-editor mono" rows="5" spellcheck="false" aria-label="Editor SQL read-only" placeholder="SELECT * FROM ... LIMIT 100"></textarea>
+                <textarea id="sql-editor" class="sql-editor mono" rows="5" spellcheck="false" data-i18n-aria="sql.editor_aria" aria-label="Editor SQL read-only" placeholder="SELECT * FROM ... LIMIT 100"></textarea>
                 <div id="sql-error" class="inline-error" role="alert" hidden></div>
               </div>
               <div class="sql-saved-pane">
                 <div class="view-save-row">
-                  <input type="text" id="sql-save-name" class="field-input field-input-sm" placeholder="Nama query favorit..." aria-label="Nama query tersimpan">
-                  <button type="button" id="btn-sql-save" class="btn btn-xs">Simpan</button>
+                  <input type="text" id="sql-save-name" class="field-input field-input-sm" data-i18n-placeholder="sql.save_name_placeholder" data-i18n-aria="sql.save_name_aria" placeholder="Nama query favorit..." aria-label="Nama query tersimpan">
+                  <button type="button" id="btn-sql-save" class="btn btn-xs" data-i18n="common.save">Simpan</button>
                 </div>
                 <div id="sql-saved-list" class="col-manager-list sql-saved-list"></div>
               </div>
@@ -3087,7 +3089,7 @@ dialog::backdrop {
                 <tbody id="sql-result-body"></tbody>
               </table>
               <div id="sql-empty-state" class="table-empty-results">
-                <p>Tulis query <code>SELECT</code> lalu klik <strong>Jalankan</strong> (atau tekan <code>Ctrl+Enter</code>). Query bersifat <em>read-only</em>.</p>
+                <p data-i18n-rich="sql.empty_hint">Tulis query <code>SELECT</code> lalu klik <strong>Jalankan</strong> (atau tekan <code>Ctrl+Enter</code>). Query bersifat <em>read-only</em>.</p>
               </div>
             </div>
           </div>
@@ -3108,126 +3110,126 @@ dialog::backdrop {
   <!-- Column Manager Popover -->
   <div id="column-popover" popover="auto" class="column-popover">
     <div class="popover-head">
-      <h2 class="popover-title">Atur &amp; Shrink Kolom</h2>
-      <button type="button" class="icon-btn icon-btn-sm icon-btn-close" popovertarget="column-popover" popovertargetaction="hide" aria-label="Tutup panel kolom">&times;</button>
+      <h2 class="popover-title" data-i18n="col_mgr.title">Atur &amp; Shrink Kolom</h2>
+      <button type="button" class="icon-btn icon-btn-sm icon-btn-close" popovertarget="column-popover" popovertargetaction="hide" data-i18n-aria="col_mgr.close_aria" aria-label="Tutup panel kolom">&times;</button>
     </div>
-    <input type="search" id="col-manager-search" class="field-input field-input-sm" placeholder="Cari nama kolom..." aria-label="Filter daftar kolom">
+    <input type="search" id="col-manager-search" class="field-input field-input-sm" data-i18n-placeholder="col_mgr.search_placeholder" data-i18n-aria="col_mgr.search_aria" placeholder="Cari nama kolom..." aria-label="Filter daftar kolom">
     <div class="popover-quick-actions">
-      <button type="button" id="btn-cols-show-all" class="btn btn-xs">Tampilkan Semua</button>
-      <button type="button" id="btn-cols-hide-all" class="btn btn-xs btn-danger-hover">Sembunyikan Semua</button>
-      <button type="button" id="btn-cols-shrink-all" class="btn btn-xs">Shrink (90px)</button>
-      <button type="button" id="btn-cols-normal-all" class="btn btn-xs">Normal (180px)</button>
-      <button type="button" id="btn-cols-reset" class="btn btn-xs btn-ghost btn-danger-hover">Reset</button>
+      <button type="button" id="btn-cols-show-all" class="btn btn-xs" data-i18n="col_mgr.show_all">Tampilkan Semua</button>
+      <button type="button" id="btn-cols-hide-all" class="btn btn-xs btn-danger-hover" data-i18n="col_mgr.hide_all">Sembunyikan Semua</button>
+      <button type="button" id="btn-cols-shrink-all" class="btn btn-xs" data-i18n="col_mgr.shrink_all">Shrink (90px)</button>
+      <button type="button" id="btn-cols-normal-all" class="btn btn-xs" data-i18n="col_mgr.normal_all">Normal (180px)</button>
+      <button type="button" id="btn-cols-reset" class="btn btn-xs btn-ghost btn-danger-hover" data-i18n="common.reset">Reset</button>
     </div>
     <div id="col-manager-list" class="col-manager-list"></div>
-    <p class="popover-foot muted">Tip: seret tepi header kolom untuk ubah lebar, atau double-click tepinya untuk shrink/lebarkan cepat.</p>
+    <p class="popover-foot muted" data-i18n="col_mgr.tip">Tip: seret tepi header kolom untuk ubah lebar, atau double-click tepinya untuk shrink/lebarkan cepat.</p>
   </div>
 
   <!-- Saved Views Popover -->
   <div id="views-popover" popover="auto" class="column-popover views-popover">
     <div class="popover-head">
-      <h2 class="popover-title">Saved Views</h2>
-      <button type="button" class="icon-btn icon-btn-sm icon-btn-close" popovertarget="views-popover" popovertargetaction="hide" aria-label="Tutup panel saved views">&times;</button>
+      <h2 class="popover-title" data-i18n="views.title">Saved Views</h2>
+      <button type="button" class="icon-btn icon-btn-sm icon-btn-close" popovertarget="views-popover" popovertargetaction="hide" data-i18n-aria="views.close_aria" aria-label="Tutup panel saved views">&times;</button>
     </div>
     <div class="view-save-row">
-      <input type="text" id="view-name-input" class="field-input field-input-sm" placeholder="Nama preset view..." aria-label="Nama preset view">
-      <button type="button" id="btn-save-view" class="btn btn-primary btn-xs">Simpan</button>
+      <input type="text" id="view-name-input" class="field-input field-input-sm" data-i18n-placeholder="views.name_placeholder" data-i18n-aria="views.name_aria" placeholder="Nama preset view..." aria-label="Nama preset view">
+      <button type="button" id="btn-save-view" class="btn btn-primary btn-xs" data-i18n="common.save">Simpan</button>
     </div>
     <div id="views-list" class="col-manager-list"></div>
-    <p class="popover-foot muted">Menyimpan kolom, lebar, tipe, pencarian, filter &amp; sort ke dalam <code>.sqlite</code>.</p>
+    <p class="popover-foot muted" data-i18n-rich="views.foot">Menyimpan kolom, lebar, tipe, pencarian, filter &amp; sort ke dalam <code>.sqlite</code>.</p>
   </div>
 
   <!-- Pivot Chart Export Menu Popover -->
-  <div id="pivot-export-menu" popover="auto" role="menu" aria-label="Opsi ekspor grafik" class="dropdown-menu">
-    <button type="button" id="btn-pivot-png" role="menuitem" class="dropdown-item">Download PNG (2&times;)</button>
-    <button type="button" id="btn-pivot-svg" role="menuitem" class="dropdown-item">Download SVG</button>
-    <button type="button" id="btn-pivot-copy-svg" role="menuitem" class="dropdown-item">Copy Kode SVG</button>
+  <div id="pivot-export-menu" popover="auto" role="menu" data-i18n-aria="pivot.export_menu_aria" aria-label="Opsi ekspor grafik" class="dropdown-menu">
+    <button type="button" id="btn-pivot-png" role="menuitem" class="dropdown-item" data-i18n="pivot.download_png">Download PNG (2&times;)</button>
+    <button type="button" id="btn-pivot-svg" role="menuitem" class="dropdown-item" data-i18n="pivot.download_svg">Download SVG</button>
+    <button type="button" id="btn-pivot-copy-svg" role="menuitem" class="dropdown-item" data-i18n="pivot.copy_svg_code">Copy Kode SVG</button>
   </div>
 
   <!-- Dialog: Import CSV -->
   <dialog id="dialog-import" closedby="closerequest" aria-labelledby="dialog-import-title" class="modal modal-lg">
     <div class="modal-head">
-      <h1 id="dialog-import-title" class="modal-title">Import File CSV</h1>
-      <button type="button" id="btn-import-close-x" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
+      <h1 id="dialog-import-title" class="modal-title" data-i18n="import.title">Import File CSV</h1>
+      <button type="button" id="btn-import-close-x" class="icon-btn icon-btn-close" data-i18n-aria="common.close_dialog" aria-label="Tutup dialog">&times;</button>
     </div>
     <div class="modal-body">
       <div class="import-file-row">
-        <button type="button" id="btn-pick-csv-in-modal" class="btn">Pilih File CSV...</button>
-        <div id="import-file-info" class="import-file-info muted">Belum ada file dipilih</div>
+        <button type="button" id="btn-pick-csv-in-modal" class="btn" data-i18n="import.pick_file">Pilih File CSV...</button>
+        <div id="import-file-info" class="import-file-info muted" data-i18n="import.no_file">Belum ada file dipilih</div>
       </div>
 
       <div id="import-size-warning" class="alert-box" hidden></div>
 
       <div class="form-grid">
         <label class="field">
-          <span class="field-label">Pemisah (Delimiter)</span>
+          <span class="field-label" data-i18n="import.delimiter">Pemisah (Delimiter)</span>
           <select id="import-delimiter" class="field-input">
-            <option value="">Otomatis (Disarankan)</option>
-            <option value=",">Koma (,)</option>
-            <option value=";">Titik koma (;)</option>
-            <option value="&#9;">Tab (\t)</option>
-            <option value="|">Pipa (|)</option>
+            <option value="" data-i18n="import.delim_auto">Otomatis (Disarankan)</option>
+            <option value="," data-i18n="import.delim_comma">Koma (,)</option>
+            <option value=";" data-i18n="import.delim_semi">Titik koma (;)</option>
+            <option value="&#9;" data-i18n="import.delim_tab">Tab (\t)</option>
+            <option value="|" data-i18n="import.delim_pipe">Pipa (|)</option>
           </select>
         </label>
         <div class="field">
-          <span class="field-label">Info Ukuran Mode <code>file:///</code></span>
-          <span class="field-hint">Nyaman &lt; 50 MB • Waspada 50–120 MB • &gt; 150 MB berisiko RAM penuh.</span>
+          <span class="field-label" data-i18n-rich="import.size_info_label">Info Ukuran Mode <code>file:///</code></span>
+          <span class="field-hint" data-i18n="import.size_info_hint">Nyaman &lt; 50 MB • Waspada 50–120 MB • &gt; 150 MB berisiko RAM penuh.</span>
         </div>
       </div>
 
       <fieldset class="mode-fieldset">
-        <legend class="field-label">Mode Import</legend>
+        <legend class="field-label" data-i18n="import.mode_legend">Mode Import</legend>
         <div class="mode-cards">
           <label class="mode-card">
             <input type="radio" name="import-mode" value="new" checked>
             <div>
-              <strong>Tabel Baru</strong>
-              <span class="muted">Simpan sebagai dataset terpisah di <code>.sqlite</code></span>
+              <strong data-i18n="import.mode_new">Tabel Baru</strong>
+              <span class="muted" data-i18n-rich="import.mode_new_desc">Simpan sebagai dataset terpisah di <code>.sqlite</code></span>
             </div>
           </label>
           <label class="mode-card">
             <input type="radio" name="import-mode" value="append" id="radio-mode-append">
             <div>
-              <strong>Append ke Tabel</strong>
-              <span class="muted">Tambahkan baris ke dataset yang sudah ada</span>
+              <strong data-i18n="import.mode_append">Append ke Tabel</strong>
+              <span class="muted" data-i18n="import.mode_append_desc">Tambahkan baris ke dataset yang sudah ada</span>
             </div>
           </label>
           <label class="mode-card">
             <input type="radio" name="import-mode" value="replace" id="radio-mode-replace">
             <div>
-              <strong>Timpa (Replace)</strong>
-              <span class="muted">Ganti isi tabel, preferensi kolom dipertahankan</span>
+              <strong data-i18n="import.mode_replace">Timpa (Replace)</strong>
+              <span class="muted" data-i18n="import.mode_replace_desc">Ganti isi tabel, preferensi kolom dipertahankan</span>
             </div>
           </label>
         </div>
       </fieldset>
 
       <div id="import-target-new" class="field">
-        <label class="field-label" for="import-new-name">Nama Tabel Baru</label>
-        <input type="text" id="import-new-name" class="field-input" placeholder="contoh: tiket_desember">
+        <label class="field-label" for="import-new-name" data-i18n="import.new_table_label">Nama Tabel Baru</label>
+        <input type="text" id="import-new-name" class="field-input" data-i18n-placeholder="import.new_table_placeholder" placeholder="contoh: tiket_desember">
       </div>
 
       <div id="import-target-existing" class="field" hidden>
-        <label class="field-label" for="import-existing-table">Pilih Tabel Tujuan</label>
+        <label class="field-label" for="import-existing-table" data-i18n="import.target_table_label">Pilih Tabel Tujuan</label>
         <select id="import-existing-table" class="field-input"></select>
         <label id="import-add-missing-wrap" class="checkbox-row">
           <input type="checkbox" id="import-add-missing" checked>
-          <span>Tambahkan kolom baru secara otomatis jika CSV memiliki header tambahan</span>
+          <span data-i18n="import.add_missing_cols">Tambahkan kolom baru secara otomatis jika CSV memiliki header tambahan</span>
         </label>
         <div id="import-schema-diff" class="schema-diff" hidden></div>
         <div id="import-dedup-wrap" class="dedup-box" hidden>
           <div class="form-grid">
             <label class="field">
-              <span class="field-label">Deduplikasi Baris (Opsional)</span>
+              <span class="field-label" data-i18n="import.dedup_label">Deduplikasi Baris (Opsional)</span>
               <select id="import-dedup-column" class="field-input">
-                <option value="">Jangan cek duplikat (tambah semua)</option>
+                <option value="" data-i18n="import.dedup_none">Jangan cek duplikat (tambah semua)</option>
               </select>
             </label>
             <label id="import-dedup-strategy-wrap" class="field" hidden>
-              <span class="field-label">Jika Key Sudah Ada</span>
+              <span class="field-label" data-i18n="import.dedup_strategy_label">Jika Key Sudah Ada</span>
               <select id="import-dedup-strategy" class="field-input">
-                <option value="skip">Lewati baris duplikat</option>
-                <option value="update">Perbarui baris lama dengan data baru</option>
+                <option value="skip" data-i18n="import.dedup_skip">Lewati baris duplikat</option>
+                <option value="update" data-i18n="import.dedup_update">Perbarui baris lama dengan data baru</option>
               </select>
             </label>
           </div>
@@ -3235,27 +3237,27 @@ dialog::backdrop {
       </div>
 
       <fieldset class="mode-fieldset">
-        <legend class="field-label">Header Kolom CSV</legend>
+        <legend class="field-label" data-i18n="import.header_legend">Header Kolom CSV</legend>
         <div class="mode-cards">
           <label class="mode-card">
             <input type="radio" name="import-header-mode" value="first_row" checked>
             <div>
-              <strong>Baris Pertama</strong>
-              <span class="muted">Baris 1 CSV dipakai sebagai nama kolom</span>
+              <strong data-i18n="import.hdr_first_row">Baris Pertama</strong>
+              <span class="muted" data-i18n="import.hdr_first_row_desc">Baris 1 CSV dipakai sebagai nama kolom</span>
             </div>
           </label>
           <label class="mode-card">
             <input type="radio" name="import-header-mode" value="default">
             <div>
-              <strong>Default</strong>
-              <span class="muted"><code>col_1, col_2, ...</code> &bull; Baris 1 masuk jadi data</span>
+              <strong data-i18n="import.hdr_default">Default</strong>
+              <span class="muted" data-i18n-rich="import.hdr_default_desc"><code>col_1, col_2, ...</code> &bull; Baris 1 masuk jadi data</span>
             </div>
           </label>
           <label class="mode-card">
             <input type="radio" name="import-header-mode" value="custom">
             <div>
-              <strong>Isi Sendiri</strong>
-              <span class="muted">Tentukan nama kolom secara manual</span>
+              <strong data-i18n="import.hdr_custom">Isi Sendiri</strong>
+              <span class="muted" data-i18n="import.hdr_custom_desc">Tentukan nama kolom secara manual</span>
             </div>
           </label>
         </div>
@@ -3263,19 +3265,19 @@ dialog::backdrop {
 
       <div id="import-custom-headers-wrap" class="custom-headers-wrap" hidden>
         <div class="custom-headers-actions">
-          <button type="button" id="btn-custom-hdr-from-row1" class="btn btn-xs">Isi dari Baris 1</button>
-          <button type="button" id="btn-custom-hdr-from-table" class="btn btn-xs" hidden>Samakan dengan Tabel Tujuan</button>
-          <button type="button" id="btn-custom-hdr-reset" class="btn btn-xs btn-ghost btn-danger-hover">Reset (col_1..)</button>
+          <button type="button" id="btn-custom-hdr-from-row1" class="btn btn-xs" data-i18n="import.custom_from_row1">Isi dari Baris 1</button>
+          <button type="button" id="btn-custom-hdr-from-table" class="btn btn-xs" hidden data-i18n="import.custom_from_table">Samakan dengan Tabel Tujuan</button>
+          <button type="button" id="btn-custom-hdr-reset" class="btn btn-xs btn-ghost btn-danger-hover" data-i18n="import.custom_reset">Reset (col_1..)</button>
         </div>
         <label class="checkbox-row">
           <input type="checkbox" id="import-custom-skip-first">
-          <span>Lewati baris pertama CSV (centang jika baris 1 adalah header lama, bukan data)</span>
+          <span data-i18n="import.custom_skip_first">Lewati baris pertama CSV (centang jika baris 1 adalah header lama, bukan data)</span>
         </label>
         <div id="import-custom-headers-grid" class="custom-headers-grid"></div>
       </div>
 
       <div id="import-preview-wrap" class="preview-wrap" hidden>
-        <div class="field-label">Preview 5 Baris Pertama (<span id="import-preview-meta" class="mono"></span>)</div>
+        <div class="field-label"><span data-i18n="import.preview_title">Preview 5 Baris Pertama</span> (<span id="import-preview-meta" class="mono"></span>)</div>
         <div class="preview-table-scroll">
           <table class="preview-table" id="import-preview-table"></table>
         </div>
@@ -3283,7 +3285,7 @@ dialog::backdrop {
 
       <div id="import-progress-wrap" class="progress-wrap" hidden>
         <div class="progress-label-row">
-          <span id="import-progress-text">Memproses CSV...</span>
+          <span id="import-progress-text" data-i18n="import.progress_init">Memproses CSV...</span>
           <span id="import-progress-pct" class="mono">0%</span>
         </div>
         <div class="meter-track">
@@ -3292,51 +3294,51 @@ dialog::backdrop {
       </div>
     </div>
     <div class="modal-foot">
-      <button type="button" id="btn-import-cancel" class="btn">Batal</button>
-      <button type="button" id="btn-import-submit" class="btn btn-primary" disabled>Mulai Import</button>
+      <button type="button" id="btn-import-cancel" class="btn" data-i18n="common.cancel">Batal</button>
+      <button type="button" id="btn-import-submit" class="btn btn-primary" disabled data-i18n="import.submit_btn">Mulai Import</button>
     </div>
   </dialog>
 
   <!-- Dialog: Export CSV -->
   <dialog id="dialog-export" closedby="any" aria-labelledby="dialog-export-title" class="modal">
     <div class="modal-head">
-      <h1 id="dialog-export-title" class="modal-title">Export ke CSV</h1>
-      <button type="button" command="close" commandfor="dialog-export" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
+      <h1 id="dialog-export-title" class="modal-title" data-i18n="export.title">Export ke CSV</h1>
+      <button type="button" command="close" commandfor="dialog-export" class="icon-btn icon-btn-close" data-i18n-aria="common.close_dialog" aria-label="Tutup dialog">&times;</button>
     </div>
     <form method="dialog" id="form-export">
       <div class="modal-body">
         <fieldset class="mode-fieldset">
-          <legend class="field-label">Baris yang Diekspor</legend>
+          <legend class="field-label" data-i18n="export.rows_legend">Baris yang Diekspor</legend>
           <label class="radio-row">
             <input type="radio" name="export-rows" value="filtered" checked>
-            <span id="export-label-filtered">Hasil pencarian / filter saat ini</span>
+            <span id="export-label-filtered" data-i18n="export.rows_filtered_default">Hasil pencarian / filter saat ini</span>
           </label>
           <label class="radio-row">
             <input type="radio" name="export-rows" value="all">
-            <span id="export-label-all">Seluruh tabel</span>
+            <span id="export-label-all" data-i18n="export.rows_all_default">Seluruh tabel</span>
           </label>
         </fieldset>
 
         <fieldset class="mode-fieldset">
-          <legend class="field-label">Kolom</legend>
+          <legend class="field-label" data-i18n="export.cols_legend">Kolom</legend>
           <label class="radio-row">
             <input type="radio" name="export-cols" value="visible" checked>
-            <span>Hanya kolom yang terlihat (sesuai urutan)</span>
+            <span data-i18n="export.cols_visible">Hanya kolom yang terlihat (sesuai urutan)</span>
           </label>
           <label class="radio-row">
             <input type="radio" name="export-cols" value="all">
-            <span>Semua kolom</span>
+            <span data-i18n="export.cols_all">Semua kolom</span>
           </label>
         </fieldset>
 
         <label class="checkbox-row">
           <input type="checkbox" id="export-include-bom" checked>
-          <span>Sertakan UTF-8 BOM (agar karakter &amp; kolom rapi saat dibuka di Excel)</span>
+          <span data-i18n="export.include_bom">Sertakan UTF-8 BOM (agar karakter &amp; kolom rapi saat dibuka di Excel)</span>
         </label>
       </div>
       <div class="modal-foot">
-        <button type="submit" value="cancel" class="btn">Batal</button>
-        <button type="submit" value="export" class="btn btn-primary" autofocus>Download CSV</button>
+        <button type="submit" value="cancel" class="btn" data-i18n="common.cancel">Batal</button>
+        <button type="submit" value="export" class="btn btn-primary" autofocus data-i18n="export.download_btn">Download CSV</button>
       </div>
     </form>
   </dialog>
@@ -3345,19 +3347,19 @@ dialog::backdrop {
   <dialog id="dialog-row-detail" closedby="any" aria-labelledby="dialog-row-title" class="modal modal-lg">
     <div class="modal-head">
       <div>
-        <h1 id="dialog-row-title" class="modal-title">Detail Baris</h1>
+        <h1 id="dialog-row-title" class="modal-title" data-i18n="row_detail.title">Detail Baris</h1>
         <p id="dialog-row-subtitle" class="modal-subtitle mono"></p>
       </div>
       <div class="modal-head-actions">
-        <button type="button" id="btn-row-prev" class="btn btn-sm" title="Baris sebelumnya (Panah Kiri)">&larr; Prev</button>
-        <button type="button" id="btn-row-next" class="btn btn-sm" title="Baris berikutnya (Panah Kanan)">Next &rarr;</button>
-        <button type="button" id="btn-copy-row-json" class="btn btn-sm">Copy JSON</button>
-        <button type="button" id="btn-copy-row-tsv" class="btn btn-sm">Copy TSV</button>
-        <button type="button" command="close" commandfor="dialog-row-detail" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
+        <button type="button" id="btn-row-prev" class="btn btn-sm" data-i18n="row_detail.prev_btn" data-i18n-title="row_detail.prev_title" title="Baris sebelumnya (Panah Kiri)">&larr; Prev</button>
+        <button type="button" id="btn-row-next" class="btn btn-sm" data-i18n="row_detail.next_btn" data-i18n-title="row_detail.next_title" title="Baris berikutnya (Panah Kanan)">Next &rarr;</button>
+        <button type="button" id="btn-copy-row-json" class="btn btn-sm" data-i18n="row_detail.copy_json">Copy JSON</button>
+        <button type="button" id="btn-copy-row-tsv" class="btn btn-sm" data-i18n="row_detail.copy_tsv">Copy TSV</button>
+        <button type="button" command="close" commandfor="dialog-row-detail" class="icon-btn icon-btn-close" data-i18n-aria="common.close_dialog" aria-label="Tutup dialog">&times;</button>
       </div>
     </div>
     <div class="modal-subbar">
-      <input type="search" id="row-detail-filter" class="field-input field-input-sm" placeholder="Filter nama kolom atau isi..." aria-label="Filter kolom detail baris" autocomplete="off">
+      <input type="search" id="row-detail-filter" class="field-input field-input-sm" data-i18n-placeholder="row_detail.filter_placeholder" data-i18n-aria="row_detail.filter_aria" placeholder="Filter nama kolom atau isi..." aria-label="Filter kolom detail baris" autocomplete="off">
     </div>
     <div class="modal-body">
       <div id="row-detail-list" class="row-detail-list"></div>
@@ -3367,36 +3369,36 @@ dialog::backdrop {
   <!-- Dialog: Settings -->
   <dialog id="dialog-settings" closedby="any" aria-labelledby="dialog-settings-title" class="modal">
     <div class="modal-head">
-      <h1 id="dialog-settings-title" class="modal-title">Pengaturan</h1>
-      <button type="button" command="close" commandfor="dialog-settings" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
+      <h1 id="dialog-settings-title" class="modal-title" data-i18n="settings.title">Pengaturan</h1>
+      <button type="button" command="close" commandfor="dialog-settings" class="icon-btn icon-btn-close" data-i18n-aria="common.close_dialog" aria-label="Tutup dialog">&times;</button>
     </div>
     <form method="dialog" id="form-settings">
       <div class="modal-body">
-        <p class="settings-persist-note">Semua pengaturan di bawah disimpan langsung di dalam file <code>.sqlite</code> Anda (ikut terbawa saat disimpan/dibuka kembali).</p>
+        <p class="settings-persist-note" data-i18n-rich="settings.persist_note">Semua pengaturan di bawah disimpan langsung di dalam file <code>.sqlite</code> Anda (ikut terbawa saat disimpan/dibuka kembali).</p>
 
         <fieldset class="settings-group">
-          <legend class="settings-group-title">Tampilan &amp; Tabel</legend>
+          <legend class="settings-group-title" data-i18n="settings.group_appearance">Tampilan &amp; Tabel</legend>
           <div class="field">
-            <span class="field-label" id="theme-label">Tema Warna</span>
+            <span class="field-label" id="theme-label" data-i18n="settings.theme_label">Tema Warna</span>
             <div class="segmented-control" role="radiogroup" aria-labelledby="theme-label">
               <label class="seg-option">
                 <input type="radio" name="setting-theme" value="system" checked>
-                <span id="theme-system-label">Sistem</span>
+                <span id="theme-system-label" data-i18n="settings.theme_system">Sistem</span>
               </label>
               <label class="seg-option">
                 <input type="radio" name="setting-theme" value="light">
-                <span>Terang</span>
+                <span data-i18n="settings.theme_light">Terang</span>
               </label>
               <label class="seg-option">
                 <input type="radio" name="setting-theme" value="dark">
-                <span>Gelap</span>
+                <span data-i18n="settings.theme_dark">Gelap</span>
               </label>
             </div>
           </div>
 
           <div class="form-grid">
             <label class="field">
-              <span class="field-label">Default baris per halaman</span>
+              <span class="field-label" data-i18n="settings.page_size">Default baris per halaman</span>
               <select id="setting-page-size" class="field-input">
                 <option value="50">50</option>
                 <option value="100">100</option>
@@ -3408,59 +3410,60 @@ dialog::backdrop {
 
           <label class="checkbox-row">
             <input type="checkbox" id="setting-highlight" checked>
-            <span>Sorot (highlight) kata yang cocok di dalam hasil tabel</span>
+            <span data-i18n="settings.highlight">Sorot (highlight) kata yang cocok di dalam hasil tabel</span>
           </label>
           <label class="checkbox-row">
             <input type="checkbox" id="setting-compact">
-            <span>Mode baris rapat (compact)</span>
+            <span data-i18n="settings.compact">Mode baris rapat (compact)</span>
           </label>
           <label class="checkbox-row">
             <input type="checkbox" id="setting-search-visible">
-            <span>Saat mode "Semua Kolom", cari hanya di kolom yang terlihat</span>
+            <span data-i18n="settings.search_visible">Saat mode "Semua Kolom", cari hanya di kolom yang terlihat</span>
           </label>
         </fieldset>
 
         <fieldset class="settings-group">
-          <legend class="settings-group-title">Penyimpanan &amp; Hak Tulis (.sqlite)</legend>
+          <legend class="settings-group-title" data-i18n="settings.group_storage">Penyimpanan &amp; Hak Tulis (.sqlite)</legend>
           <label class="checkbox-row">
             <input type="checkbox" id="setting-auto-save" checked>
-            <span>Auto-save ke file <code>.sqlite</code> setiap ada perubahan (bila hak tulis file aktif)</span>
+            <span data-i18n-rich="settings.auto_save">Auto-save ke file <code>.sqlite</code> setiap ada perubahan (bila hak tulis file aktif)</span>
           </label>
           <div class="update-check-row">
-            <button type="button" id="btn-save-as-sqlite" class="btn btn-sm">Simpan Sebagai .sqlite...</button>
+            <button type="button" id="btn-save-as-sqlite" class="btn btn-sm" data-i18n="settings.save_as_btn">Simpan Sebagai .sqlite...</button>
             <span id="fs-access-status" class="muted"></span>
           </div>
         </fieldset>
 
         <fieldset class="settings-group">
-          <legend class="settings-group-title">Auto-Update GitHub (Repo Publik)</legend>
+          <legend class="settings-group-title" data-i18n="settings.group_update">Auto-Update GitHub (Repo Publik)</legend>
+          <p id="setting-build-lang-info" class="muted" style="margin: 0 0 8px; font-size: 12px;"></p>
           <label class="field">
-            <span class="field-label">Repository Publik (<code>owner/repo</code>)</span>
-            <input type="text" id="setting-gh-repo" class="field-input mono" placeholder="contoh: username/localsql-search">
+            <span class="field-label" data-i18n-rich="settings.gh_repo_label">Repository Publik (<code>owner/repo</code>)</span>
+            <input type="text" id="setting-gh-repo" class="field-input mono" data-i18n-placeholder="settings.gh_repo_placeholder" placeholder="contoh: username/localsql-search">
           </label>
           <div class="form-grid">
             <label class="field">
-              <span class="field-label">Branch</span>
+              <span class="field-label" data-i18n="settings.gh_branch">Branch</span>
               <input type="text" id="setting-gh-branch" class="field-input mono" value="main">
             </label>
             <label class="field">
-              <span class="field-label">Nama file HTML rilis</span>
+              <span class="field-label" data-i18n="settings.gh_asset">Nama file HTML rilis</span>
               <input type="text" id="setting-gh-asset" class="field-input mono" value="localsql.html">
             </label>
           </div>
           <label class="checkbox-row">
             <input type="checkbox" id="setting-gh-autocheck" checked>
-            <span>Cek update otomatis saat aplikasi dibuka (jika online)</span>
+            <span data-i18n="settings.gh_autocheck">Cek update otomatis saat aplikasi dibuka (jika online)</span>
           </label>
           <div class="update-check-row">
-            <button type="button" id="btn-check-update-now" class="btn btn-sm">Cek Update Sekarang</button>
+            <button type="button" id="btn-check-update-now" class="btn btn-sm" data-i18n="update.check_now">Cek Update Sekarang</button>
             <span id="update-check-result" class="muted"></span>
           </div>
         </fieldset>
       </div>
       <div class="modal-foot">
-        <button type="submit" value="cancel" class="btn">Tutup</button>
-        <button type="submit" value="save" class="btn btn-primary" autofocus>Simpan Pengaturan</button>
+        <button type="submit" value="cancel" class="btn" data-i18n="common.close">Tutup</button>
+        <button type="submit" value="save" class="btn btn-primary" autofocus data-i18n="settings.save_btn">Simpan Pengaturan</button>
       </div>
     </form>
   </dialog>
@@ -3468,19 +3471,19 @@ dialog::backdrop {
   <!-- Dialog: Rename Table -->
   <dialog id="dialog-rename" closedby="any" aria-labelledby="dialog-rename-title" class="modal modal-sm">
     <div class="modal-head">
-      <h1 id="dialog-rename-title" class="modal-title">Ubah Nama Tabel</h1>
-      <button type="button" command="close" commandfor="dialog-rename" class="icon-btn icon-btn-close" aria-label="Tutup dialog">&times;</button>
+      <h1 id="dialog-rename-title" class="modal-title" data-i18n="rename.title">Ubah Nama Tabel</h1>
+      <button type="button" command="close" commandfor="dialog-rename" class="icon-btn icon-btn-close" data-i18n-aria="common.close_dialog" aria-label="Tutup dialog">&times;</button>
     </div>
     <form method="dialog" id="form-rename">
       <div class="modal-body">
         <label class="field">
-          <span class="field-label">Nama Tampilan Baru</span>
+          <span class="field-label" data-i18n="rename.label">Nama Tampilan Baru</span>
           <input type="text" id="rename-input" class="field-input" required autofocus>
         </label>
       </div>
       <div class="modal-foot">
-        <button type="submit" value="cancel" class="btn">Batal</button>
-        <button type="submit" value="save" class="btn btn-primary">Simpan</button>
+        <button type="submit" value="cancel" class="btn" data-i18n="common.cancel">Batal</button>
+        <button type="submit" value="save" class="btn btn-primary" data-i18n="common.save">Simpan</button>
       </div>
     </form>
   </dialog>
@@ -3488,15 +3491,15 @@ dialog::backdrop {
   <!-- Dialog: Confirm Delete Table -->
   <dialog id="dialog-delete" closedby="closerequest" aria-labelledby="dialog-delete-title" class="modal modal-sm">
     <div class="modal-head">
-      <h1 id="dialog-delete-title" class="modal-title">Hapus Tabel?</h1>
+      <h1 id="dialog-delete-title" class="modal-title" data-i18n="delete.title">Hapus Tabel?</h1>
     </div>
     <form method="dialog" id="form-delete">
       <div class="modal-body">
-        <p id="delete-confirm-text">Tabel ini akan dihapus dari database SQLite di memori.</p>
+        <p id="delete-confirm-text" data-i18n="delete.confirm_default">Tabel ini akan dihapus dari database SQLite di memori.</p>
       </div>
       <div class="modal-foot">
-        <button type="submit" value="cancel" class="btn" autofocus>Batal</button>
-        <button type="submit" value="delete" class="btn btn-danger">Hapus Tabel</button>
+        <button type="submit" value="cancel" class="btn" autofocus data-i18n="common.cancel">Batal</button>
+        <button type="submit" value="delete" class="btn btn-danger" data-i18n="delete.confirm_btn">Hapus Tabel</button>
       </div>
     </form>
   </dialog>
@@ -6163,9 +6166,120 @@ License: MIT
 })();
 </script>
 
-  <!-- App Version & Main Script (Classic script for file:/// compatibility) -->
-  <script>window.__APP_VERSION__ = "1.4.8";</script>
+  <!-- App Version, Language & Main Script (Classic script for file:/// compatibility) -->
+  <script>
+    window.__APP_VERSION__ = "1.5.0";
+    window.__APP_LANG__ = "id";
+    window.__APP_LOCALE__ = "id-ID";
+    window.__APP_ASSET__ = "localsql.html";
+    window.__APP_I18N__ = {"common.all_columns":"Semua Kolom","common.cancel":"Batal","common.close":"Tutup","common.close_dialog":"Tutup dialog","common.delete":"Hapus","common.empty_bucket":"(Kosong)","common.error":"Error","common.new_memory":"Memori baru","common.other_bucket":"(Lainnya)","common.reset":"Reset","common.save":"Simpan","common.text":"Teks","header.toggle_sidebar_hide":"Sembunyikan Sidebar","header.toggle_sidebar_show":"Tampilkan Sidebar","header.dirty_title":"Ada perubahan belum disimpan ke file .sqlite","header.import_csv":"Import CSV","header.open_sqlite":"Buka .sqlite","header.save_sqlite":"Simpan .sqlite","header.save_sqlite_title":"Simpan .sqlite (Ctrl+S) • Shift+Klik atau Ctrl+Shift+S untuk Simpan Sebagai","header.settings":"Pengaturan","header.update_chip":"Update v{version}","update.available_default":"Versi baru tersedia","update.available_title":"Versi baru v{version} tersedia (saat ini v{current})","update.safe_note":"File `.sqlite` dan pengaturan Anda tetap aman.","update.download_btn":"Download Update (.html)","update.downloading":"Mengunduh...","update.later_btn":"Nanti","update.dismiss_aria":"Tutup pemberitahuan update","update.check_now":"Cek Update Sekarang","update.checking":"Mengecek ke GitHub...","update.repo_required":"Isi repository publik dengan format owner/repo terlebih dahulu.","update.offline_err":"Gagal cek update (mungkin offline): {msg}","update.not_found":"Belum ada rilis atau version.json ditemukan di repo.","update.found_status":"Update tersedia: v{version}!","update.up_to_date":"Sudah versi terbaru (v{version}).","update.downloaded_toast":"Update {file} berhasil diunduh. Gantikan file HTML lama lalu buka ulang.","update.opened_fallback":"Membuka link rilis GitHub untuk mengunduh file HTML terbaru.","update.download_failed":"Gagal mengunduh file update secara otomatis.","sidebar.aria":"Daftar dataset dan kapasitas memori","sidebar.datasets_title":"Dataset / Tabel","sidebar.add_csv_title":"Tambah tabel dari CSV","sidebar.empty":"Belum ada tabel. Import file CSV atau buka file `.sqlite`.","sidebar.table_meta":"{rows} baris • {cols} kol","sidebar.memory_title":"Ukuran & Batas RAM","sidebar.health_ok":"Optimal","sidebar.health_warn":"Waspada","sidebar.health_high":"Batas Tinggi","sidebar.db_size":"Ukuran SQLite","sidebar.total_rows":"Total baris","sidebar.table_count":"Jumlah tabel","sidebar.memory_meter_aria":"Penggunaan terhadap batas nyaman 120 MB","sidebar.cap_warn":"50 MB (waspada)","sidebar.limits_summary":"Info batasan `file:///`","sidebar.limits_body":"Karena berjalan 100% di RAM browser tanpa server, ukuran database yang nyaman adalah **\u003c 50 MB** (masih baik hingga ±120 MB tergantung RAM laptop). Data tidak otomatis tersimpan di browser pada mode `file:///` — gunakan tombol **Simpan .sqlite** agar lain kali cukup buka ulang dalam \u003c 1 detik.","empty.dropzone_aria":"Pilih atau seret file CSV atau SQLite ke sini","empty.title":"Seret file `.csv` atau `.sqlite` ke sini","empty.subtitle":"Semua diproses 100% offline di laptop Anda — agnostik terhadap struktur kolom, cepat untuk puluhan MB.","empty.btn_csv":"Pilih File CSV","empty.btn_sqlite":"Buka File .sqlite","empty.guide1_title":"Upload CSV (Multi-Tabel)","empty.guide1_body":"Import sebagai tabel baru, append ke tabel yang ada (kolom baru opsional otomatis ditambah), atau timpa tabel lama.","empty.guide2_title":"Search ala Kode Editor","empty.guide2_body":"Cari semua kolom atau kolom spesifik dengan toggle `Aa`, `\\b`, `==`, `.*` regex, serta filter kombinasi `AND/OR`.","empty.guide3_title":"Simpan & Buka \u003c 1 Detik","empty.guide3_body":"Semua tabel, pengaturan, dan ukuran/visibilitas kolom ikut tersimpan di 1 file `.sqlite` untuk dibuka kembali kapan saja.","empty.limit_note":"**Catatan ukuran:** Mode `file:///` menyimpan data di memori tab browser. Ideal untuk database **\u003c 50 MB** (batas nyaman ±120 MB). Untuk file > 150 MB, pertimbangkan memecah CSV per periode/kategori.","workspace.views_btn":"Views","workspace.append_btn":"Append CSV","workspace.rename_btn":"Ubah Nama","workspace.delete_btn":"Hapus","workspace.active_meta":"{rows} baris • {cols} kolom • ±{size}","workspace.tablist_aria":"Mode tampilan dataset","workspace.tab_data":"Data","workspace.tab_observe":"Observasi","workspace.tab_pivot":"Pivot & Chart","workspace.tab_sql":"SQL Console","search.scope_aria":"Kolom pencarian","search.placeholder":"Cari data... (Ctrl+F / Regex tersedia)","search.input_aria":"Kata kunci pencarian","search.toggles_aria":"Opsi pencarian lanjutan","search.opt_case_title":"Case-Sensitive (Alt+C)","search.opt_case_aria":"Case-Sensitive","search.opt_word_title":"Whole Word (Alt+W)","search.opt_word_aria":"Whole Word","search.opt_exact_title":"Exact Cell Match (Alt+E)","search.opt_exact_aria":"Exact Match","search.opt_regex_title":"Regular Expression (Alt+R)","search.opt_regex_aria":"Regex","search.filter_btn":"+ Filter Kolom","search.columns_btn":"Atur Kolom","search.export_btn":"Export CSV","search.summary_initial":"0 baris","search.summary_result":"{matches} / {total} baris • {ms} ms","search.query_error":"Query error","search.query_failed":"Gagal menjalankan pencarian.","search.table_caption":"Tabel {name}, menampilkan {shown} dari {total} baris","search.announce":"Menampilkan {shown} baris dari {total} hasil pada tabel {name}","filter.match_label":"Cocokkan","filter.logic_aria":"Logika kombinasi filter","filter.logic_and":"Semua filter (AND)","filter.logic_or":"Salah satu filter (OR)","filter.add_btn":"+ Tambah Kondisi","filter.reset_btn":"Reset Filter","filter.col_aria":"Pilih kolom filter","filter.op_aria":"Operator filter","filter.val_placeholder":"Nilai filter...","filter.remove_title":"Hapus filter","filter.remove_aria":"Hapus kondisi filter","filter.op_contains":"Mengandung","filter.op_not_contains":"Tidak mengandung","filter.op_exact":"Sama persis","filter.op_not_exact":"Tidak sama","filter.op_starts_with":"Diawali","filter.op_ends_with":"Diakhiri","filter.op_regex":"Regex","filter.op_is_empty":"Kosong","filter.op_not_empty":"Tidak kosong","filter.op_gt":"Angka >","filter.op_gte":"Angka >=","filter.op_lt":"Angka \u003c","filter.op_lte":"Angka \u003c=","table.region_caption_default":"Hasil data tabel","table.resizer_title":"Seret untuk ubah lebar, double-click untuk shrink/normal","table.empty_hidden_cols":"Semua kolom sedang disembunyikan.","table.empty_no_matches":"Tidak ada baris yang cocok dengan pencarian atau filter saat ini.","table.reset_search_btn":"Hapus Pencarian & Filter","table.show_all_cols_btn":"Tampilkan Semua Kolom","pagination.rows_per_page":"Baris / halaman","pagination.first_aria":"Halaman pertama","pagination.prev_aria":"Halaman sebelumnya","pagination.prev_btn":"‹ Prev","pagination.page_label":"Hal","pagination.page_aria":"Nomor halaman","pagination.next_btn":"Next ›","pagination.next_aria":"Halaman berikutnya","pagination.last_aria":"Halaman terakhir","pagination.range":"{start}–{end} dari {total}","col_mgr.title":"Atur & Shrink Kolom","col_mgr.close_aria":"Tutup panel kolom","col_mgr.search_placeholder":"Cari nama kolom...","col_mgr.search_aria":"Filter daftar kolom","col_mgr.show_all":"Tampilkan Semua","col_mgr.hide_all":"Sembunyikan Semua","col_mgr.shrink_all":"Shrink (90px)","col_mgr.normal_all":"Normal (180px)","col_mgr.tip":"Tip: seret tepi header kolom untuk ubah lebar, atau double-click tepinya untuk shrink/lebarkan cepat.","col_mgr.type_aria":"Tipe data kolom {col}","col_mgr.width_aria":"Lebar kolom {col}","col_mgr.move_up":"Geser ke atas","col_mgr.move_down":"Geser ke bawah","col_mgr.type_text":"Teks","col_mgr.type_number":"Angka","col_mgr.type_date":"Tanggal","col_mgr.type_url":"URL","col_mgr.type_boolean":"Bool","views.title":"Saved Views","views.close_aria":"Tutup panel saved views","views.name_placeholder":"Nama preset view...","views.name_aria":"Nama preset view","views.foot":"Menyimpan kolom, lebar, tipe, pencarian, filter & sort ke dalam `.sqlite`.","views.empty":"Belum ada preset view tersimpan untuk tabel ini.","views.apply_title":"Terapkan view \"{name}\"","views.overwrite_title":"Timpa preset ini dengan tampilan & filter saat ini","views.delete_title":"Hapus view","views.delete_aria":"Hapus view {name}","views.need_name":"Isi nama preset view terlebih dahulu.","views.saved":"View \"{name}\" disimpan.","views.save_err":"Gagal menyimpan view: {msg}","views.applied":"View \"{name}\" diterapkan.","views.delete_err":"Gagal menghapus view: {msg}","observe.source":"Sumber","observe.scope_filtered":"Hasil Search / Filter Saat Ini","observe.scope_all":"Seluruh Tabel","observe.col_filter_placeholder":"Filter nama kolom...","observe.col_filter_aria":"Filter kartu observasi kolom","observe.refresh":"Muat Ulang","observe.loading":"Menganalisis...","observe.meta":"{rows} baris • {ms} ms","observe.load_err":"Gagal memuat observasi: {msg}","observe.kpi_rows":"Baris Dianalisis","observe.kpi_cols":"Jumlah Kolom","observe.kpi_completeness":"Kelengkapan Data","observe.kpi_empty":"Sel Kosong","observe.stat_min":"Min","observe.stat_avg":"Rata-rata","observe.stat_max":"Max","observe.stat_median":"Median","observe.stat_p95":"P95","observe.stat_total":"Total","observe.date_range":"{min} → {max} (per {grain})","observe.filter_title":"Klik untuk filter {col} = \"{val}\"","observe.all_empty":"Semua sel kosong.","observe.unique":"Unik: {count}","observe.filled":"Terisi: {count}","observe.empty":"Kosong: {count}","pivot.source_data":"Sumber Data","pivot.scope_filtered":"Hasil Search / Filter","pivot.scope_all":"Seluruh Tabel","pivot.rows_label":"Rows (Baris)","pivot.row_grain":"Grup Tanggal (Row)","pivot.cols_label":"Columns (2D Opsional)","pivot.cols_none":"(Tidak ada — 1D)","pivot.col_grain":"Grup Tanggal (Col)","pivot.grain_none":"Nilai Asli","pivot.grain_day":"Per Hari","pivot.grain_week":"Per Minggu","pivot.grain_month":"Per Bulan","pivot.grain_year":"Per Tahun","pivot.agg_label":"Hitungan (Values)","pivot.agg_count":"COUNT (Jumlah Baris)","pivot.agg_count_distinct":"COUNT DISTINCT","pivot.agg_sum":"SUM (Total Angka)","pivot.agg_avg":"AVG (Rata-rata)","pivot.agg_min":"MIN","pivot.agg_max":"MAX","pivot.val_col":"Kolom Nilai","pivot.sort_label":"Urutkan","pivot.sort_total_desc":"Nilai Terbesar","pivot.sort_total_asc":"Nilai Terkecil","pivot.sort_label_asc":"Label A → Z","pivot.sort_label_desc":"Label Z → A","pivot.max_rows":"Maks Baris","pivot.preset_placeholder":"Simpan preset pivot...","pivot.preset_aria":"Nama preset pivot","pivot.preset_save_btn":"Simpan Preset","pivot.chart_types_aria":"Jenis grafik pivot","pivot.type_bar":"Bar","pivot.type_hbar":"Horizontal","pivot.type_line":"Line","pivot.type_donut":"Donut","pivot.hide_chart":"Sembunyikan Grafik","pivot.show_chart":"Tampilkan Grafik","pivot.copy_chart":"Copy Grafik","pivot.copy_chart_title":"Salin grafik sebagai gambar PNG ke clipboard","pivot.copied_btn":"Tersalin!","pivot.export_more_title":"Opsi unduh PNG / SVG","pivot.export_menu_aria":"Opsi ekspor grafik","pivot.download_png":"Download PNG (2×)","pivot.download_svg":"Download SVG","pivot.copy_svg_code":"Copy Kode SVG","pivot.export_csv":"Export Pivot CSV","pivot.calculating":"Menghitung...","pivot.meta":"{groups} grup • {ms} ms","pivot.run_err":"Gagal menjalankan pivot: {msg}","pivot.no_chart_to_copy":"Belum ada grafik pivot untuk disalin.","pivot.copied_png_toast":"Grafik disalin ke clipboard (PNG).","pivot.clipboard_blocked_fallback":"Clipboard gambar diblokir browser — mengunduh PNG sebagai gantinya.","pivot.copy_or_dl_err":"Gagal menyalin atau mengunduh grafik: {msg}","pivot.dl_png_err":"Gagal mengunduh PNG: {msg}","pivot.svg_code_label":"Kode SVG","pivot.total_col":"Total","pivot.grand_total":"Grand Total","pivot.exported_toast":"Pivot diekspor ({rows} baris).","pivot.export_err":"Gagal export pivot: {msg}","pivot.preset_delete_aria":"Hapus preset pivot {name}","pivot.preset_need_name":"Isi nama preset pivot terlebih dahulu.","pivot.preset_saved":"Preset pivot \"{name}\" disimpan.","pivot.preset_save_err":"Gagal menyimpan preset pivot: {msg}","pivot.preset_delete_err":"Gagal menghapus preset pivot: {msg}","chart.no_data":"Tidak ada data untuk ditampilkan pada grafik.","chart.donut_positive":"Donut chart membutuhkan nilai positif.","chart.grand_total":"Grand Total","chart.el_missing":"Elemen grafik tidak ditemukan.","chart.png_render_err":"Gagal merender PNG.","chart.svg_load_err":"Gagal memuat SVG untuk konversi PNG.","chart.clipboard_unsupported":"Clipboard gambar tidak didukung di browser/konteks ini.","sql.template_label":"Template:","sql.tpl_sample":"100 Baris","sql.tpl_group":"Rekap Grup","sql.tpl_dupes":"Cek Duplikat","sql.tpl_tables":"Daftar Tabel","sql.export_btn":"Export Hasil CSV","sql.run_btn":"Jalankan (Ctrl+Enter)","sql.editor_aria":"Editor SQL read-only","sql.save_name_placeholder":"Nama query favorit...","sql.save_name_aria":"Nama query tersimpan","sql.empty_hint":"Tulis query `SELECT` lalu klik **Jalankan** (atau tekan `Ctrl+Enter`). Query bersifat *read-only*.","sql.insert_col_title":"Sisipkan \"{col}\" ke editor","sql.meta_rows":"{rows} baris{truncated} • {ms} ms","sql.truncated":" (dibatasi 1.000)","sql.run_err":"Query gagal dijalankan.","sql.exported_toast":"Hasil SQL diekspor ({rows} baris).","sql.export_err":"Gagal export hasil SQL: {msg}","sql.saved_empty":"Belum ada query tersimpan.","sql.delete_query_aria":"Hapus query {name}","sql.need_name_and_query":"Isi nama dan query SQL terlebih dahulu.","sql.saved_toast":"Query \"{name}\" disimpan.","sql.save_err":"Gagal menyimpan query: {msg}","sql.delete_err":"Gagal menghapus query: {msg}","import.title":"Import File CSV","import.pick_file":"Pilih File CSV...","import.no_file":"Belum ada file dipilih","import.delimiter":"Pemisah (Delimiter)","import.delim_auto":"Otomatis (Disarankan)","import.delim_comma":"Koma (,)","import.delim_semi":"Titik koma (;)","import.delim_tab":"Tab (\\t)","import.delim_pipe":"Pipa (|)","import.size_info_label":"Info Ukuran Mode `file:///`","import.size_info_hint":"Nyaman \u003c 50 MB • Waspada 50–120 MB • > 150 MB berisiko RAM penuh.","import.mode_legend":"Mode Import","import.mode_new":"Tabel Baru","import.mode_new_desc":"Simpan sebagai dataset terpisah di `.sqlite`","import.mode_append":"Append ke Tabel","import.mode_append_desc":"Tambahkan baris ke dataset yang sudah ada","import.mode_replace":"Timpa (Replace)","import.mode_replace_desc":"Ganti isi tabel, preferensi kolom dipertahankan","import.new_table_label":"Nama Tabel Baru","import.new_table_placeholder":"contoh: tiket_desember","import.target_table_label":"Pilih Tabel Tujuan","import.add_missing_cols":"Tambahkan kolom baru secara otomatis jika CSV memiliki header tambahan","import.dedup_label":"Deduplikasi Baris (Opsional)","import.dedup_none":"Jangan cek duplikat (tambah semua)","import.dedup_strategy_label":"Jika Key Sudah Ada","import.dedup_skip":"Lewati baris duplikat","import.dedup_update":"Perbarui baris lama dengan data baru","import.header_legend":"Header Kolom CSV","import.hdr_first_row":"Baris Pertama","import.hdr_first_row_desc":"Baris 1 CSV dipakai sebagai nama kolom","import.hdr_default":"Default","import.hdr_default_desc":"`col_1, col_2, ...` • Baris 1 masuk jadi data","import.hdr_custom":"Isi Sendiri","import.hdr_custom_desc":"Tentukan nama kolom secara manual","import.custom_from_row1":"Isi dari Baris 1","import.custom_from_table":"Samakan dengan Tabel Tujuan","import.custom_reset":"Reset (col_1..)","import.custom_skip_first":"Lewati baris pertama CSV (centang jika baris 1 adalah header lama, bukan data)","import.custom_col_aria":"Nama kolom ke-{index}","import.preview_title":"Preview 5 Baris Pertama","import.preview_row1_header":"baris 1 = header","import.preview_row1_data":"baris 1 = data","import.preview_sep_hint":" (dari sep={sep})","import.preview_meta":"{cols} kolom • delimiter: {sep}{hint} • {row1}","import.schema_match":"Cocok: {count} kolom","import.schema_added":" • Kolom baru di CSV: {cols}","import.schema_missing":" • Tidak ada di CSV (diisi kosong): {cols}","import.preview_err":"Gagal membaca preview CSV: {msg}","import.warn_over_150":"Peringatan: Ukuran file {size} melebihi 150 MB. Di mode file:/// seluruh database dimuat di RAM browser, sehingga berisiko lambat atau tab kehabisan memori.","import.warn_over_50":"Perhatian: Ukuran file {size} cukup besar. Proses import mungkin membutuhkan beberapa detik. Disarankan langsung klik Simpan .sqlite setelah selesai.","import.progress_init":"Memproses CSV...","import.progress_importing":"Mengimpor data ke SQLite...","import.progress_rows":"Memproses... {rows} baris masuk","import.summary_rows":"{rows} baris masuk","import.summary_updated":"{rows} diperbarui","import.summary_skipped":"{rows} duplikat dilewati","import.done_toast":"Import ke \"{table}\": {summary}.","import.high_mem_toast":"Ukuran database melewati 120 MB. Pertimbangkan menyimpan .sqlite & memecah data besar.","import.failed_toast":"Import gagal: {msg}","import.submit_btn":"Mulai Import","export.title":"Export ke CSV","export.rows_legend":"Baris yang Diekspor","export.rows_filtered_default":"Hasil pencarian / filter saat ini","export.rows_filtered":"Hasil pencarian / filter saat ini ({rows} baris)","export.rows_all_default":"Seluruh tabel","export.rows_all":"Seluruh tabel ({rows} baris)","export.cols_legend":"Kolom","export.cols_visible":"Hanya kolom yang terlihat (sesuai urutan)","export.cols_all":"Semua kolom","export.include_bom":"Sertakan UTF-8 BOM (agar karakter & kolom rapi saat dibuka di Excel)","export.download_btn":"Download CSV","export.done_toast":"Export selesai: {rows} baris, {cols} kolom.","export.failed_toast":"Gagal export CSV: {msg}","row_detail.title":"Detail Baris","row_detail.title_num":"Detail Baris #{num}","row_detail.subtitle":"{table} • {cols} kolom (termasuk kolom tersembunyi)","row_detail.prev_btn":"← Prev","row_detail.prev_title":"Baris sebelumnya (Panah Kiri)","row_detail.next_btn":"Next →","row_detail.next_title":"Baris berikutnya (Panah Kanan)","row_detail.copy_json":"Copy JSON","row_detail.copy_tsv":"Copy TSV","row_detail.json_label":"JSON baris","row_detail.tsv_label":"TSV baris","row_detail.filter_placeholder":"Filter nama kolom atau isi...","row_detail.filter_aria":"Filter kolom detail baris","row_detail.filter_col_title":"Saring tabel dengan nilai ini","row_detail.no_matching_cols":"Tidak ada kolom yang cocok dengan filter.","settings.title":"Pengaturan","settings.persist_note":"Semua pengaturan di bawah disimpan langsung di dalam file `.sqlite` Anda (ikut terbawa saat disimpan/dibuka kembali).","settings.group_appearance":"Tampilan & Tabel","settings.theme_label":"Tema Warna","settings.theme_system":"Sistem","settings.theme_system_val":"Sistem ({mode})","settings.theme_light":"Terang","settings.theme_dark":"Gelap","settings.page_size":"Default baris per halaman","settings.highlight":"Sorot (highlight) kata yang cocok di dalam hasil tabel","settings.compact":"Mode baris rapat (compact)","settings.search_visible":"Saat mode \"Semua Kolom\", cari hanya di kolom yang terlihat","settings.group_storage":"Penyimpanan & Hak Tulis (.sqlite)","settings.auto_save":"Auto-save ke file `.sqlite` setiap ada perubahan (bila hak tulis file aktif)","settings.save_as_btn":"Simpan Sebagai .sqlite...","settings.group_update":"Auto-Update GitHub (Repo Publik)","settings.gh_repo_label":"Repository Publik (`owner/repo`)","settings.gh_repo_placeholder":"contoh: username/localsql-search","settings.gh_branch":"Branch","settings.gh_asset":"Nama file HTML rilis","settings.gh_autocheck":"Cek update otomatis saat aplikasi dibuka (jika online)","settings.build_lang_info":"Bahasa build aktif: {name} (`{asset}`)","settings.save_btn":"Simpan Pengaturan","settings.saved_toast":"Pengaturan disimpan di SQLite.","settings.save_err":"Gagal menyimpan pengaturan: {msg}","rename.title":"Ubah Nama Tabel","rename.label":"Nama Tampilan Baru","rename.done_toast":"Nama tabel diperbarui.","rename.err_toast":"Gagal mengubah nama: {msg}","delete.title":"Hapus Tabel?","delete.confirm_default":"Tabel ini akan dihapus dari database SQLite di memori.","delete.confirm_named":"Hapus tabel \"{name}\" ({rows} baris) dari database SQLite di memori?","delete.confirm_btn":"Hapus Tabel","delete.done_toast":"Tabel \"{name}\" dihapus.","delete.err_toast":"Gagal menghapus tabel: {msg}","fs.writable_active":"Hak tulis aktif: {name}","fs.read_only_linked":"File tertaut (read-only): {name}. Klik Simpan untuk minta izin tulis.","fs.no_linked":"Belum ada file .sqlite tertaut. Klik Buka/Simpan untuk mengaktifkan hak tulis langsung.","fs.unsupported":"Browser ini belum mendukung File System Access API — simpan memakai download biasa.","fs.badge_saving":"Menyimpan...","fs.badge_autosave_pending":"Auto-save...","fs.badge_autosave_live":"Auto-save","fs.badge_unsaved":"Belum disimpan","fs.badge_saved":"Tersimpan","fs.badge_link_write":"Tautkan tulis","fs.badge_autosave_failed":"Gagal auto-save","fs.loaded_writable":"Database \"{name}\" dimuat (hak tulis langsung aktif).","fs.loaded_readonly":"Database \"{name}\" dimuat (read-only — izin tulis belum diberikan).","fs.loaded_rows":"Database \"{name}\" dimuat ({rows} baris).","fs.open_err":"Gagal membuka file SQLite: {msg}","fs.saved_direct":"Tersimpan langsung ke \"{name}\" ({size}).","fs.saved_direct_writable":"Tersimpan langsung ke \"{name}\" (hak tulis aktif).","fs.saved_download":"File \"{name}\" ({size}) berhasil disimpan.","fs.save_err":"Gagal menyimpan file SQLite: {msg}","toast.text_default":"Teks","toast.copied":"{label} disalin.","toast.copy_failed":"Gagal menyalin ke clipboard.","toast.boot_err":"Gagal memulai mesin SQLite: {msg}","toast.col_save_err":"Gagal menyimpan konfigurasi kolom: {msg}","toast.filter_applied":"Filter diterapkan: {col}"};
+  </script>
   <script>(function (root) {
+  'use strict';
+
+  function getLang() {
+    return root.__APP_LANG__ || 'id';
+  }
+
+  function getLocale() {
+    return root.__APP_LOCALE__ || 'id-ID';
+  }
+
+  function getAssetName() {
+    return root.__APP_ASSET__ || 'localsql.html';
+  }
+
+  function t(key, params) {
+    const dict = root.__APP_I18N__;
+    const raw = dict && Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : key;
+    if (!params) return String(raw);
+    return String(raw).replace(/\{(\w+)\}/g, (_m, k) =>
+      Object.prototype.hasOwnProperty.call(params, k) && params[k] != null ? String(params[k]) : `{${k}}`
+    );
+  }
+
+  function displayBucket(key) {
+    if (key === '(Kosong)') return t('common.empty_bucket');
+    if (key === '(Lainnya)') return t('common.other_bucket');
+    return key == null ? '' : String(key);
+  }
+
+  function setRichText(el, text) {
+    if (!el) return;
+    const doc = el.ownerDocument || document;
+    el.textContent = '';
+    const str = String(text || '');
+    const re = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g;
+    let lastIndex = 0;
+    let match;
+    while ((match = re.exec(str)) !== null) {
+      if (match.index > lastIndex) {
+        el.appendChild(doc.createTextNode(str.slice(lastIndex, match.index)));
+      }
+      const token = match[0];
+      if (token.startsWith('`')) {
+        const code = doc.createElement('code');
+        code.textContent = token.slice(1, -1);
+        el.appendChild(code);
+      } else if (token.startsWith('**')) {
+        const strong = doc.createElement('strong');
+        strong.textContent = token.slice(2, -2);
+        el.appendChild(strong);
+      } else {
+        const em = doc.createElement('em');
+        em.textContent = token.slice(1, -1);
+        el.appendChild(em);
+      }
+      lastIndex = re.lastIndex;
+    }
+    if (lastIndex < str.length) {
+      el.appendChild(doc.createTextNode(str.slice(lastIndex)));
+    }
+  }
+
+  function applyDomTranslations(rootEl) {
+    const scope = rootEl || document;
+    if (!scope || typeof scope.querySelectorAll !== 'function') return;
+
+    scope.querySelectorAll('[data-i18n]').forEach((el) => {
+      const key = el.getAttribute('data-i18n');
+      if (key) el.textContent = t(key);
+    });
+
+    scope.querySelectorAll('[data-i18n-rich]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-rich');
+      if (key) setRichText(el, t(key));
+    });
+
+    scope.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-placeholder');
+      if (key) el.setAttribute('placeholder', t(key));
+    });
+
+    scope.querySelectorAll('[data-i18n-title]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-title');
+      if (key) el.setAttribute('title', t(key));
+    });
+
+    scope.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-aria');
+      if (key) el.setAttribute('aria-label', t(key));
+    });
+  }
+
+  root.LocalSqlI18n = {
+    getLang,
+    getLocale,
+    getAssetName,
+    t,
+    displayBucket,
+    setRichText,
+    applyDomTranslations
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+;
+(function (root) {
   'use strict';
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -6216,17 +6330,51 @@ License: MIT
     return node;
   }
 
+  function getI18n() {
+    return root.LocalSqlI18n || null;
+  }
+
+  function t(key, params) {
+    const i18n = getI18n();
+    if (i18n && typeof i18n.t === 'function') return i18n.t(key, params);
+    const fallback = {
+      'chart.no_data': 'Tidak ada data untuk ditampilkan pada grafik.',
+      'chart.donut_positive': 'Donut chart membutuhkan nilai positif.',
+      'chart.grand_total': 'Grand Total',
+      'chart.el_missing': 'Elemen grafik tidak ditemukan.',
+      'chart.png_render_err': 'Gagal merender PNG.',
+      'chart.svg_load_err': 'Gagal memuat SVG untuk konversi PNG.',
+      'chart.clipboard_unsupported': 'Clipboard gambar tidak didukung di browser/konteks ini.',
+      'common.empty_bucket': '(Kosong)',
+      'common.other_bucket': '(Lainnya)'
+    };
+    return fallback[key] || key;
+  }
+
+  function getLocale() {
+    const i18n = getI18n();
+    return (i18n && typeof i18n.getLocale === 'function') ? i18n.getLocale() : 'id-ID';
+  }
+
+  function displayBucket(key) {
+    const i18n = getI18n();
+    if (i18n && typeof i18n.displayBucket === 'function') return i18n.displayBucket(key);
+    return key == null ? '' : String(key);
+  }
+
   function formatCompact(n) {
     const num = Number(n) || 0;
+    const loc = getLocale();
     if (Math.abs(num) >= 1e9) return (num / 1e9).toFixed(1) + 'B';
     if (Math.abs(num) >= 1e6) return (num / 1e6).toFixed(1) + 'M';
     if (Math.abs(num) >= 1e4) return (num / 1e3).toFixed(1) + 'K';
-    return Number.isInteger(num) ? num.toLocaleString('id-ID') : (Math.round(num * 100) / 100).toLocaleString('id-ID');
+    return Number.isInteger(num) ? num.toLocaleString(loc) : (Math.round(num * 100) / 100).toLocaleString(loc);
   }
 
   function formatExact(n) {
     const num = Number(n) || 0;
-    return Number.isInteger(num) ? num.toLocaleString('id-ID') : (Math.round(num * 100) / 100).toLocaleString('id-ID');
+    const loc = getLocale();
+    return Number.isInteger(num) ? num.toLocaleString(loc) : (Math.round(num * 100) / 100).toLocaleString(loc);
   }
 
   function truncateLabel(str, maxLen) {
@@ -6266,7 +6414,7 @@ License: MIT
     if (!pivot || !pivot.rows || pivot.rows.length === 0) {
       const p = document.createElement('p');
       p.className = 'muted';
-      p.textContent = 'Tidak ada data untuk ditampilkan pada grafik.';
+      p.textContent = t('chart.no_data');
       container.appendChild(p);
       return null;
     }
@@ -6298,7 +6446,7 @@ License: MIT
             'text-anchor': 'middle',
             fill: theme.muted,
             'font-size': '13',
-            textContent: 'Donut chart membutuhkan nilai positif.'
+            textContent: t('chart.donut_positive')
           })
         );
         container.appendChild(svg);
@@ -6350,7 +6498,7 @@ License: MIT
           'text-anchor': 'middle',
           fill: theme.muted,
           'font-size': '11',
-          textContent: 'Grand Total'
+          textContent: t('chart.grand_total')
         })
       );
       svg.appendChild(
@@ -6377,7 +6525,7 @@ License: MIT
             y: ly,
             fill: theme.text,
             'font-size': '12',
-            textContent: `${truncateLabel(r.rowKey, 24)} — ${formatExact(r.total)} (${r.pct}%)`
+            textContent: `${truncateLabel(displayBucket(r.rowKey), 24)} — ${formatExact(r.total)} (${r.pct}%)`
           })
         );
         bindInteractive(g, { rowKey: r.rowKey, value: r.total, pct: r.pct, isOther: r.isOther }, onHover, onDrillDown);
@@ -6421,7 +6569,7 @@ License: MIT
             'text-anchor': 'end',
             fill: theme.text,
             'font-size': '11.5',
-            textContent: truncateLabel(r.rowKey, 22)
+            textContent: truncateLabel(displayBucket(r.rowKey), 22)
           })
         );
 
@@ -6584,7 +6732,7 @@ License: MIT
         transform: rows.length > 8 ? `rotate(-28 ${x} ${y})` : null,
         fill: theme.muted,
         'font-size': '10.5',
-        textContent: truncateLabel(r.rowKey, 16)
+        textContent: truncateLabel(displayBucket(r.rowKey), 16)
       });
       svg.appendChild(lbl);
     });
@@ -6596,7 +6744,7 @@ License: MIT
   function drawLegend(svg, keys, startX, y, maxX, theme) {
     let x = startX;
     for (let i = 0; i < keys.length; i++) {
-      const label = truncateLabel(keys[i], 14);
+      const label = truncateLabel(displayBucket(keys[i]), 14);
       const itemW = label.length * 6.6 + 24;
       if (x + itemW > maxX) break;
       svg.appendChild(svgEl('rect', { x, y: y - 9, width: 10, height: 10, rx: 2, fill: getSeriesColor(i, keys[i] === '(Lainnya)') }));
@@ -6704,7 +6852,7 @@ License: MIT
   }
 
   function renderSvgToPngBlob(svgElement) {
-    if (!svgElement) return Promise.reject(new Error('Elemen grafik tidak ditemukan.'));
+    if (!svgElement) return Promise.reject(new Error(t('chart.el_missing')));
     const { svgString, width, height } = serializeSvgWithBg(svgElement);
     const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(svgBlob);
@@ -6723,7 +6871,7 @@ License: MIT
           canvas.toBlob((pngBlob) => {
             URL.revokeObjectURL(url);
             if (!pngBlob) {
-              reject(new Error('Gagal merender PNG.'));
+              reject(new Error(t('chart.png_render_err')));
               return;
             }
             resolve(pngBlob);
@@ -6735,7 +6883,7 @@ License: MIT
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);
-        reject(new Error('Gagal memuat SVG untuk konversi PNG.'));
+        reject(new Error(t('chart.svg_load_err')));
       };
       img.src = url;
     });
@@ -6755,9 +6903,9 @@ License: MIT
   }
 
   async function copyPngToClipboard(svgElement) {
-    if (!svgElement) throw new Error('Elemen grafik tidak ditemukan.');
+    if (!svgElement) throw new Error(t('chart.el_missing'));
     if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof ClipboardItem !== 'function') {
-      throw new Error('Clipboard gambar tidak didukung di browser/konteks ini.');
+      throw new Error(t('chart.clipboard_unsupported'));
     }
     try {
       await navigator.clipboard.write([
@@ -6796,6 +6944,19 @@ License: MIT
   'use strict';
 
   const APP_VERSION = window.__APP_VERSION__ || '1.0.0';
+  const I18N = window.LocalSqlI18n || {
+    getLang: () => window.__APP_LANG__ || 'id',
+    getLocale: () => window.__APP_LOCALE__ || 'id-ID',
+    getAssetName: () => window.__APP_ASSET__ || 'localsql.html',
+    t: (k) => k,
+    displayBucket: (k) => (k == null ? '' : String(k)),
+    setRichText: (el, txt) => { if (el) el.textContent = txt; },
+    applyDomTranslations: () => {}
+  };
+  const t = I18N.t;
+  const displayBucket = I18N.displayBucket;
+  const APP_LANG = I18N.getLang();
+  const DEFAULT_ASSET_NAME = I18N.getAssetName();
   const STORAGE_THEME_KEY = 'lsql-color-scheme';
   const WARN_BYTES = 50 * 1024 * 1024;
   const DANGER_FILE_BYTES = 150 * 1024 * 1024;
@@ -6810,7 +6971,16 @@ License: MIT
   }
 
   function formatNumber(n) {
-    return Number(n || 0).toLocaleString('id-ID');
+    return Number(n || 0).toLocaleString(I18N.getLocale());
+  }
+
+  function resolveEffectiveAssetName(savedName) {
+    const trimmed = String(savedName || '').trim();
+    if (!trimmed) return DEFAULT_ASSET_NAME;
+    if (trimmed === 'localsql.html' && DEFAULT_ASSET_NAME !== 'localsql.html') {
+      return DEFAULT_ASSET_NAME;
+    }
+    return trimmed;
   }
 
   function escapeRegex(str) {
@@ -6850,7 +7020,9 @@ License: MIT
     const sysLabel = $('theme-system-label');
     if (sysLabel) {
       const osDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      sysLabel.textContent = `Sistem (${osDark ? 'Gelap' : 'Terang'})`;
+      sysLabel.textContent = t('settings.theme_system_val', {
+        mode: osDark ? t('settings.theme_dark') : t('settings.theme_light')
+      });
     }
     requestAnimationFrame(() => {
       if (state.lastPivot && state.activeTab === 'tab-pivot') {
@@ -6909,17 +7081,19 @@ License: MIT
   }
 
   function copyText(text, label) {
+    const lbl = label || t('toast.text_default');
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(
-        () => showToast((label || 'Teks') + ' disalin.', 'ok'),
-        () => fallbackCopy(text, label)
+        () => showToast(t('toast.copied', { label: lbl }), 'ok'),
+        () => fallbackCopy(text, lbl)
       );
     } else {
-      fallbackCopy(text, label);
+      fallbackCopy(text, lbl);
     }
   }
 
   function fallbackCopy(text, label) {
+    const lbl = label || t('toast.text_default');
     const ta = document.createElement('textarea');
     ta.value = text;
     ta.style.position = 'fixed';
@@ -6928,9 +7102,9 @@ License: MIT
     ta.select();
     try {
       document.execCommand('copy');
-      showToast((label || 'Teks') + ' disalin.', 'ok');
+      showToast(t('toast.copied', { label: lbl }), 'ok');
     } catch (_e) {
-      showToast('Gagal menyalin ke clipboard.', 'error');
+      showToast(t('toast.copy_failed'), 'error');
     }
     ta.remove();
   }
@@ -6999,7 +7173,7 @@ License: MIT
       theme: 'system',
       github_repo: 'dipoengoro/localsql-search',
       github_branch: 'main',
-      github_asset_name: 'localsql.html',
+      github_asset_name: DEFAULT_ASSET_NAME,
       auto_check_update: 'true',
       auto_save_sqlite: 'true',
       page_size: '100',
@@ -7154,13 +7328,13 @@ License: MIT
     const statusEl = $('fs-access-status');
     if (!statusEl) return;
     if (state.dbFileHandle && state.dbHandleWritable) {
-      statusEl.textContent = `Hak tulis aktif: ${state.dbFileHandle.name}`;
+      statusEl.textContent = t('fs.writable_active', { name: state.dbFileHandle.name });
     } else if (state.dbFileHandle) {
-      statusEl.textContent = `File tertaut (read-only): ${state.dbFileHandle.name}. Klik Simpan untuk minta izin tulis.`;
+      statusEl.textContent = t('fs.read_only_linked', { name: state.dbFileHandle.name });
     } else if (supportsFsSave()) {
-      statusEl.textContent = 'Belum ada file .sqlite tertaut. Klik Buka/Simpan untuk mengaktifkan hak tulis langsung.';
+      statusEl.textContent = t('fs.no_linked');
     } else {
-      statusEl.textContent = 'Browser ini belum mendukung File System Access API — simpan memakai download biasa.';
+      statusEl.textContent = t('fs.unsupported');
     }
   }
 
@@ -7196,15 +7370,15 @@ License: MIT
     nameEl.textContent = state.currentDbFileName || 'database-baru.sqlite';
 
     if (state.saving) {
-      setSyncBadge('Menyimpan...', 'saving');
+      setSyncBadge(t('fs.badge_saving'), 'saving');
     } else if (state.dbFileHandle && state.dbHandleWritable) {
       if (state.settings.auto_save_sqlite === 'true') {
-        setSyncBadge(state.dirty ? 'Auto-save...' : 'Auto-save', 'live');
+        setSyncBadge(state.dirty ? t('fs.badge_autosave_pending') : t('fs.badge_autosave_live'), 'live');
       } else {
-        setSyncBadge(state.dirty ? 'Belum disimpan' : 'Tersimpan', state.dirty ? '' : 'live');
+        setSyncBadge(state.dirty ? t('fs.badge_unsaved') : t('fs.badge_saved'), state.dirty ? '' : 'live');
       }
     } else if (state.dbFileHandle) {
-      setSyncBadge('Tautkan tulis', '');
+      setSyncBadge(t('fs.badge_link_write'), '');
     } else {
       setSyncBadge('', '');
     }
@@ -7216,29 +7390,26 @@ License: MIT
     list.textContent = '';
 
     if (state.tables.length === 0) {
-      const p = el('p', { className: 'sidebar-empty' }, [
-        'Belum ada tabel. Import CSV atau buka file ',
-        el('code', { textContent: '.sqlite' }),
-        '.'
-      ]);
+      const p = el('p', { className: 'sidebar-empty' });
+      I18N.setRichText(p, t('sidebar.empty'));
       list.appendChild(p);
     } else {
-      for (const t of state.tables) {
-        const isActive = t.tableName === state.activeTable;
+      for (const tbl of state.tables) {
+        const isActive = tbl.tableName === state.activeTable;
         const btn = el(
           'button',
           {
             type: 'button',
             className: 'table-item' + (isActive ? ' active' : ''),
             'aria-current': isActive ? 'true' : null,
-            onClick: () => selectTable(t.tableName)
+            onClick: () => selectTable(tbl.tableName)
           },
           [
             el('div', { className: 'table-item-main' }, [
-              el('span', { className: 'table-item-name', textContent: t.displayName, title: t.displayName }),
+              el('span', { className: 'table-item-name', textContent: tbl.displayName, title: tbl.displayName }),
               el('span', {
                 className: 'table-item-meta',
-                textContent: `${formatNumber(t.rowCount)} baris • ${t.columns.length} kol`
+                textContent: t('sidebar.table_meta', { rows: formatNumber(tbl.rowCount), cols: tbl.columns.length })
               })
             ])
           ]
@@ -7264,7 +7435,7 @@ License: MIT
     badge.className = 'health-badge health-' + st.health;
     fill.className = 'meter-fill health-' + st.health;
     badge.textContent =
-      st.health === 'high' ? 'Batas Tinggi' : st.health === 'warn' ? 'Waspada' : 'Optimal';
+      st.health === 'high' ? t('sidebar.health_high') : st.health === 'warn' ? t('sidebar.health_warn') : t('sidebar.health_ok');
   }
 
   function updateVisibility() {
@@ -7298,7 +7469,11 @@ License: MIT
     renderSidebar();
     updateVisibility();
     $('active-table-title').textContent = meta.displayName;
-    $('active-table-meta').textContent = `${formatNumber(meta.rowCount)} baris • ${meta.columns.length} kolom • ±${formatBytes(meta.approxBytes)}`;
+    $('active-table-meta').textContent = t('workspace.active_meta', {
+      rows: formatNumber(meta.rowCount),
+      cols: meta.columns.length,
+      size: formatBytes(meta.approxBytes)
+    });
     updateColumnCountBadge(meta);
     renderColumnManager();
     await Promise.all([runQuery(), refreshSavedViews(tableName), refreshSavedPivots(tableName), refreshSavedQueries()]);
@@ -7313,7 +7488,7 @@ License: MIT
     const sel = $('search-column-select');
     const prev = state.searchColumn;
     sel.textContent = '';
-    sel.appendChild(el('option', { value: '__all__', textContent: 'Semua Kolom' }));
+    sel.appendChild(el('option', { value: '__all__', textContent: t('common.all_columns') }));
     for (const col of meta.columns) {
       sel.appendChild(el('option', { value: col.name, textContent: col.label || col.name }));
     }
@@ -7416,18 +7591,26 @@ License: MIT
       renderTable(state.tables[idx] || meta, res.rows);
       updatePaginationUI();
 
-      $('search-summary').textContent =
-        `${formatNumber(res.totalMatches)} / ${formatNumber(res.totalTableRows)} baris • ${res.elapsedMs} ms`;
-      $('table-caption').textContent =
-        `Tabel ${meta.displayName}, menampilkan ${formatNumber(res.rows.length)} dari ${formatNumber(res.totalMatches)} baris`;
-      announceStatus(
-        `Menampilkan ${res.rows.length} baris dari ${res.totalMatches} hasil pada tabel ${meta.displayName}`
-      );
+      $('search-summary').textContent = t('search.summary_result', {
+        matches: formatNumber(res.totalMatches),
+        total: formatNumber(res.totalTableRows),
+        ms: res.elapsedMs
+      });
+      $('table-caption').textContent = t('search.table_caption', {
+        name: meta.displayName,
+        shown: formatNumber(res.rows.length),
+        total: formatNumber(res.totalMatches)
+      });
+      announceStatus(t('search.announce', {
+        shown: res.rows.length,
+        total: res.totalMatches,
+        name: meta.displayName
+      }));
     } catch (err) {
       if (seq !== state.lastQuerySeq) return;
       searchErrorEl.hidden = false;
-      searchErrorEl.textContent = err.message || 'Gagal menjalankan pencarian.';
-      $('search-summary').textContent = 'Query error';
+      searchErrorEl.textContent = err.message || t('search.query_failed');
+      $('search-summary').textContent = t('search.query_error');
     }
   }
 
@@ -7482,7 +7665,7 @@ License: MIT
 
       const resizer = el('span', {
         className: 'col-resizer',
-        title: 'Seret untuk ubah lebar, double-click untuk shrink/normal'
+        title: t('table.resizer_title')
       });
       bindResizer(resizer, th, col.name);
 
@@ -7493,14 +7676,14 @@ License: MIT
     thead.appendChild(headRow);
 
     if (!colsToRender.length) {
-      $('table-empty-message').textContent = 'Semua kolom sedang disembunyikan.';
+      $('table-empty-message').textContent = t('table.empty_hidden_cols');
       $('btn-reset-search-empty').hidden = true;
       $('btn-show-all-cols-empty').hidden = false;
       emptyRes.hidden = false;
       return;
     }
     if (!rows.length) {
-      $('table-empty-message').textContent = 'Tidak ada baris yang cocok dengan pencarian atau filter saat ini.';
+      $('table-empty-message').textContent = t('table.empty_no_matches');
       $('btn-reset-search-empty').hidden = false;
       $('btn-show-all-cols-empty').hidden = true;
       emptyRes.hidden = false;
@@ -7647,14 +7830,18 @@ License: MIT
       }
       markDirty(true);
     } catch (err) {
-      showToast('Gagal menyimpan konfigurasi kolom: ' + err.message, 'error');
+      showToast(t('toast.col_save_err', { msg: err.message }), 'error');
     }
   }
 
   function updatePaginationUI() {
     const start = state.totalMatches === 0 ? 0 : (state.page - 1) * state.pageSize + 1;
     const end = Math.min(state.totalMatches, state.page * state.pageSize);
-    $('page-range-label').textContent = `${formatNumber(start)}–${formatNumber(end)} dari ${formatNumber(state.totalMatches)}`;
+    $('page-range-label').textContent = t('pagination.range', {
+      start: formatNumber(start),
+      end: formatNumber(end),
+      total: formatNumber(state.totalMatches)
+    });
     $('page-jump-input').value = String(state.page);
     $('page-jump-input').max = String(state.totalPages);
     $('page-total-label').textContent = `/ ${formatNumber(state.totalPages)}`;
@@ -7696,7 +7883,7 @@ License: MIT
         'select',
         {
           className: 'col-type-select',
-          'aria-label': `Tipe data kolom ${col.label || colName}`,
+          'aria-label': t('col_mgr.type_aria', { col: col.label || colName }),
           onChange: () => {
             const nextType = typeSel.value;
             const liveMeta = mutateActiveColumn(colName, (c) => {
@@ -7712,11 +7899,11 @@ License: MIT
           }
         },
         [
-          el('option', { value: 'text', textContent: 'Teks' }),
-          el('option', { value: 'number', textContent: 'Angka' }),
-          el('option', { value: 'date', textContent: 'Tanggal' }),
-          el('option', { value: 'url', textContent: 'URL' }),
-          el('option', { value: 'boolean', textContent: 'Bool' })
+          el('option', { value: 'text', textContent: t('col_mgr.type_text') }),
+          el('option', { value: 'number', textContent: t('col_mgr.type_number') }),
+          el('option', { value: 'date', textContent: t('col_mgr.type_date') }),
+          el('option', { value: 'url', textContent: t('col_mgr.type_url') }),
+          el('option', { value: 'boolean', textContent: t('col_mgr.type_boolean') })
         ]
       );
       typeSel.value = col.type || 'text';
@@ -7727,7 +7914,7 @@ License: MIT
         min: '56',
         max: '900',
         value: String(col.width),
-        'aria-label': `Lebar kolom ${col.label || colName}`,
+        'aria-label': t('col_mgr.width_aria', { col: col.label || colName }),
         onChange: () => {
           const val = Math.max(56, Math.min(900, parseInt(widthInput.value, 10) || 180));
           widthInput.value = String(val);
@@ -7744,7 +7931,7 @@ License: MIT
         type: 'button',
         className: 'icon-btn icon-btn-sm',
         textContent: '↑',
-        title: 'Geser ke atas',
+        title: t('col_mgr.move_up'),
         disabled: idx === 0,
         onClick: () => moveColumn(idx, -1)
       });
@@ -7753,7 +7940,7 @@ License: MIT
         type: 'button',
         className: 'icon-btn icon-btn-sm',
         textContent: '↓',
-        title: 'Geser ke bawah',
+        title: t('col_mgr.move_down'),
         disabled: idx === cols.length - 1,
         onClick: () => moveColumn(idx, 1)
       });
@@ -7803,19 +7990,19 @@ License: MIT
 
   // --- Filter Builder ---
   const FILTER_OPERATORS = [
-    { value: 'contains', label: 'Mengandung' },
-    { value: 'not_contains', label: 'Tidak mengandung' },
-    { value: 'exact', label: 'Sama persis' },
-    { value: 'not_exact', label: 'Tidak sama' },
-    { value: 'starts_with', label: 'Diawali' },
-    { value: 'ends_with', label: 'Diakhiri' },
-    { value: 'regex', label: 'Regex' },
-    { value: 'is_empty', label: 'Kosong' },
-    { value: 'not_empty', label: 'Tidak kosong' },
-    { value: 'gt', label: 'Angka >' },
-    { value: 'gte', label: 'Angka >=' },
-    { value: 'lt', label: 'Angka <' },
-    { value: 'lte', label: 'Angka <=' }
+    { value: 'contains', key: 'filter.op_contains' },
+    { value: 'not_contains', key: 'filter.op_not_contains' },
+    { value: 'exact', key: 'filter.op_exact' },
+    { value: 'not_exact', key: 'filter.op_not_exact' },
+    { value: 'starts_with', key: 'filter.op_starts_with' },
+    { value: 'ends_with', key: 'filter.op_ends_with' },
+    { value: 'regex', key: 'filter.op_regex' },
+    { value: 'is_empty', key: 'filter.op_is_empty' },
+    { value: 'not_empty', key: 'filter.op_not_empty' },
+    { value: 'gt', key: 'filter.op_gt' },
+    { value: 'gte', key: 'filter.op_gte' },
+    { value: 'lt', key: 'filter.op_lt' },
+    { value: 'lte', key: 'filter.op_lte' }
   ];
 
   function updateFilterCountBadge() {
@@ -7838,7 +8025,7 @@ License: MIT
       const colSel = el(
         'select',
         {
-          'aria-label': 'Pilih kolom filter',
+          'aria-label': t('filter.col_aria'),
           onChange: () => {
             f.column = colSel.value;
             scheduleQuery();
@@ -7851,7 +8038,7 @@ License: MIT
       const opSel = el(
         'select',
         {
-          'aria-label': 'Operator filter',
+          'aria-label': t('filter.op_aria'),
           onChange: () => {
             f.operator = opSel.value;
             const noVal = f.operator === 'is_empty' || f.operator === 'not_empty';
@@ -7861,13 +8048,13 @@ License: MIT
             scheduleQuery();
           }
         },
-        FILTER_OPERATORS.map((o) => el('option', { value: o.value, textContent: o.label }))
+        FILTER_OPERATORS.map((o) => el('option', { value: o.value, textContent: t(o.key) }))
       );
       opSel.value = f.operator;
 
       const valInput = el('input', {
         type: 'text',
-        placeholder: 'Nilai filter...',
+        placeholder: t('filter.val_placeholder'),
         value: f.value || '',
         disabled: f.operator === 'is_empty' || f.operator === 'not_empty',
         onInput: () => {
@@ -7881,7 +8068,7 @@ License: MIT
         type: 'button',
         className: 'toggle-chip',
         'aria-pressed': f.caseSensitive ? 'true' : 'false',
-        title: 'Case-Sensitive',
+        title: t('search.opt_case_aria'),
         textContent: 'Aa',
         onClick: () => {
           f.caseSensitive = !f.caseSensitive;
@@ -7893,8 +8080,8 @@ License: MIT
       const rmBtn = el('button', {
         type: 'button',
         className: 'icon-btn icon-btn-sm icon-btn-close',
-        title: 'Hapus filter',
-        'aria-label': 'Hapus kondisi filter',
+        title: t('filter.remove_title'),
+        'aria-label': t('filter.remove_aria'),
         textContent: '×',
         onClick: () => {
           state.filters = state.filters.filter((x) => x.id !== f.id);
@@ -7958,7 +8145,7 @@ License: MIT
       list.appendChild(
         el('p', {
           className: 'sidebar-empty',
-          textContent: 'Belum ada preset view tersimpan untuk tabel ini.'
+          textContent: t('views.empty')
         })
       );
       return;
@@ -7969,22 +8156,22 @@ License: MIT
         type: 'button',
         className: 'view-apply-btn',
         textContent: view.name,
-        title: `Terapkan view "${view.name}"`,
+        title: t('views.apply_title', { name: view.name }),
         onClick: () => applySavedView(view)
       });
       const updateBtn = el('button', {
         type: 'button',
         className: 'btn btn-xs',
-        textContent: 'Update',
-        title: 'Timpa preset ini dengan tampilan & filter saat ini',
+        textContent: t('common.save'),
+        title: t('views.overwrite_title'),
         onClick: () => saveCurrentView(view.viewId, view.name)
       });
       const delBtn = el('button', {
         type: 'button',
         className: 'icon-btn icon-btn-sm icon-btn-close',
         textContent: '×',
-        title: 'Hapus view',
-        'aria-label': `Hapus view ${view.name}`,
+        title: t('views.delete_title'),
+        'aria-label': t('views.delete_aria', { name: view.name }),
         onClick: () => deleteSavedView(view.viewId)
       });
       list.appendChild(
@@ -8002,7 +8189,7 @@ License: MIT
     const nameInput = $('view-name-input');
     const name = (overrideName || (nameInput && nameInput.value) || '').trim();
     if (!name) {
-      showToast('Isi nama preset view terlebih dahulu.', 'error');
+      showToast(t('views.need_name'), 'error');
       if (nameInput) nameInput.focus();
       return;
     }
@@ -8035,9 +8222,9 @@ License: MIT
       if (!viewId && nameInput) nameInput.value = '';
       renderSavedViews();
       markDirty(true);
-      showToast(`View "${name}" disimpan.`, 'ok');
+      showToast(t('views.saved', { name }), 'ok');
     } catch (err) {
-      showToast('Gagal menyimpan view: ' + err.message, 'error');
+      showToast(t('views.save_err', { msg: err.message }), 'error');
     }
   }
 
@@ -8106,7 +8293,7 @@ License: MIT
     }
 
     await runQuery();
-    showToast(`View "${view.name}" diterapkan.`, 'ok');
+    showToast(t('views.applied', { name: view.name }), 'ok');
   }
 
   async function deleteSavedView(viewId) {
@@ -8116,7 +8303,7 @@ License: MIT
       renderSavedViews();
       markDirty(true);
     } catch (err) {
-      showToast('Gagal menghapus view: ' + err.message, 'error');
+      showToast(t('views.delete_err', { msg: err.message }), 'error');
     }
   }
 
@@ -8179,7 +8366,7 @@ License: MIT
     state.page = 1;
     $('dialog-row-detail').close();
     runQuery();
-    showToast(`Filter diterapkan: ${colLabel}`, 'ok');
+    showToast(t('toast.filter_applied', { col: colLabel }), 'ok');
   }
 
   function updateRowNavButtons() {
@@ -8253,7 +8440,7 @@ License: MIT
             el('button', {
               type: 'button',
               className: 'btn btn-xs',
-              title: 'Saring tabel dengan nilai ini',
+              title: t('row_detail.filter_col_title'),
               textContent: 'Filter',
               onClick: () => applyQuickValueFilter(col.name, label, val)
             }),
@@ -8274,7 +8461,7 @@ License: MIT
       list.appendChild(
         el('div', {
           className: 'row-detail-item',
-          textContent: 'Tidak ada kolom yang cocok dengan filter.'
+          textContent: t('row_detail.no_matching_cols')
         })
       );
     }
@@ -8293,8 +8480,11 @@ License: MIT
       clickedCol: clickedCol || '',
       rowIndex: resolvedIdx >= 0 ? resolvedIdx : 0
     };
-    $('dialog-row-title').textContent = `Detail Baris #${formatNumber(rowNum)}`;
-    $('dialog-row-subtitle').textContent = `${meta.displayName} • ${meta.columns.length} kolom (termasuk kolom tersembunyi)`;
+    $('dialog-row-title').textContent = t('row_detail.title_num', { num: formatNumber(rowNum) });
+    $('dialog-row-subtitle').textContent = t('row_detail.subtitle', {
+      table: meta.displayName,
+      cols: meta.columns.length
+    });
 
     const filterInput = $('row-detail-filter');
     const currentFilter = filterInput.value;
@@ -8349,7 +8539,7 @@ License: MIT
     } else {
       state.importFile = null;
       state.importPreview = null;
-      $('import-file-info').textContent = 'Belum ada file dipilih';
+      $('import-file-info').textContent = t('import.no_file');
       $('import-new-name').value = '';
     }
 
@@ -8359,11 +8549,11 @@ License: MIT
   function populateImportTableSelect() {
     const sel = $('import-existing-table');
     sel.textContent = '';
-    for (const t of state.tables) {
+    for (const tbl of state.tables) {
       sel.appendChild(
         el('option', {
-          value: t.tableName,
-          textContent: `${t.displayName} (${formatNumber(t.rowCount)} baris, ${t.columns.length} kol)`
+          value: tbl.tableName,
+          textContent: `${tbl.displayName} (${t('sidebar.table_meta', { rows: formatNumber(tbl.rowCount), cols: tbl.columns.length })})`
         })
       );
     }
@@ -8398,7 +8588,7 @@ License: MIT
         type: 'text',
         placeholder: `col_${i + 1}`,
         value: state.importCustomHeaders[i] || '',
-        'aria-label': `Nama kolom ke-${i + 1}`,
+        'aria-label': t('import.custom_col_aria', { index: i + 1 }),
         onInput: () => {
           state.importCustomHeaders[i] = inp.value;
           clearTimeout(customHdrDebounceTimer);
@@ -8466,11 +8656,11 @@ License: MIT
     if (file.size >= DANGER_FILE_BYTES) {
       warn.hidden = false;
       warn.className = 'alert-box alert-danger';
-      warn.textContent = `Peringatan: Ukuran file ${formatBytes(file.size)} melebihi 150 MB. Di mode file:/// seluruh database dimuat di RAM browser, sehingga berisiko lambat atau tab kehabisan memori.`;
+      warn.textContent = t('import.warn_over_150', { size: formatBytes(file.size) });
     } else if (file.size >= WARN_BYTES) {
       warn.hidden = false;
       warn.className = 'alert-box';
-      warn.textContent = `Perhatian: Ukuran file ${formatBytes(file.size)} cukup besar. Proses import mungkin membutuhkan beberapa detik. Disarankan langsung klik Simpan .sqlite setelah selesai.`;
+      warn.textContent = t('import.warn_over_50', { size: formatBytes(file.size) });
     } else {
       warn.hidden = true;
     }
@@ -8507,13 +8697,17 @@ License: MIT
         }
       }
 
-      const row1Label = preview.skipFirst ? 'baris 1 = header' : 'baris 1 = data';
+      const row1Label = preview.skipFirst ? t('import.preview_row1_header') : t('import.preview_row1_data');
       const sepLabel = preview.delimiter === '\t' ? 'TAB' : `"${preview.delimiter}"`;
       const sepHint = preview.sepDirective
-        ? ` (dari sep=${preview.sepDirective === '\t' ? 'TAB' : preview.sepDirective})`
+        ? t('import.preview_sep_hint', { sep: preview.sepDirective === '\t' ? 'TAB' : preview.sepDirective })
         : '';
-      $('import-preview-meta').textContent =
-        `${preview.headers.length} kolom • delimiter: ${sepLabel}${sepHint} • ${row1Label}`;
+      $('import-preview-meta').textContent = t('import.preview_meta', {
+        cols: preview.headers.length,
+        sep: sepLabel,
+        hint: sepHint,
+        row1: row1Label
+      });
 
       const pt = $('import-preview-table');
       pt.textContent = '';
@@ -8536,15 +8730,15 @@ License: MIT
         diffEl.textContent = '';
         diffEl.appendChild(
           document.createTextNode(
-            `Cocok: ${d.matched.length} kolom` +
-              (d.added.length ? ` • Kolom baru di CSV: ${d.added.join(', ')}` : '') +
-              (d.missing.length ? ` • Tidak ada di CSV (diisi kosong): ${d.missing.join(', ')}` : '')
+            t('import.schema_match', { count: d.matched.length }) +
+              (d.added.length ? t('import.schema_added', { cols: d.added.join(', ') }) : '') +
+              (d.missing.length ? t('import.schema_missing', { cols: d.missing.join(', ') }) : '')
           )
         );
 
         const prevDedup = dedupColSel.value;
         dedupColSel.textContent = '';
-        dedupColSel.appendChild(el('option', { value: '', textContent: 'Jangan cek duplikat (tambah semua)' }));
+        dedupColSel.appendChild(el('option', { value: '', textContent: t('import.dedup_none') }));
         for (const colName of d.matched) {
           dedupColSel.appendChild(el('option', { value: colName, textContent: colName }));
         }
@@ -8560,7 +8754,7 @@ License: MIT
 
       $('btn-import-submit').disabled = preview.headers.length === 0;
     } catch (err) {
-      showToast('Gagal membaca preview CSV: ' + err.message, 'error');
+      showToast(t('import.preview_err', { msg: err.message }), 'error');
       $('btn-import-submit').disabled = true;
     }
   }
@@ -8582,7 +8776,7 @@ License: MIT
     $('btn-import-submit').disabled = true;
     $('btn-import-cancel').disabled = true;
     $('import-progress-wrap').hidden = false;
-    $('import-progress-text').textContent = 'Mengimpor data ke SQLite...';
+    $('import-progress-text').textContent = t('import.progress_importing');
 
     try {
       const res = await state.worker.call(
@@ -8607,7 +8801,7 @@ License: MIT
             const pct = p.totalBytes ? Math.min(100, Math.round((p.bytesProcessed / p.totalBytes) * 100)) : 50;
             $('import-progress-fill').style.width = pct + '%';
             $('import-progress-pct').textContent = pct + '%';
-            $('import-progress-text').textContent = `Memproses... ${formatNumber(p.rowsInserted)} baris masuk`;
+            $('import-progress-text').textContent = t('import.progress_rows', { rows: formatNumber(p.rowsInserted) });
           }
         }
       );
@@ -8617,16 +8811,16 @@ License: MIT
       markDirty(true);
       $('dialog-import').close();
       await selectTable(res.table.tableName, false);
-      const summaryParts = [`${formatNumber(res.rowsInserted)} baris masuk`];
-      if (res.rowsUpdated > 0) summaryParts.push(`${formatNumber(res.rowsUpdated)} diperbarui`);
-      if (res.rowsSkipped > 0) summaryParts.push(`${formatNumber(res.rowsSkipped)} duplikat dilewati`);
-      showToast(`Import ke "${res.table.displayName}": ${summaryParts.join(', ')}.`, 'ok');
+      const summaryParts = [t('import.summary_rows', { rows: formatNumber(res.rowsInserted) })];
+      if (res.rowsUpdated > 0) summaryParts.push(t('import.summary_updated', { rows: formatNumber(res.rowsUpdated) }));
+      if (res.rowsSkipped > 0) summaryParts.push(t('import.summary_skipped', { rows: formatNumber(res.rowsSkipped) }));
+      showToast(t('import.done_toast', { table: res.table.displayName, summary: summaryParts.join(', ') }), 'ok');
 
       if (res.stats.health === 'high') {
-        showToast('Ukuran database melewati 120 MB. Pertimbangkan menyimpan .sqlite & memecah data besar.', 'error');
+        showToast(t('import.high_mem_toast'), 'error');
       }
     } catch (err) {
-      showToast('Import gagal: ' + err.message, 'error');
+      showToast(t('import.failed_toast', { msg: err.message }), 'error');
     } finally {
       state.importing = false;
       $('btn-import-cancel').disabled = false;
@@ -8714,14 +8908,14 @@ License: MIT
         updateVisibility();
       }
       if (state.dbFileHandle && state.dbHandleWritable) {
-        showToast(`Database "${file.name}" dimuat (hak tulis langsung aktif).`, 'ok');
+        showToast(t('fs.loaded_writable', { name: file.name }), 'ok');
       } else if (state.dbFileHandle) {
-        showToast(`Database "${file.name}" dimuat (read-only — izin tulis belum diberikan).`, 'ok');
+        showToast(t('fs.loaded_readonly', { name: file.name }), 'ok');
       } else {
-        showToast(`Database "${file.name}" dimuat (${formatNumber(res.stats.totalRows)} baris).`, 'ok');
+        showToast(t('fs.loaded_rows', { name: file.name, rows: formatNumber(res.stats.totalRows) }), 'ok');
       }
     } catch (err) {
-      showToast('Gagal membuka file SQLite: ' + err.message, 'error');
+      showToast(t('fs.open_err', { msg: err.message }), 'error');
     }
   }
 
@@ -8752,7 +8946,7 @@ License: MIT
           state.saving = false;
           markDirty(false);
           if (!silent) {
-            showToast(`Tersimpan langsung ke "${state.currentDbFileName}" (${formatBytes(res.byteLength)}).`, 'ok');
+            showToast(t('fs.saved_direct', { name: state.currentDbFileName, size: formatBytes(res.byteLength) }), 'ok');
           }
           return;
         }
@@ -8775,7 +8969,7 @@ License: MIT
           state.currentDbFileName = handle.name || filename;
           state.saving = false;
           markDirty(false);
-          showToast(`Tersimpan langsung ke "${state.currentDbFileName}" (hak tulis aktif).`, 'ok');
+          showToast(t('fs.saved_direct_writable', { name: state.currentDbFileName }), 'ok');
           return;
         } catch (err) {
           if (err && err.name === 'AbortError') return;
@@ -8790,13 +8984,13 @@ License: MIT
         state.currentDbFileName = filename;
         state.saving = false;
         markDirty(false);
-        showToast(`File "${filename}" (${formatBytes(res.byteLength)}) berhasil disimpan.`, 'ok');
+        showToast(t('fs.saved_download', { name: filename, size: formatBytes(res.byteLength) }), 'ok');
       }
     } catch (err) {
       if (!silent) {
-        showToast('Gagal menyimpan file SQLite: ' + err.message, 'error');
+        showToast(t('fs.save_err', { msg: err.message }), 'error');
       } else {
-        setSyncBadge('Gagal auto-save', '');
+        setSyncBadge(t('fs.badge_autosave_failed'), '');
       }
     } finally {
       state.saving = false;
@@ -8812,8 +9006,8 @@ License: MIT
   function openExportDialog() {
     const meta = getActiveTableMeta();
     if (!meta) return;
-    $('export-label-filtered').textContent = `Hasil pencarian / filter saat ini (${formatNumber(state.totalMatches)} baris)`;
-    $('export-label-all').textContent = `Seluruh tabel (${formatNumber(meta.rowCount)} baris)`;
+    $('export-label-filtered').textContent = t('export.rows_filtered', { rows: formatNumber(state.totalMatches) });
+    $('export-label-all').textContent = t('export.rows_all', { rows: formatNumber(meta.rowCount) });
     $('dialog-export').showModal();
   }
 
@@ -8841,9 +9035,9 @@ License: MIT
       const safeName = meta.displayName.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() || 'export';
       const blob = new Blob([res.csv], { type: 'text/csv;charset=utf-8' });
       triggerBlobDownload(blob, `${safeName}.csv`);
-      showToast(`Export selesai: ${formatNumber(res.rowCount)} baris, ${res.columnCount} kolom.`, 'ok');
+      showToast(t('export.done_toast', { rows: formatNumber(res.rowCount), cols: res.columnCount }), 'ok');
     } catch (err) {
-      showToast('Gagal export CSV: ' + err.message, 'error');
+      showToast(t('export.failed_toast', { msg: err.message }), 'error');
     }
   }
 
@@ -8868,8 +9062,26 @@ License: MIT
     $('setting-auto-save').checked = s.auto_save_sqlite !== 'false';
     $('setting-gh-repo').value = s.github_repo || '';
     $('setting-gh-branch').value = s.github_branch || 'main';
-    $('setting-gh-asset').value = s.github_asset_name || 'localsql.html';
+    $('setting-gh-asset').value = resolveEffectiveAssetName(s.github_asset_name);
     $('setting-gh-autocheck').checked = s.auto_check_update !== 'false';
+    const langInfoEl = $('setting-build-lang-info');
+    if (langInfoEl) {
+      const langNames = {
+        id: 'Bahasa Indonesia',
+        en: 'English',
+        zh: '简体中文',
+        es: 'Español',
+        ja: '日本語',
+        de: 'Deutsch'
+      };
+      I18N.setRichText(
+        langInfoEl,
+        t('settings.build_lang_info', {
+          name: langNames[APP_LANG] || APP_LANG,
+          asset: DEFAULT_ASSET_NAME
+        })
+      );
+    }
     $('update-check-result').textContent = '';
     updateFsAccessStatus();
 
@@ -8887,7 +9099,7 @@ License: MIT
       auto_save_sqlite: $('setting-auto-save').checked ? 'true' : 'false',
       github_repo: $('setting-gh-repo').value.trim(),
       github_branch: $('setting-gh-branch').value.trim() || 'main',
-      github_asset_name: $('setting-gh-asset').value.trim() || 'localsql.html',
+      github_asset_name: resolveEffectiveAssetName($('setting-gh-asset').value),
       auto_check_update: $('setting-gh-autocheck').checked ? 'true' : 'false'
     };
 
@@ -8898,9 +9110,9 @@ License: MIT
       if (getActiveTableMeta()) {
         await runQuery();
       }
-      showToast('Pengaturan disimpan di SQLite.', 'ok');
+      showToast(t('settings.saved_toast'), 'ok');
     } catch (err) {
-      showToast('Gagal menyimpan pengaturan: ' + err.message, 'error');
+      showToast(t('settings.save_err', { msg: err.message }), 'error');
     }
   }
 
@@ -8911,15 +9123,17 @@ License: MIT
       ''
     ).replace(/\/+$/, '');
     const branch = (manual ? $('setting-gh-branch').value.trim() : state.settings.github_branch) || 'main';
-    const assetName = (manual ? $('setting-gh-asset').value.trim() : state.settings.github_asset_name) || 'localsql.html';
+    const assetName = resolveEffectiveAssetName(
+      manual ? $('setting-gh-asset').value : state.settings.github_asset_name
+    );
     const resultEl = $('update-check-result');
 
     if (!repo || !repo.includes('/')) {
-      if (manual) resultEl.textContent = 'Isi repository publik dengan format owner/repo terlebih dahulu.';
+      if (manual) resultEl.textContent = t('update.repo_required');
       return;
     }
 
-    if (manual) resultEl.textContent = 'Mengecek ke GitHub...';
+    if (manual) resultEl.textContent = t('update.checking');
 
     let remoteInfo = null;
     try {
@@ -8930,7 +9144,9 @@ License: MIT
         const rel = await relRes.json();
         const tag = rel.tag_name || '';
         const matchedAsset = Array.isArray(rel.assets)
-          ? rel.assets.find((a) => a.name === assetName || a.name.endsWith('.html'))
+          ? (rel.assets.find((a) => a.name === assetName) ||
+             rel.assets.find((a) => a.name === 'localsql.html') ||
+             rel.assets.find((a) => a.name.endsWith('.html')))
           : null;
         remoteInfo = {
           version: tag.replace(/^v/i, ''),
@@ -8949,7 +9165,8 @@ License: MIT
         );
         if (verRes.ok) {
           const vj = await verRes.json();
-          const dlPath = (vj.downloadPath || `dist/${assetName}`).replace(/^\/+/, '');
+          const mappedAsset = vj.assets && vj.assets[APP_LANG] ? vj.assets[APP_LANG] : `dist/${assetName}`;
+          const dlPath = (assetName === DEFAULT_ASSET_NAME ? mappedAsset : `dist/${assetName}` || vj.downloadPath).replace(/^\/+/, '');
           remoteInfo = {
             version: String(vj.version || '').replace(/^v/i, ''),
             tagName: 'v' + String(vj.version || ''),
@@ -8962,25 +9179,28 @@ License: MIT
         throw new Error(`HTTP ${relRes.status}`);
       }
     } catch (err) {
-      if (manual) resultEl.textContent = `Gagal cek update (mungkin offline): ${err.message}`;
+      if (manual) resultEl.textContent = t('update.offline_err', { msg: err.message });
       return;
     }
 
     if (!remoteInfo || !remoteInfo.version) {
-      if (manual) resultEl.textContent = 'Belum ada rilis atau version.json ditemukan di repo.';
+      if (manual) resultEl.textContent = t('update.not_found');
       return;
     }
 
     if (compareSemver(remoteInfo.version, APP_VERSION) > 0) {
       state.availableUpdate = { ...remoteInfo, assetName };
-      $('update-banner-title').textContent = `Versi baru v${remoteInfo.version} tersedia (saat ini v${APP_VERSION})`;
+      $('update-banner-title').textContent = t('update.available_title', {
+        version: remoteInfo.version,
+        current: APP_VERSION
+      });
       $('update-banner-notes').textContent = remoteInfo.notes ? '— ' + remoteInfo.notes : '';
       $('update-banner').hidden = false;
       $('btn-update-status').hidden = false;
-      $('btn-update-status').textContent = `Update v${remoteInfo.version}`;
-      if (manual) resultEl.textContent = `Update tersedia: v${remoteInfo.version}!`;
+      $('btn-update-status').textContent = t('header.update_chip', { version: remoteInfo.version });
+      if (manual) resultEl.textContent = t('update.found_status', { version: remoteInfo.version });
     } else if (manual) {
-      resultEl.textContent = `Sudah versi terbaru (v${APP_VERSION}).`;
+      resultEl.textContent = t('update.up_to_date', { version: APP_VERSION });
     }
   }
 
@@ -8989,7 +9209,7 @@ License: MIT
     if (!info) return;
     const btn = $('btn-download-update');
     btn.disabled = true;
-    btn.textContent = 'Mengunduh...';
+    btn.textContent = t('update.downloading');
     const saveName = info.assetName.replace(/\.html$/i, '') + `-v${info.version}.html`;
 
     for (const url of info.rawUrls || []) {
@@ -8998,21 +9218,21 @@ License: MIT
         if (!res.ok) continue;
         const blob = await res.blob();
         triggerBlobDownload(blob, saveName);
-        showToast(`Update ${saveName} berhasil diunduh. Gantikan file HTML lama lalu buka ulang.`, 'ok');
+        showToast(t('update.downloaded_toast', { file: saveName }), 'ok');
         btn.disabled = false;
-        btn.textContent = 'Download Update (.html)';
+        btn.textContent = t('update.download_btn');
         return;
       } catch (_e) {}
     }
 
     if (info.fallbackUrl) {
       window.open(info.fallbackUrl, '_blank', 'noopener');
-      showToast('Membuka link rilis GitHub untuk mengunduh file HTML terbaru.', 'ok');
+      showToast(t('update.opened_fallback'), 'ok');
     } else {
-      showToast('Gagal mengunduh file update secara otomatis.', 'error');
+      showToast(t('update.download_failed'), 'error');
     }
     btn.disabled = false;
-    btn.textContent = 'Download Update (.html)';
+    btn.textContent = t('update.download_btn');
   }
 
   // --- Dialog Light Dismiss Fallback (for browsers without closedBy) ---
@@ -9097,7 +9317,7 @@ License: MIT
       sb.hidden = nextHidden;
       const btn = $('btn-toggle-sidebar');
       btn.setAttribute('aria-expanded', String(!nextHidden));
-      const label = nextHidden ? 'Tampilkan Sidebar' : 'Sembunyikan Sidebar';
+      const label = nextHidden ? t('header.toggle_sidebar_show') : t('header.toggle_sidebar_hide');
       btn.setAttribute('title', label);
       btn.setAttribute('aria-label', label.toLowerCase());
       requestAnimationFrame(() => schedulePivotChartResize());
@@ -9204,7 +9424,10 @@ License: MIT
     $('btn-delete-active').addEventListener('click', () => {
       const meta = getActiveTableMeta();
       if (!meta) return;
-      $('delete-confirm-text').textContent = `Hapus tabel "${meta.displayName}" (${formatNumber(meta.rowCount)} baris) dari database SQLite di memori?`;
+      $('delete-confirm-text').textContent = t('delete.confirm_named', {
+        name: meta.displayName,
+        rows: formatNumber(meta.rowCount)
+      });
       $('dialog-delete').showModal();
     });
 
@@ -9441,14 +9664,14 @@ License: MIT
       state.activeDetailRow.columns.forEach((c) => {
         obj[c.label || c.name] = state.activeDetailRow.rowObj[c.name] ?? '';
       });
-      copyText(JSON.stringify(obj, null, 2), 'JSON baris');
+      copyText(JSON.stringify(obj, null, 2), t('row_detail.json_label'));
     });
     $('btn-copy-row-tsv').addEventListener('click', () => {
       if (!state.activeDetailRow) return;
       const line = state.activeDetailRow.columns
         .map((c) => String(state.activeDetailRow.rowObj[c.name] ?? '').replace(/[\t\r\n]+/g, ' '))
         .join('\t');
-      copyText(line, 'TSV baris');
+      copyText(line, t('row_detail.tsv_label'));
     });
 
     // Settings dialog
@@ -9486,9 +9709,9 @@ License: MIT
             $('active-table-title').textContent = res.table.displayName;
             markDirty(true);
             renderSidebar();
-            showToast('Nama tabel diperbarui.', 'ok');
+            showToast(t('rename.done_toast'), 'ok');
           } catch (err) {
-            showToast('Gagal mengubah nama: ' + err.message, 'error');
+            showToast(t('rename.err_toast', { msg: err.message }), 'error');
           }
         }
       }
@@ -9517,9 +9740,9 @@ License: MIT
             renderSidebar();
             updateVisibility();
           }
-          showToast(`Tabel "${meta.displayName}" dihapus.`, 'ok');
+          showToast(t('delete.done_toast', { name: meta.displayName }), 'ok');
         } catch (err) {
-          showToast('Gagal menghapus tabel: ' + err.message, 'error');
+          showToast(t('delete.err_toast', { msg: err.message }), 'error');
         }
       }
     });
@@ -9593,25 +9816,25 @@ License: MIT
 
     $('btn-pivot-copy').addEventListener('click', async () => {
       if (!window.LocalSqlAnalytics || !state.lastPivotSvg) {
-        showToast('Belum ada grafik pivot untuk disalin.', 'info');
+        showToast(t('pivot.no_chart_to_copy'), 'info');
         return;
       }
       const btn = $('btn-pivot-copy');
       try {
         await window.LocalSqlAnalytics.copyPngToClipboard(state.lastPivotSvg);
-        showToast('Grafik disalin ke clipboard (PNG).', 'ok');
-        btn.textContent = 'Tersalin!';
+        showToast(t('pivot.copied_png_toast'), 'ok');
+        btn.textContent = t('pivot.copied_btn');
         clearTimeout(pivotCopyLabelTimer);
         pivotCopyLabelTimer = setTimeout(() => {
-          btn.textContent = 'Copy Grafik';
+          btn.textContent = t('pivot.copy_chart');
           pivotCopyLabelTimer = null;
         }, 1500);
       } catch (_err) {
         try {
           await window.LocalSqlAnalytics.downloadPng(state.lastPivotSvg, `${getPivotExportPrefix()}-chart.png`);
-          showToast('Clipboard gambar diblokir browser — mengunduh PNG sebagai gantinya.', 'info');
+          showToast(t('pivot.clipboard_blocked_fallback'), 'info');
         } catch (dlErr) {
-          showToast('Gagal menyalin atau mengunduh grafik: ' + dlErr.message, 'error');
+          showToast(t('pivot.copy_or_dl_err', { msg: dlErr.message }), 'error');
         }
       }
     });
@@ -9622,7 +9845,7 @@ License: MIT
         try {
           await window.LocalSqlAnalytics.downloadPng(state.lastPivotSvg, `${getPivotExportPrefix()}-chart.png`);
         } catch (err) {
-          showToast('Gagal mengunduh PNG: ' + err.message, 'error');
+          showToast(t('pivot.dl_png_err', { msg: err.message }), 'error');
         }
       }
     });
@@ -9638,7 +9861,7 @@ License: MIT
       closePivotExportMenu();
       if (!window.LocalSqlAnalytics || !state.lastPivotSvg) return;
       const svgMarkup = window.LocalSqlAnalytics.getSvgMarkup(state.lastPivotSvg);
-      copyText(svgMarkup, 'Kode SVG');
+      copyText(svgMarkup, t('pivot.svg_code_label'));
     });
     $('btn-pivot-csv').addEventListener('click', exportCurrentPivotCsv);
     $('btn-toggle-pivot-chart').addEventListener('click', () => {
@@ -9647,7 +9870,7 @@ License: MIT
       box.hidden = nextHidden;
       const btn = $('btn-toggle-pivot-chart');
       btn.setAttribute('aria-expanded', String(!nextHidden));
-      btn.textContent = nextHidden ? 'Tampilkan Grafik' : 'Sembunyikan Grafik';
+      btn.textContent = nextHidden ? t('pivot.show_chart') : t('pivot.hide_chart');
       syncPivotChartExportButtons();
     });
     $('panel-pivot').addEventListener('scroll', closePivotExportMenu, { passive: true });
@@ -9722,6 +9945,7 @@ License: MIT
 
   // --- Boot ---
   async function boot() {
+    I18N.applyDomTranslations(document);
     $('app-version-pill').textContent = 'v' + APP_VERSION;
     setupDialogFallbacks();
     bindEvents();
@@ -9739,7 +9963,7 @@ License: MIT
         checkForUpdate(false);
       }
     } catch (err) {
-      showToast('Gagal memulai mesin SQLite: ' + err.message, 'error');
+      showToast(t('toast.boot_err', { msg: err.message }), 'error');
     }
   }
 
@@ -9805,7 +10029,7 @@ License: MIT
   async function loadProfile() {
     const meta = getActiveTableMeta();
     if (!meta) return;
-    $('observe-meta').textContent = 'Menganalisis...';
+    $('observe-meta').textContent = t('observe.loading');
     try {
       const res = await state.worker.call('profileTable', {
         tableName: meta.tableName,
@@ -9815,20 +10039,20 @@ License: MIT
       state.lastProfile = res;
       renderProfile(res);
     } catch (err) {
-      $('observe-meta').textContent = 'Error';
-      showToast('Gagal memuat observasi: ' + err.message, 'error');
+      $('observe-meta').textContent = t('common.error');
+      showToast(t('observe.load_err', { msg: err.message }), 'error');
     }
   }
 
   function renderProfile(prof) {
-    $('observe-meta').textContent = `${formatNumber(prof.rowCount)} baris • ${prof.elapsedMs} ms`;
+    $('observe-meta').textContent = t('observe.meta', { rows: formatNumber(prof.rowCount), ms: prof.elapsedMs });
     const kpi = $('observe-kpi-strip');
     kpi.textContent = '';
     [
-      ['Baris Dianalisis', formatNumber(prof.rowCount)],
-      ['Jumlah Kolom', formatNumber(prof.columnCount)],
-      ['Kelengkapan Data', prof.completenessPct + '%'],
-      ['Sel Kosong', formatNumber(prof.emptyCells)]
+      [t('observe.kpi_rows'), formatNumber(prof.rowCount)],
+      [t('observe.kpi_cols'), formatNumber(prof.columnCount)],
+      [t('observe.kpi_completeness'), prof.completenessPct + '%'],
+      [t('observe.kpi_empty'), formatNumber(prof.emptyCells)]
     ].forEach(([lbl, val]) => {
       kpi.appendChild(
         el('div', { className: 'kpi-card' }, [
@@ -9853,12 +10077,12 @@ License: MIT
         const s = col.numericStats;
         bodyChildren.push(
           el('div', { className: 'num-stats-grid' }, [
-            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'Min' }), el('strong', { textContent: fmt(s.min) })]),
-            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'Rata-rata' }), el('strong', { textContent: fmt(s.avg) })]),
-            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'Max' }), el('strong', { textContent: fmt(s.max) })]),
-            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'Median' }), el('strong', { textContent: fmt(s.median) })]),
-            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'P95' }), el('strong', { textContent: fmt(s.p95) })]),
-            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'Total' }), el('strong', { textContent: fmt(s.sum) })])
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: t('observe.stat_min') }), el('strong', { textContent: fmt(s.min) })]),
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: t('observe.stat_avg') }), el('strong', { textContent: fmt(s.avg) })]),
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: t('observe.stat_max') }), el('strong', { textContent: fmt(s.max) })]),
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: t('observe.stat_median') }), el('strong', { textContent: fmt(s.median) })]),
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: t('observe.stat_p95') }), el('strong', { textContent: fmt(s.p95) })]),
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: t('observe.stat_total') }), el('strong', { textContent: fmt(s.sum) })])
           ])
         );
         if (col.histogram && col.histogram.length && window.LocalSqlAnalytics) {
@@ -9869,7 +10093,11 @@ License: MIT
           el('div', {
             className: 'muted mono',
             style: { fontSize: '11.5px' },
-            textContent: `${col.dateRange.minDate} → ${col.dateRange.maxDate} (per ${col.dateRange.grain})`
+            textContent: t('observe.date_range', {
+              min: col.dateRange.minDate,
+              max: col.dateRange.maxDate,
+              grain: col.dateRange.grain
+            })
           })
         );
         if (col.trend && col.trend.length && window.LocalSqlAnalytics) {
@@ -9885,7 +10113,7 @@ License: MIT
             {
               type: 'button',
               className: 'profile-bar-btn',
-              title: `Klik untuk filter ${col.label} = "${tv.value}"`,
+              title: t('observe.filter_title', { col: col.label, val: tv.value }),
               onClick: () => drillDownToDataWithFilters([{ column: col.name, operator: 'exact', value: tv.value }])
             },
             [
@@ -9898,7 +10126,7 @@ License: MIT
         });
         bodyChildren.push(bars);
       } else {
-        bodyChildren.push(el('p', { className: 'muted', style: { margin: 0, fontSize: '12px' }, textContent: 'Semua sel kosong.' }));
+        bodyChildren.push(el('p', { className: 'muted', style: { margin: 0, fontSize: '12px' }, textContent: t('observe.all_empty') }));
       }
 
       grid.appendChild(
@@ -9908,9 +10136,9 @@ License: MIT
             el('span', { className: 'type-pill', textContent: col.type })
           ]),
           el('div', { className: 'profile-card-meta' }, [
-            el('span', { textContent: `Unik: ${formatNumber(col.distinctCount)}` }),
-            el('span', { textContent: `Terisi: ${formatNumber(col.nonEmptyCount)}` }),
-            el('span', { textContent: `Kosong: ${formatNumber(col.emptyCount)}` })
+            el('span', { textContent: t('observe.unique', { count: formatNumber(col.distinctCount) }) }),
+            el('span', { textContent: t('observe.filled', { count: formatNumber(col.nonEmptyCount) }) }),
+            el('span', { textContent: t('observe.empty', { count: formatNumber(col.emptyCount) }) })
           ]),
           ...bodyChildren
         ])
@@ -9927,7 +10155,7 @@ License: MIT
     colSel.textContent = '';
     valSel.textContent = '';
 
-    colSel.appendChild(el('option', { value: '', textContent: '(Tidak ada — 1D)' }));
+    colSel.appendChild(el('option', { value: '', textContent: t('pivot.cols_none') }));
 
     meta.columns.forEach((c) => {
       rowSel.appendChild(el('option', { value: c.name, textContent: `${c.label || c.name} (${c.type})` }));
@@ -9977,7 +10205,7 @@ License: MIT
     const cfg = getPivotConfigFromUI();
     if (!cfg.rowColumn) return;
 
-    $('pivot-meta').textContent = 'Menghitung...';
+    $('pivot-meta').textContent = t('pivot.calculating');
     try {
       const res = await state.worker.call('runPivot', {
         tableName: meta.tableName,
@@ -9986,12 +10214,12 @@ License: MIT
       });
       state.lastPivot = res;
       state.pivotQueryKey = cfg.scope === 'filtered' ? currentPivotFilterKey() : '__all__';
-      $('pivot-meta').textContent = `${formatNumber(res.rows.length)} grup • ${res.elapsedMs} ms`;
+      $('pivot-meta').textContent = t('pivot.meta', { groups: formatNumber(res.rows.length), ms: res.elapsedMs });
       renderPivotChartView();
       renderPivotTable(res);
     } catch (err) {
-      $('pivot-meta').textContent = 'Error';
-      showToast('Gagal menjalankan pivot: ' + err.message, 'error');
+      $('pivot-meta').textContent = t('common.error');
+      showToast(t('pivot.run_err', { msg: err.message }), 'error');
     }
   }
 
@@ -10003,7 +10231,7 @@ License: MIT
     }
     const fmt = window.LocalSqlAnalytics ? window.LocalSqlAnalytics.formatExact : String;
     tip.textContent =
-      (info.colKey ? `${info.rowKey} / ${info.colKey}` : info.rowKey) +
+      (info.colKey ? `${displayBucket(info.rowKey)} / ${displayBucket(info.colKey)}` : displayBucket(info.rowKey)) +
       `: ${fmt(info.value)}` +
       (info.pct != null ? ` (${info.pct}%)` : '');
     tip.hidden = false;
@@ -10057,8 +10285,8 @@ License: MIT
     const headRow = el('tr');
     headRow.appendChild(el('th', { scope: 'col', textContent: pivot.rowColumn }));
     if (pivot.is2D) {
-      pivot.colKeys.forEach((ck) => headRow.appendChild(el('th', { scope: 'col', className: 'pivot-cell-num', textContent: ck })));
-      headRow.appendChild(el('th', { scope: 'col', className: 'pivot-cell-num', textContent: 'Total' }));
+      pivot.colKeys.forEach((ck) => headRow.appendChild(el('th', { scope: 'col', className: 'pivot-cell-num', textContent: displayBucket(ck) })));
+      headRow.appendChild(el('th', { scope: 'col', className: 'pivot-cell-num', textContent: t('pivot.total_col') }));
     } else {
       headRow.appendChild(
         el('th', {
@@ -10077,7 +10305,7 @@ License: MIT
       const rowTh = el('th', {
         scope: 'row',
         className: canDrill && !r.isOther ? 'pivot-drill' : null,
-        textContent: r.rowKey,
+        textContent: displayBucket(r.rowKey),
         onClick: canDrill && !r.isOther ? () => drillDownFromPivot({ rowKey: r.rowKey }) : null
       });
       tr.appendChild(rowTh);
@@ -10100,7 +10328,7 @@ License: MIT
     });
 
     const footRow = el('tr');
-    footRow.appendChild(el('th', { scope: 'row', textContent: 'Grand Total' }));
+    footRow.appendChild(el('th', { scope: 'row', textContent: t('pivot.grand_total') }));
     if (pivot.is2D) {
       pivot.colKeys.forEach((ck) => {
         footRow.appendChild(el('td', { className: 'pivot-cell-num', textContent: fmt(pivot.colTotals[ck] ?? 0) }));
@@ -10121,9 +10349,9 @@ License: MIT
       const meta = getActiveTableMeta();
       const name = meta ? meta.displayName.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() : 'pivot';
       triggerBlobDownload(new Blob([res.csv], { type: 'text/csv;charset=utf-8' }), `${name}-pivot.csv`);
-      showToast(`Pivot diekspor (${formatNumber(res.rowCount)} baris).`, 'ok');
+      showToast(t('pivot.exported_toast', { rows: formatNumber(res.rowCount) }), 'ok');
     } catch (err) {
-      showToast('Gagal export pivot: ' + err.message, 'error');
+      showToast(t('pivot.export_err', { msg: err.message }), 'error');
     }
   }
 
@@ -10158,7 +10386,7 @@ License: MIT
             type: 'button',
             className: 'icon-btn icon-btn-sm icon-btn-close',
             textContent: '×',
-            'aria-label': `Hapus preset pivot ${p.name}`,
+            'aria-label': t('pivot.preset_delete_aria', { name: p.name }),
             onClick: () => deletePivotPreset(p.pivotId)
           })
         ])
@@ -10172,7 +10400,7 @@ License: MIT
     const inp = $('pivot-preset-name');
     const name = inp.value.trim();
     if (!name) {
-      showToast('Isi nama preset pivot terlebih dahulu.', 'error');
+      showToast(t('pivot.preset_need_name'), 'error');
       inp.focus();
       return;
     }
@@ -10186,9 +10414,9 @@ License: MIT
       inp.value = '';
       renderSavedPivots();
       markDirty(true);
-      showToast(`Preset pivot "${name}" disimpan.`, 'ok');
+      showToast(t('pivot.preset_saved', { name }), 'ok');
     } catch (err) {
-      showToast('Gagal menyimpan preset pivot: ' + err.message, 'error');
+      showToast(t('pivot.preset_save_err', { msg: err.message }), 'error');
     }
   }
 
@@ -10221,7 +10449,7 @@ License: MIT
       renderSavedPivots();
       markDirty(true);
     } catch (err) {
-      showToast('Gagal menghapus preset pivot: ' + err.message, 'error');
+      showToast(t('pivot.preset_delete_err', { msg: err.message }), 'error');
     }
   }
 
@@ -10235,7 +10463,7 @@ License: MIT
           type: 'button',
           className: 'sql-col-chip',
           textContent: c.name,
-          title: `Sisipkan "${c.name}" ke editor`,
+          title: t('sql.insert_col_title', { col: c.name }),
           onClick: () => insertIntoSqlEditor(`"${c.name.replace(/"/g, '""')}"`)
         })
       );
@@ -10283,13 +10511,16 @@ License: MIT
       const res = await state.worker.call('runReadOnlySql', { sql, maxRows: 1000 });
       state.lastSqlText = sql;
       $('btn-sql-export').disabled = res.columns.length === 0;
-      $('sql-meta').textContent =
-        `${formatNumber(res.rowCount)} baris${res.truncated ? ' (dibatasi 1.000)' : ''} • ${res.elapsedMs} ms`;
+      $('sql-meta').textContent = t('sql.meta_rows', {
+        rows: formatNumber(res.rowCount),
+        truncated: res.truncated ? t('sql.truncated') : '',
+        ms: res.elapsedMs
+      });
       renderSqlResultTable(res);
     } catch (err) {
       errEl.hidden = false;
-      errEl.textContent = err.message || 'Query gagal dijalankan.';
-      $('sql-meta').textContent = 'Error';
+      errEl.textContent = err.message || t('sql.run_err');
+      $('sql-meta').textContent = t('common.error');
     }
   }
 
@@ -10327,9 +10558,9 @@ License: MIT
     try {
       const res = await state.worker.call('exportSqlResultCsv', { sql, includeBom: true });
       triggerBlobDownload(new Blob([res.csv], { type: 'text/csv;charset=utf-8' }), 'sql-result.csv');
-      showToast(`Hasil SQL diekspor (${formatNumber(res.rowCount)} baris).`, 'ok');
+      showToast(t('sql.exported_toast', { rows: formatNumber(res.rowCount) }), 'ok');
     } catch (err) {
-      showToast('Gagal export hasil SQL: ' + err.message, 'error');
+      showToast(t('sql.export_err', { msg: err.message }), 'error');
     }
   }
 
@@ -10347,7 +10578,7 @@ License: MIT
     if (!list) return;
     list.textContent = '';
     if (state.savedQueries.length === 0) {
-      list.appendChild(el('p', { className: 'sidebar-empty', textContent: 'Belum ada query tersimpan.' }));
+      list.appendChild(el('p', { className: 'sidebar-empty', textContent: t('sql.saved_empty') }));
       return;
     }
     for (const q of state.savedQueries) {
@@ -10367,7 +10598,7 @@ License: MIT
             type: 'button',
             className: 'icon-btn icon-btn-sm icon-btn-close',
             textContent: '×',
-            'aria-label': `Hapus query ${q.name}`,
+            'aria-label': t('sql.delete_query_aria', { name: q.name }),
             onClick: () => deleteSavedQuery(q.queryId)
           })
         ])
@@ -10380,7 +10611,7 @@ License: MIT
     const name = nameInp.value.trim();
     const sqlText = $('sql-editor').value.trim();
     if (!name || !sqlText) {
-      showToast('Isi nama dan query SQL terlebih dahulu.', 'error');
+      showToast(t('sql.need_name_and_query'), 'error');
       return;
     }
     try {
@@ -10389,9 +10620,9 @@ License: MIT
       nameInp.value = '';
       renderSavedQueries();
       markDirty(true);
-      showToast(`Query "${name}" disimpan.`, 'ok');
+      showToast(t('sql.saved_toast', { name }), 'ok');
     } catch (err) {
-      showToast('Gagal menyimpan query: ' + err.message, 'error');
+      showToast(t('sql.save_err', { msg: err.message }), 'error');
     }
   }
 
@@ -10402,7 +10633,7 @@ License: MIT
       renderSavedQueries();
       markDirty(true);
     } catch (err) {
-      showToast('Gagal menghapus query: ' + err.message, 'error');
+      showToast(t('sql.delete_err', { msg: err.message }), 'error');
     }
   }
 

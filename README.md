@@ -34,9 +34,22 @@ Aplikasi pencarian CSV **100% offline** berbentuk **1 file HTML tunggal** (`dist
 
 ```bash
 npm install
-npm run build   # menghasilkan dist/localsql.html
-npm test        # menjalankan unit test engine & validasi bundle
+npm run build   # menghasilkan dist/localsql.html + dist/localsql-{id,en,zh,es,ja,de}.html
+npm test        # menjalankan unit test engine, i18n, dan validasi bundle
 ```
+
+## File Rilis Multi-Bahasa (`dist/`)
+
+Setiap bahasa dirilis sebagai file HTML tunggal agar ukuran tetap ringan (±1,3 MB) dan bekerja penuh secara offline via `file:///`:
+
+| Bahasa | File Rilis |
+| --- | --- |
+| Bahasa Indonesia (default / kompatibilitas auto-update lama) | [`dist/localsql.html`](dist/localsql.html), [`dist/localsql-id.html`](dist/localsql-id.html) |
+| English | [`dist/localsql-en.html`](dist/localsql-en.html) |
+| 简体中文 (Chinese Simplified) | [`dist/localsql-zh.html`](dist/localsql-zh.html) |
+| Español | [`dist/localsql-es.html`](dist/localsql-es.html) |
+| 日本語 (Japanese) | [`dist/localsql-ja.html`](dist/localsql-ja.html) |
+| Deutsch (German) | [`dist/localsql-de.html`](dist/localsql-de.html) |
 
 ## Setup Auto-Update dari Repo GitHub Publik
 

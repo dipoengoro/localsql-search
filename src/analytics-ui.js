@@ -49,17 +49,51 @@
     return node;
   }
 
+  function getI18n() {
+    return root.LocalSqlI18n || null;
+  }
+
+  function t(key, params) {
+    const i18n = getI18n();
+    if (i18n && typeof i18n.t === 'function') return i18n.t(key, params);
+    const fallback = {
+      'chart.no_data': 'Tidak ada data untuk ditampilkan pada grafik.',
+      'chart.donut_positive': 'Donut chart membutuhkan nilai positif.',
+      'chart.grand_total': 'Grand Total',
+      'chart.el_missing': 'Elemen grafik tidak ditemukan.',
+      'chart.png_render_err': 'Gagal merender PNG.',
+      'chart.svg_load_err': 'Gagal memuat SVG untuk konversi PNG.',
+      'chart.clipboard_unsupported': 'Clipboard gambar tidak didukung di browser/konteks ini.',
+      'common.empty_bucket': '(Kosong)',
+      'common.other_bucket': '(Lainnya)'
+    };
+    return fallback[key] || key;
+  }
+
+  function getLocale() {
+    const i18n = getI18n();
+    return (i18n && typeof i18n.getLocale === 'function') ? i18n.getLocale() : 'id-ID';
+  }
+
+  function displayBucket(key) {
+    const i18n = getI18n();
+    if (i18n && typeof i18n.displayBucket === 'function') return i18n.displayBucket(key);
+    return key == null ? '' : String(key);
+  }
+
   function formatCompact(n) {
     const num = Number(n) || 0;
+    const loc = getLocale();
     if (Math.abs(num) >= 1e9) return (num / 1e9).toFixed(1) + 'B';
     if (Math.abs(num) >= 1e6) return (num / 1e6).toFixed(1) + 'M';
     if (Math.abs(num) >= 1e4) return (num / 1e3).toFixed(1) + 'K';
-    return Number.isInteger(num) ? num.toLocaleString('id-ID') : (Math.round(num * 100) / 100).toLocaleString('id-ID');
+    return Number.isInteger(num) ? num.toLocaleString(loc) : (Math.round(num * 100) / 100).toLocaleString(loc);
   }
 
   function formatExact(n) {
     const num = Number(n) || 0;
-    return Number.isInteger(num) ? num.toLocaleString('id-ID') : (Math.round(num * 100) / 100).toLocaleString('id-ID');
+    const loc = getLocale();
+    return Number.isInteger(num) ? num.toLocaleString(loc) : (Math.round(num * 100) / 100).toLocaleString(loc);
   }
 
   function truncateLabel(str, maxLen) {
@@ -99,7 +133,7 @@
     if (!pivot || !pivot.rows || pivot.rows.length === 0) {
       const p = document.createElement('p');
       p.className = 'muted';
-      p.textContent = 'Tidak ada data untuk ditampilkan pada grafik.';
+      p.textContent = t('chart.no_data');
       container.appendChild(p);
       return null;
     }
@@ -131,7 +165,7 @@
             'text-anchor': 'middle',
             fill: theme.muted,
             'font-size': '13',
-            textContent: 'Donut chart membutuhkan nilai positif.'
+            textContent: t('chart.donut_positive')
           })
         );
         container.appendChild(svg);
@@ -183,7 +217,7 @@
           'text-anchor': 'middle',
           fill: theme.muted,
           'font-size': '11',
-          textContent: 'Grand Total'
+          textContent: t('chart.grand_total')
         })
       );
       svg.appendChild(
@@ -210,7 +244,7 @@
             y: ly,
             fill: theme.text,
             'font-size': '12',
-            textContent: `${truncateLabel(r.rowKey, 24)} — ${formatExact(r.total)} (${r.pct}%)`
+            textContent: `${truncateLabel(displayBucket(r.rowKey), 24)} — ${formatExact(r.total)} (${r.pct}%)`
           })
         );
         bindInteractive(g, { rowKey: r.rowKey, value: r.total, pct: r.pct, isOther: r.isOther }, onHover, onDrillDown);
@@ -254,7 +288,7 @@
             'text-anchor': 'end',
             fill: theme.text,
             'font-size': '11.5',
-            textContent: truncateLabel(r.rowKey, 22)
+            textContent: truncateLabel(displayBucket(r.rowKey), 22)
           })
         );
 
@@ -417,7 +451,7 @@
         transform: rows.length > 8 ? `rotate(-28 ${x} ${y})` : null,
         fill: theme.muted,
         'font-size': '10.5',
-        textContent: truncateLabel(r.rowKey, 16)
+        textContent: truncateLabel(displayBucket(r.rowKey), 16)
       });
       svg.appendChild(lbl);
     });
@@ -429,7 +463,7 @@
   function drawLegend(svg, keys, startX, y, maxX, theme) {
     let x = startX;
     for (let i = 0; i < keys.length; i++) {
-      const label = truncateLabel(keys[i], 14);
+      const label = truncateLabel(displayBucket(keys[i]), 14);
       const itemW = label.length * 6.6 + 24;
       if (x + itemW > maxX) break;
       svg.appendChild(svgEl('rect', { x, y: y - 9, width: 10, height: 10, rx: 2, fill: getSeriesColor(i, keys[i] === '(Lainnya)') }));
@@ -537,7 +571,7 @@
   }
 
   function renderSvgToPngBlob(svgElement) {
-    if (!svgElement) return Promise.reject(new Error('Elemen grafik tidak ditemukan.'));
+    if (!svgElement) return Promise.reject(new Error(t('chart.el_missing')));
     const { svgString, width, height } = serializeSvgWithBg(svgElement);
     const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(svgBlob);
@@ -556,7 +590,7 @@
           canvas.toBlob((pngBlob) => {
             URL.revokeObjectURL(url);
             if (!pngBlob) {
-              reject(new Error('Gagal merender PNG.'));
+              reject(new Error(t('chart.png_render_err')));
               return;
             }
             resolve(pngBlob);
@@ -568,7 +602,7 @@
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);
-        reject(new Error('Gagal memuat SVG untuk konversi PNG.'));
+        reject(new Error(t('chart.svg_load_err')));
       };
       img.src = url;
     });
@@ -588,9 +622,9 @@
   }
 
   async function copyPngToClipboard(svgElement) {
-    if (!svgElement) throw new Error('Elemen grafik tidak ditemukan.');
+    if (!svgElement) throw new Error(t('chart.el_missing'));
     if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof ClipboardItem !== 'function') {
-      throw new Error('Clipboard gambar tidak didukung di browser/konteks ini.');
+      throw new Error(t('chart.clipboard_unsupported'));
     }
     try {
       await navigator.clipboard.write([

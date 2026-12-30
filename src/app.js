@@ -2,6 +2,19 @@
   'use strict';
 
   const APP_VERSION = window.__APP_VERSION__ || '1.0.0';
+  const I18N = window.LocalSqlI18n || {
+    getLang: () => window.__APP_LANG__ || 'id',
+    getLocale: () => window.__APP_LOCALE__ || 'id-ID',
+    getAssetName: () => window.__APP_ASSET__ || 'localsql.html',
+    t: (k) => k,
+    displayBucket: (k) => (k == null ? '' : String(k)),
+    setRichText: (el, txt) => { if (el) el.textContent = txt; },
+    applyDomTranslations: () => {}
+  };
+  const t = I18N.t;
+  const displayBucket = I18N.displayBucket;
+  const APP_LANG = I18N.getLang();
+  const DEFAULT_ASSET_NAME = I18N.getAssetName();
   const STORAGE_THEME_KEY = 'lsql-color-scheme';
   const WARN_BYTES = 50 * 1024 * 1024;
   const DANGER_FILE_BYTES = 150 * 1024 * 1024;
@@ -16,7 +29,16 @@
   }
 
   function formatNumber(n) {
-    return Number(n || 0).toLocaleString('id-ID');
+    return Number(n || 0).toLocaleString(I18N.getLocale());
+  }
+
+  function resolveEffectiveAssetName(savedName) {
+    const trimmed = String(savedName || '').trim();
+    if (!trimmed) return DEFAULT_ASSET_NAME;
+    if (trimmed === 'localsql.html' && DEFAULT_ASSET_NAME !== 'localsql.html') {
+      return DEFAULT_ASSET_NAME;
+    }
+    return trimmed;
   }
 
   function escapeRegex(str) {
@@ -56,7 +78,9 @@
     const sysLabel = $('theme-system-label');
     if (sysLabel) {
       const osDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      sysLabel.textContent = `Sistem (${osDark ? 'Gelap' : 'Terang'})`;
+      sysLabel.textContent = t('settings.theme_system_val', {
+        mode: osDark ? t('settings.theme_dark') : t('settings.theme_light')
+      });
     }
     requestAnimationFrame(() => {
       if (state.lastPivot && state.activeTab === 'tab-pivot') {
@@ -115,17 +139,19 @@
   }
 
   function copyText(text, label) {
+    const lbl = label || t('toast.text_default');
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(
-        () => showToast((label || 'Teks') + ' disalin.', 'ok'),
-        () => fallbackCopy(text, label)
+        () => showToast(t('toast.copied', { label: lbl }), 'ok'),
+        () => fallbackCopy(text, lbl)
       );
     } else {
-      fallbackCopy(text, label);
+      fallbackCopy(text, lbl);
     }
   }
 
   function fallbackCopy(text, label) {
+    const lbl = label || t('toast.text_default');
     const ta = document.createElement('textarea');
     ta.value = text;
     ta.style.position = 'fixed';
@@ -134,9 +160,9 @@
     ta.select();
     try {
       document.execCommand('copy');
-      showToast((label || 'Teks') + ' disalin.', 'ok');
+      showToast(t('toast.copied', { label: lbl }), 'ok');
     } catch (_e) {
-      showToast('Gagal menyalin ke clipboard.', 'error');
+      showToast(t('toast.copy_failed'), 'error');
     }
     ta.remove();
   }
@@ -205,7 +231,7 @@
       theme: 'system',
       github_repo: 'dipoengoro/localsql-search',
       github_branch: 'main',
-      github_asset_name: 'localsql.html',
+      github_asset_name: DEFAULT_ASSET_NAME,
       auto_check_update: 'true',
       auto_save_sqlite: 'true',
       page_size: '100',
@@ -360,13 +386,13 @@
     const statusEl = $('fs-access-status');
     if (!statusEl) return;
     if (state.dbFileHandle && state.dbHandleWritable) {
-      statusEl.textContent = `Hak tulis aktif: ${state.dbFileHandle.name}`;
+      statusEl.textContent = t('fs.writable_active', { name: state.dbFileHandle.name });
     } else if (state.dbFileHandle) {
-      statusEl.textContent = `File tertaut (read-only): ${state.dbFileHandle.name}. Klik Simpan untuk minta izin tulis.`;
+      statusEl.textContent = t('fs.read_only_linked', { name: state.dbFileHandle.name });
     } else if (supportsFsSave()) {
-      statusEl.textContent = 'Belum ada file .sqlite tertaut. Klik Buka/Simpan untuk mengaktifkan hak tulis langsung.';
+      statusEl.textContent = t('fs.no_linked');
     } else {
-      statusEl.textContent = 'Browser ini belum mendukung File System Access API — simpan memakai download biasa.';
+      statusEl.textContent = t('fs.unsupported');
     }
   }
 
@@ -402,15 +428,15 @@
     nameEl.textContent = state.currentDbFileName || 'database-baru.sqlite';
 
     if (state.saving) {
-      setSyncBadge('Menyimpan...', 'saving');
+      setSyncBadge(t('fs.badge_saving'), 'saving');
     } else if (state.dbFileHandle && state.dbHandleWritable) {
       if (state.settings.auto_save_sqlite === 'true') {
-        setSyncBadge(state.dirty ? 'Auto-save...' : 'Auto-save', 'live');
+        setSyncBadge(state.dirty ? t('fs.badge_autosave_pending') : t('fs.badge_autosave_live'), 'live');
       } else {
-        setSyncBadge(state.dirty ? 'Belum disimpan' : 'Tersimpan', state.dirty ? '' : 'live');
+        setSyncBadge(state.dirty ? t('fs.badge_unsaved') : t('fs.badge_saved'), state.dirty ? '' : 'live');
       }
     } else if (state.dbFileHandle) {
-      setSyncBadge('Tautkan tulis', '');
+      setSyncBadge(t('fs.badge_link_write'), '');
     } else {
       setSyncBadge('', '');
     }
@@ -422,29 +448,26 @@
     list.textContent = '';
 
     if (state.tables.length === 0) {
-      const p = el('p', { className: 'sidebar-empty' }, [
-        'Belum ada tabel. Import CSV atau buka file ',
-        el('code', { textContent: '.sqlite' }),
-        '.'
-      ]);
+      const p = el('p', { className: 'sidebar-empty' });
+      I18N.setRichText(p, t('sidebar.empty'));
       list.appendChild(p);
     } else {
-      for (const t of state.tables) {
-        const isActive = t.tableName === state.activeTable;
+      for (const tbl of state.tables) {
+        const isActive = tbl.tableName === state.activeTable;
         const btn = el(
           'button',
           {
             type: 'button',
             className: 'table-item' + (isActive ? ' active' : ''),
             'aria-current': isActive ? 'true' : null,
-            onClick: () => selectTable(t.tableName)
+            onClick: () => selectTable(tbl.tableName)
           },
           [
             el('div', { className: 'table-item-main' }, [
-              el('span', { className: 'table-item-name', textContent: t.displayName, title: t.displayName }),
+              el('span', { className: 'table-item-name', textContent: tbl.displayName, title: tbl.displayName }),
               el('span', {
                 className: 'table-item-meta',
-                textContent: `${formatNumber(t.rowCount)} baris • ${t.columns.length} kol`
+                textContent: t('sidebar.table_meta', { rows: formatNumber(tbl.rowCount), cols: tbl.columns.length })
               })
             ])
           ]
@@ -470,7 +493,7 @@
     badge.className = 'health-badge health-' + st.health;
     fill.className = 'meter-fill health-' + st.health;
     badge.textContent =
-      st.health === 'high' ? 'Batas Tinggi' : st.health === 'warn' ? 'Waspada' : 'Optimal';
+      st.health === 'high' ? t('sidebar.health_high') : st.health === 'warn' ? t('sidebar.health_warn') : t('sidebar.health_ok');
   }
 
   function updateVisibility() {
@@ -504,7 +527,11 @@
     renderSidebar();
     updateVisibility();
     $('active-table-title').textContent = meta.displayName;
-    $('active-table-meta').textContent = `${formatNumber(meta.rowCount)} baris • ${meta.columns.length} kolom • ±${formatBytes(meta.approxBytes)}`;
+    $('active-table-meta').textContent = t('workspace.active_meta', {
+      rows: formatNumber(meta.rowCount),
+      cols: meta.columns.length,
+      size: formatBytes(meta.approxBytes)
+    });
     updateColumnCountBadge(meta);
     renderColumnManager();
     await Promise.all([runQuery(), refreshSavedViews(tableName), refreshSavedPivots(tableName), refreshSavedQueries()]);
@@ -519,7 +546,7 @@
     const sel = $('search-column-select');
     const prev = state.searchColumn;
     sel.textContent = '';
-    sel.appendChild(el('option', { value: '__all__', textContent: 'Semua Kolom' }));
+    sel.appendChild(el('option', { value: '__all__', textContent: t('common.all_columns') }));
     for (const col of meta.columns) {
       sel.appendChild(el('option', { value: col.name, textContent: col.label || col.name }));
     }
@@ -622,18 +649,26 @@
       renderTable(state.tables[idx] || meta, res.rows);
       updatePaginationUI();
 
-      $('search-summary').textContent =
-        `${formatNumber(res.totalMatches)} / ${formatNumber(res.totalTableRows)} baris • ${res.elapsedMs} ms`;
-      $('table-caption').textContent =
-        `Tabel ${meta.displayName}, menampilkan ${formatNumber(res.rows.length)} dari ${formatNumber(res.totalMatches)} baris`;
-      announceStatus(
-        `Menampilkan ${res.rows.length} baris dari ${res.totalMatches} hasil pada tabel ${meta.displayName}`
-      );
+      $('search-summary').textContent = t('search.summary_result', {
+        matches: formatNumber(res.totalMatches),
+        total: formatNumber(res.totalTableRows),
+        ms: res.elapsedMs
+      });
+      $('table-caption').textContent = t('search.table_caption', {
+        name: meta.displayName,
+        shown: formatNumber(res.rows.length),
+        total: formatNumber(res.totalMatches)
+      });
+      announceStatus(t('search.announce', {
+        shown: res.rows.length,
+        total: res.totalMatches,
+        name: meta.displayName
+      }));
     } catch (err) {
       if (seq !== state.lastQuerySeq) return;
       searchErrorEl.hidden = false;
-      searchErrorEl.textContent = err.message || 'Gagal menjalankan pencarian.';
-      $('search-summary').textContent = 'Query error';
+      searchErrorEl.textContent = err.message || t('search.query_failed');
+      $('search-summary').textContent = t('search.query_error');
     }
   }
 
@@ -688,7 +723,7 @@
 
       const resizer = el('span', {
         className: 'col-resizer',
-        title: 'Seret untuk ubah lebar, double-click untuk shrink/normal'
+        title: t('table.resizer_title')
       });
       bindResizer(resizer, th, col.name);
 
@@ -699,14 +734,14 @@
     thead.appendChild(headRow);
 
     if (!colsToRender.length) {
-      $('table-empty-message').textContent = 'Semua kolom sedang disembunyikan.';
+      $('table-empty-message').textContent = t('table.empty_hidden_cols');
       $('btn-reset-search-empty').hidden = true;
       $('btn-show-all-cols-empty').hidden = false;
       emptyRes.hidden = false;
       return;
     }
     if (!rows.length) {
-      $('table-empty-message').textContent = 'Tidak ada baris yang cocok dengan pencarian atau filter saat ini.';
+      $('table-empty-message').textContent = t('table.empty_no_matches');
       $('btn-reset-search-empty').hidden = false;
       $('btn-show-all-cols-empty').hidden = true;
       emptyRes.hidden = false;
@@ -853,14 +888,18 @@
       }
       markDirty(true);
     } catch (err) {
-      showToast('Gagal menyimpan konfigurasi kolom: ' + err.message, 'error');
+      showToast(t('toast.col_save_err', { msg: err.message }), 'error');
     }
   }
 
   function updatePaginationUI() {
     const start = state.totalMatches === 0 ? 0 : (state.page - 1) * state.pageSize + 1;
     const end = Math.min(state.totalMatches, state.page * state.pageSize);
-    $('page-range-label').textContent = `${formatNumber(start)}–${formatNumber(end)} dari ${formatNumber(state.totalMatches)}`;
+    $('page-range-label').textContent = t('pagination.range', {
+      start: formatNumber(start),
+      end: formatNumber(end),
+      total: formatNumber(state.totalMatches)
+    });
     $('page-jump-input').value = String(state.page);
     $('page-jump-input').max = String(state.totalPages);
     $('page-total-label').textContent = `/ ${formatNumber(state.totalPages)}`;
@@ -902,7 +941,7 @@
         'select',
         {
           className: 'col-type-select',
-          'aria-label': `Tipe data kolom ${col.label || colName}`,
+          'aria-label': t('col_mgr.type_aria', { col: col.label || colName }),
           onChange: () => {
             const nextType = typeSel.value;
             const liveMeta = mutateActiveColumn(colName, (c) => {
@@ -918,11 +957,11 @@
           }
         },
         [
-          el('option', { value: 'text', textContent: 'Teks' }),
-          el('option', { value: 'number', textContent: 'Angka' }),
-          el('option', { value: 'date', textContent: 'Tanggal' }),
-          el('option', { value: 'url', textContent: 'URL' }),
-          el('option', { value: 'boolean', textContent: 'Bool' })
+          el('option', { value: 'text', textContent: t('col_mgr.type_text') }),
+          el('option', { value: 'number', textContent: t('col_mgr.type_number') }),
+          el('option', { value: 'date', textContent: t('col_mgr.type_date') }),
+          el('option', { value: 'url', textContent: t('col_mgr.type_url') }),
+          el('option', { value: 'boolean', textContent: t('col_mgr.type_boolean') })
         ]
       );
       typeSel.value = col.type || 'text';
@@ -933,7 +972,7 @@
         min: '56',
         max: '900',
         value: String(col.width),
-        'aria-label': `Lebar kolom ${col.label || colName}`,
+        'aria-label': t('col_mgr.width_aria', { col: col.label || colName }),
         onChange: () => {
           const val = Math.max(56, Math.min(900, parseInt(widthInput.value, 10) || 180));
           widthInput.value = String(val);
@@ -950,7 +989,7 @@
         type: 'button',
         className: 'icon-btn icon-btn-sm',
         textContent: '↑',
-        title: 'Geser ke atas',
+        title: t('col_mgr.move_up'),
         disabled: idx === 0,
         onClick: () => moveColumn(idx, -1)
       });
@@ -959,7 +998,7 @@
         type: 'button',
         className: 'icon-btn icon-btn-sm',
         textContent: '↓',
-        title: 'Geser ke bawah',
+        title: t('col_mgr.move_down'),
         disabled: idx === cols.length - 1,
         onClick: () => moveColumn(idx, 1)
       });
@@ -1009,19 +1048,19 @@
 
   // --- Filter Builder ---
   const FILTER_OPERATORS = [
-    { value: 'contains', label: 'Mengandung' },
-    { value: 'not_contains', label: 'Tidak mengandung' },
-    { value: 'exact', label: 'Sama persis' },
-    { value: 'not_exact', label: 'Tidak sama' },
-    { value: 'starts_with', label: 'Diawali' },
-    { value: 'ends_with', label: 'Diakhiri' },
-    { value: 'regex', label: 'Regex' },
-    { value: 'is_empty', label: 'Kosong' },
-    { value: 'not_empty', label: 'Tidak kosong' },
-    { value: 'gt', label: 'Angka >' },
-    { value: 'gte', label: 'Angka >=' },
-    { value: 'lt', label: 'Angka <' },
-    { value: 'lte', label: 'Angka <=' }
+    { value: 'contains', key: 'filter.op_contains' },
+    { value: 'not_contains', key: 'filter.op_not_contains' },
+    { value: 'exact', key: 'filter.op_exact' },
+    { value: 'not_exact', key: 'filter.op_not_exact' },
+    { value: 'starts_with', key: 'filter.op_starts_with' },
+    { value: 'ends_with', key: 'filter.op_ends_with' },
+    { value: 'regex', key: 'filter.op_regex' },
+    { value: 'is_empty', key: 'filter.op_is_empty' },
+    { value: 'not_empty', key: 'filter.op_not_empty' },
+    { value: 'gt', key: 'filter.op_gt' },
+    { value: 'gte', key: 'filter.op_gte' },
+    { value: 'lt', key: 'filter.op_lt' },
+    { value: 'lte', key: 'filter.op_lte' }
   ];
 
   function updateFilterCountBadge() {
@@ -1044,7 +1083,7 @@
       const colSel = el(
         'select',
         {
-          'aria-label': 'Pilih kolom filter',
+          'aria-label': t('filter.col_aria'),
           onChange: () => {
             f.column = colSel.value;
             scheduleQuery();
@@ -1057,7 +1096,7 @@
       const opSel = el(
         'select',
         {
-          'aria-label': 'Operator filter',
+          'aria-label': t('filter.op_aria'),
           onChange: () => {
             f.operator = opSel.value;
             const noVal = f.operator === 'is_empty' || f.operator === 'not_empty';
@@ -1067,13 +1106,13 @@
             scheduleQuery();
           }
         },
-        FILTER_OPERATORS.map((o) => el('option', { value: o.value, textContent: o.label }))
+        FILTER_OPERATORS.map((o) => el('option', { value: o.value, textContent: t(o.key) }))
       );
       opSel.value = f.operator;
 
       const valInput = el('input', {
         type: 'text',
-        placeholder: 'Nilai filter...',
+        placeholder: t('filter.val_placeholder'),
         value: f.value || '',
         disabled: f.operator === 'is_empty' || f.operator === 'not_empty',
         onInput: () => {
@@ -1087,7 +1126,7 @@
         type: 'button',
         className: 'toggle-chip',
         'aria-pressed': f.caseSensitive ? 'true' : 'false',
-        title: 'Case-Sensitive',
+        title: t('search.opt_case_aria'),
         textContent: 'Aa',
         onClick: () => {
           f.caseSensitive = !f.caseSensitive;
@@ -1099,8 +1138,8 @@
       const rmBtn = el('button', {
         type: 'button',
         className: 'icon-btn icon-btn-sm icon-btn-close',
-        title: 'Hapus filter',
-        'aria-label': 'Hapus kondisi filter',
+        title: t('filter.remove_title'),
+        'aria-label': t('filter.remove_aria'),
         textContent: '×',
         onClick: () => {
           state.filters = state.filters.filter((x) => x.id !== f.id);
@@ -1164,7 +1203,7 @@
       list.appendChild(
         el('p', {
           className: 'sidebar-empty',
-          textContent: 'Belum ada preset view tersimpan untuk tabel ini.'
+          textContent: t('views.empty')
         })
       );
       return;
@@ -1175,22 +1214,22 @@
         type: 'button',
         className: 'view-apply-btn',
         textContent: view.name,
-        title: `Terapkan view "${view.name}"`,
+        title: t('views.apply_title', { name: view.name }),
         onClick: () => applySavedView(view)
       });
       const updateBtn = el('button', {
         type: 'button',
         className: 'btn btn-xs',
-        textContent: 'Update',
-        title: 'Timpa preset ini dengan tampilan & filter saat ini',
+        textContent: t('common.save'),
+        title: t('views.overwrite_title'),
         onClick: () => saveCurrentView(view.viewId, view.name)
       });
       const delBtn = el('button', {
         type: 'button',
         className: 'icon-btn icon-btn-sm icon-btn-close',
         textContent: '×',
-        title: 'Hapus view',
-        'aria-label': `Hapus view ${view.name}`,
+        title: t('views.delete_title'),
+        'aria-label': t('views.delete_aria', { name: view.name }),
         onClick: () => deleteSavedView(view.viewId)
       });
       list.appendChild(
@@ -1208,7 +1247,7 @@
     const nameInput = $('view-name-input');
     const name = (overrideName || (nameInput && nameInput.value) || '').trim();
     if (!name) {
-      showToast('Isi nama preset view terlebih dahulu.', 'error');
+      showToast(t('views.need_name'), 'error');
       if (nameInput) nameInput.focus();
       return;
     }
@@ -1241,9 +1280,9 @@
       if (!viewId && nameInput) nameInput.value = '';
       renderSavedViews();
       markDirty(true);
-      showToast(`View "${name}" disimpan.`, 'ok');
+      showToast(t('views.saved', { name }), 'ok');
     } catch (err) {
-      showToast('Gagal menyimpan view: ' + err.message, 'error');
+      showToast(t('views.save_err', { msg: err.message }), 'error');
     }
   }
 
@@ -1312,7 +1351,7 @@
     }
 
     await runQuery();
-    showToast(`View "${view.name}" diterapkan.`, 'ok');
+    showToast(t('views.applied', { name: view.name }), 'ok');
   }
 
   async function deleteSavedView(viewId) {
@@ -1322,7 +1361,7 @@
       renderSavedViews();
       markDirty(true);
     } catch (err) {
-      showToast('Gagal menghapus view: ' + err.message, 'error');
+      showToast(t('views.delete_err', { msg: err.message }), 'error');
     }
   }
 
@@ -1385,7 +1424,7 @@
     state.page = 1;
     $('dialog-row-detail').close();
     runQuery();
-    showToast(`Filter diterapkan: ${colLabel}`, 'ok');
+    showToast(t('toast.filter_applied', { col: colLabel }), 'ok');
   }
 
   function updateRowNavButtons() {
@@ -1459,7 +1498,7 @@
             el('button', {
               type: 'button',
               className: 'btn btn-xs',
-              title: 'Saring tabel dengan nilai ini',
+              title: t('row_detail.filter_col_title'),
               textContent: 'Filter',
               onClick: () => applyQuickValueFilter(col.name, label, val)
             }),
@@ -1480,7 +1519,7 @@
       list.appendChild(
         el('div', {
           className: 'row-detail-item',
-          textContent: 'Tidak ada kolom yang cocok dengan filter.'
+          textContent: t('row_detail.no_matching_cols')
         })
       );
     }
@@ -1499,8 +1538,11 @@
       clickedCol: clickedCol || '',
       rowIndex: resolvedIdx >= 0 ? resolvedIdx : 0
     };
-    $('dialog-row-title').textContent = `Detail Baris #${formatNumber(rowNum)}`;
-    $('dialog-row-subtitle').textContent = `${meta.displayName} • ${meta.columns.length} kolom (termasuk kolom tersembunyi)`;
+    $('dialog-row-title').textContent = t('row_detail.title_num', { num: formatNumber(rowNum) });
+    $('dialog-row-subtitle').textContent = t('row_detail.subtitle', {
+      table: meta.displayName,
+      cols: meta.columns.length
+    });
 
     const filterInput = $('row-detail-filter');
     const currentFilter = filterInput.value;
@@ -1555,7 +1597,7 @@
     } else {
       state.importFile = null;
       state.importPreview = null;
-      $('import-file-info').textContent = 'Belum ada file dipilih';
+      $('import-file-info').textContent = t('import.no_file');
       $('import-new-name').value = '';
     }
 
@@ -1565,11 +1607,11 @@
   function populateImportTableSelect() {
     const sel = $('import-existing-table');
     sel.textContent = '';
-    for (const t of state.tables) {
+    for (const tbl of state.tables) {
       sel.appendChild(
         el('option', {
-          value: t.tableName,
-          textContent: `${t.displayName} (${formatNumber(t.rowCount)} baris, ${t.columns.length} kol)`
+          value: tbl.tableName,
+          textContent: `${tbl.displayName} (${t('sidebar.table_meta', { rows: formatNumber(tbl.rowCount), cols: tbl.columns.length })})`
         })
       );
     }
@@ -1604,7 +1646,7 @@
         type: 'text',
         placeholder: `col_${i + 1}`,
         value: state.importCustomHeaders[i] || '',
-        'aria-label': `Nama kolom ke-${i + 1}`,
+        'aria-label': t('import.custom_col_aria', { index: i + 1 }),
         onInput: () => {
           state.importCustomHeaders[i] = inp.value;
           clearTimeout(customHdrDebounceTimer);
@@ -1672,11 +1714,11 @@
     if (file.size >= DANGER_FILE_BYTES) {
       warn.hidden = false;
       warn.className = 'alert-box alert-danger';
-      warn.textContent = `Peringatan: Ukuran file ${formatBytes(file.size)} melebihi 150 MB. Di mode file:/// seluruh database dimuat di RAM browser, sehingga berisiko lambat atau tab kehabisan memori.`;
+      warn.textContent = t('import.warn_over_150', { size: formatBytes(file.size) });
     } else if (file.size >= WARN_BYTES) {
       warn.hidden = false;
       warn.className = 'alert-box';
-      warn.textContent = `Perhatian: Ukuran file ${formatBytes(file.size)} cukup besar. Proses import mungkin membutuhkan beberapa detik. Disarankan langsung klik Simpan .sqlite setelah selesai.`;
+      warn.textContent = t('import.warn_over_50', { size: formatBytes(file.size) });
     } else {
       warn.hidden = true;
     }
@@ -1713,13 +1755,17 @@
         }
       }
 
-      const row1Label = preview.skipFirst ? 'baris 1 = header' : 'baris 1 = data';
+      const row1Label = preview.skipFirst ? t('import.preview_row1_header') : t('import.preview_row1_data');
       const sepLabel = preview.delimiter === '\t' ? 'TAB' : `"${preview.delimiter}"`;
       const sepHint = preview.sepDirective
-        ? ` (dari sep=${preview.sepDirective === '\t' ? 'TAB' : preview.sepDirective})`
+        ? t('import.preview_sep_hint', { sep: preview.sepDirective === '\t' ? 'TAB' : preview.sepDirective })
         : '';
-      $('import-preview-meta').textContent =
-        `${preview.headers.length} kolom • delimiter: ${sepLabel}${sepHint} • ${row1Label}`;
+      $('import-preview-meta').textContent = t('import.preview_meta', {
+        cols: preview.headers.length,
+        sep: sepLabel,
+        hint: sepHint,
+        row1: row1Label
+      });
 
       const pt = $('import-preview-table');
       pt.textContent = '';
@@ -1742,15 +1788,15 @@
         diffEl.textContent = '';
         diffEl.appendChild(
           document.createTextNode(
-            `Cocok: ${d.matched.length} kolom` +
-              (d.added.length ? ` • Kolom baru di CSV: ${d.added.join(', ')}` : '') +
-              (d.missing.length ? ` • Tidak ada di CSV (diisi kosong): ${d.missing.join(', ')}` : '')
+            t('import.schema_match', { count: d.matched.length }) +
+              (d.added.length ? t('import.schema_added', { cols: d.added.join(', ') }) : '') +
+              (d.missing.length ? t('import.schema_missing', { cols: d.missing.join(', ') }) : '')
           )
         );
 
         const prevDedup = dedupColSel.value;
         dedupColSel.textContent = '';
-        dedupColSel.appendChild(el('option', { value: '', textContent: 'Jangan cek duplikat (tambah semua)' }));
+        dedupColSel.appendChild(el('option', { value: '', textContent: t('import.dedup_none') }));
         for (const colName of d.matched) {
           dedupColSel.appendChild(el('option', { value: colName, textContent: colName }));
         }
@@ -1766,7 +1812,7 @@
 
       $('btn-import-submit').disabled = preview.headers.length === 0;
     } catch (err) {
-      showToast('Gagal membaca preview CSV: ' + err.message, 'error');
+      showToast(t('import.preview_err', { msg: err.message }), 'error');
       $('btn-import-submit').disabled = true;
     }
   }
@@ -1788,7 +1834,7 @@
     $('btn-import-submit').disabled = true;
     $('btn-import-cancel').disabled = true;
     $('import-progress-wrap').hidden = false;
-    $('import-progress-text').textContent = 'Mengimpor data ke SQLite...';
+    $('import-progress-text').textContent = t('import.progress_importing');
 
     try {
       const res = await state.worker.call(
@@ -1813,7 +1859,7 @@
             const pct = p.totalBytes ? Math.min(100, Math.round((p.bytesProcessed / p.totalBytes) * 100)) : 50;
             $('import-progress-fill').style.width = pct + '%';
             $('import-progress-pct').textContent = pct + '%';
-            $('import-progress-text').textContent = `Memproses... ${formatNumber(p.rowsInserted)} baris masuk`;
+            $('import-progress-text').textContent = t('import.progress_rows', { rows: formatNumber(p.rowsInserted) });
           }
         }
       );
@@ -1823,16 +1869,16 @@
       markDirty(true);
       $('dialog-import').close();
       await selectTable(res.table.tableName, false);
-      const summaryParts = [`${formatNumber(res.rowsInserted)} baris masuk`];
-      if (res.rowsUpdated > 0) summaryParts.push(`${formatNumber(res.rowsUpdated)} diperbarui`);
-      if (res.rowsSkipped > 0) summaryParts.push(`${formatNumber(res.rowsSkipped)} duplikat dilewati`);
-      showToast(`Import ke "${res.table.displayName}": ${summaryParts.join(', ')}.`, 'ok');
+      const summaryParts = [t('import.summary_rows', { rows: formatNumber(res.rowsInserted) })];
+      if (res.rowsUpdated > 0) summaryParts.push(t('import.summary_updated', { rows: formatNumber(res.rowsUpdated) }));
+      if (res.rowsSkipped > 0) summaryParts.push(t('import.summary_skipped', { rows: formatNumber(res.rowsSkipped) }));
+      showToast(t('import.done_toast', { table: res.table.displayName, summary: summaryParts.join(', ') }), 'ok');
 
       if (res.stats.health === 'high') {
-        showToast('Ukuran database melewati 120 MB. Pertimbangkan menyimpan .sqlite & memecah data besar.', 'error');
+        showToast(t('import.high_mem_toast'), 'error');
       }
     } catch (err) {
-      showToast('Import gagal: ' + err.message, 'error');
+      showToast(t('import.failed_toast', { msg: err.message }), 'error');
     } finally {
       state.importing = false;
       $('btn-import-cancel').disabled = false;
@@ -1920,14 +1966,14 @@
         updateVisibility();
       }
       if (state.dbFileHandle && state.dbHandleWritable) {
-        showToast(`Database "${file.name}" dimuat (hak tulis langsung aktif).`, 'ok');
+        showToast(t('fs.loaded_writable', { name: file.name }), 'ok');
       } else if (state.dbFileHandle) {
-        showToast(`Database "${file.name}" dimuat (read-only — izin tulis belum diberikan).`, 'ok');
+        showToast(t('fs.loaded_readonly', { name: file.name }), 'ok');
       } else {
-        showToast(`Database "${file.name}" dimuat (${formatNumber(res.stats.totalRows)} baris).`, 'ok');
+        showToast(t('fs.loaded_rows', { name: file.name, rows: formatNumber(res.stats.totalRows) }), 'ok');
       }
     } catch (err) {
-      showToast('Gagal membuka file SQLite: ' + err.message, 'error');
+      showToast(t('fs.open_err', { msg: err.message }), 'error');
     }
   }
 
@@ -1958,7 +2004,7 @@
           state.saving = false;
           markDirty(false);
           if (!silent) {
-            showToast(`Tersimpan langsung ke "${state.currentDbFileName}" (${formatBytes(res.byteLength)}).`, 'ok');
+            showToast(t('fs.saved_direct', { name: state.currentDbFileName, size: formatBytes(res.byteLength) }), 'ok');
           }
           return;
         }
@@ -1981,7 +2027,7 @@
           state.currentDbFileName = handle.name || filename;
           state.saving = false;
           markDirty(false);
-          showToast(`Tersimpan langsung ke "${state.currentDbFileName}" (hak tulis aktif).`, 'ok');
+          showToast(t('fs.saved_direct_writable', { name: state.currentDbFileName }), 'ok');
           return;
         } catch (err) {
           if (err && err.name === 'AbortError') return;
@@ -1996,13 +2042,13 @@
         state.currentDbFileName = filename;
         state.saving = false;
         markDirty(false);
-        showToast(`File "${filename}" (${formatBytes(res.byteLength)}) berhasil disimpan.`, 'ok');
+        showToast(t('fs.saved_download', { name: filename, size: formatBytes(res.byteLength) }), 'ok');
       }
     } catch (err) {
       if (!silent) {
-        showToast('Gagal menyimpan file SQLite: ' + err.message, 'error');
+        showToast(t('fs.save_err', { msg: err.message }), 'error');
       } else {
-        setSyncBadge('Gagal auto-save', '');
+        setSyncBadge(t('fs.badge_autosave_failed'), '');
       }
     } finally {
       state.saving = false;
@@ -2018,8 +2064,8 @@
   function openExportDialog() {
     const meta = getActiveTableMeta();
     if (!meta) return;
-    $('export-label-filtered').textContent = `Hasil pencarian / filter saat ini (${formatNumber(state.totalMatches)} baris)`;
-    $('export-label-all').textContent = `Seluruh tabel (${formatNumber(meta.rowCount)} baris)`;
+    $('export-label-filtered').textContent = t('export.rows_filtered', { rows: formatNumber(state.totalMatches) });
+    $('export-label-all').textContent = t('export.rows_all', { rows: formatNumber(meta.rowCount) });
     $('dialog-export').showModal();
   }
 
@@ -2047,9 +2093,9 @@
       const safeName = meta.displayName.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() || 'export';
       const blob = new Blob([res.csv], { type: 'text/csv;charset=utf-8' });
       triggerBlobDownload(blob, `${safeName}.csv`);
-      showToast(`Export selesai: ${formatNumber(res.rowCount)} baris, ${res.columnCount} kolom.`, 'ok');
+      showToast(t('export.done_toast', { rows: formatNumber(res.rowCount), cols: res.columnCount }), 'ok');
     } catch (err) {
-      showToast('Gagal export CSV: ' + err.message, 'error');
+      showToast(t('export.failed_toast', { msg: err.message }), 'error');
     }
   }
 
@@ -2074,8 +2120,26 @@
     $('setting-auto-save').checked = s.auto_save_sqlite !== 'false';
     $('setting-gh-repo').value = s.github_repo || '';
     $('setting-gh-branch').value = s.github_branch || 'main';
-    $('setting-gh-asset').value = s.github_asset_name || 'localsql.html';
+    $('setting-gh-asset').value = resolveEffectiveAssetName(s.github_asset_name);
     $('setting-gh-autocheck').checked = s.auto_check_update !== 'false';
+    const langInfoEl = $('setting-build-lang-info');
+    if (langInfoEl) {
+      const langNames = {
+        id: 'Bahasa Indonesia',
+        en: 'English',
+        zh: '简体中文',
+        es: 'Español',
+        ja: '日本語',
+        de: 'Deutsch'
+      };
+      I18N.setRichText(
+        langInfoEl,
+        t('settings.build_lang_info', {
+          name: langNames[APP_LANG] || APP_LANG,
+          asset: DEFAULT_ASSET_NAME
+        })
+      );
+    }
     $('update-check-result').textContent = '';
     updateFsAccessStatus();
 
@@ -2093,7 +2157,7 @@
       auto_save_sqlite: $('setting-auto-save').checked ? 'true' : 'false',
       github_repo: $('setting-gh-repo').value.trim(),
       github_branch: $('setting-gh-branch').value.trim() || 'main',
-      github_asset_name: $('setting-gh-asset').value.trim() || 'localsql.html',
+      github_asset_name: resolveEffectiveAssetName($('setting-gh-asset').value),
       auto_check_update: $('setting-gh-autocheck').checked ? 'true' : 'false'
     };
 
@@ -2104,9 +2168,9 @@
       if (getActiveTableMeta()) {
         await runQuery();
       }
-      showToast('Pengaturan disimpan di SQLite.', 'ok');
+      showToast(t('settings.saved_toast'), 'ok');
     } catch (err) {
-      showToast('Gagal menyimpan pengaturan: ' + err.message, 'error');
+      showToast(t('settings.save_err', { msg: err.message }), 'error');
     }
   }
 
@@ -2117,15 +2181,17 @@
       ''
     ).replace(/\/+$/, '');
     const branch = (manual ? $('setting-gh-branch').value.trim() : state.settings.github_branch) || 'main';
-    const assetName = (manual ? $('setting-gh-asset').value.trim() : state.settings.github_asset_name) || 'localsql.html';
+    const assetName = resolveEffectiveAssetName(
+      manual ? $('setting-gh-asset').value : state.settings.github_asset_name
+    );
     const resultEl = $('update-check-result');
 
     if (!repo || !repo.includes('/')) {
-      if (manual) resultEl.textContent = 'Isi repository publik dengan format owner/repo terlebih dahulu.';
+      if (manual) resultEl.textContent = t('update.repo_required');
       return;
     }
 
-    if (manual) resultEl.textContent = 'Mengecek ke GitHub...';
+    if (manual) resultEl.textContent = t('update.checking');
 
     let remoteInfo = null;
     try {
@@ -2136,7 +2202,9 @@
         const rel = await relRes.json();
         const tag = rel.tag_name || '';
         const matchedAsset = Array.isArray(rel.assets)
-          ? rel.assets.find((a) => a.name === assetName || a.name.endsWith('.html'))
+          ? (rel.assets.find((a) => a.name === assetName) ||
+             rel.assets.find((a) => a.name === 'localsql.html') ||
+             rel.assets.find((a) => a.name.endsWith('.html')))
           : null;
         remoteInfo = {
           version: tag.replace(/^v/i, ''),
@@ -2155,7 +2223,8 @@
         );
         if (verRes.ok) {
           const vj = await verRes.json();
-          const dlPath = (vj.downloadPath || `dist/${assetName}`).replace(/^\/+/, '');
+          const mappedAsset = vj.assets && vj.assets[APP_LANG] ? vj.assets[APP_LANG] : `dist/${assetName}`;
+          const dlPath = (assetName === DEFAULT_ASSET_NAME ? mappedAsset : `dist/${assetName}` || vj.downloadPath).replace(/^\/+/, '');
           remoteInfo = {
             version: String(vj.version || '').replace(/^v/i, ''),
             tagName: 'v' + String(vj.version || ''),
@@ -2168,25 +2237,28 @@
         throw new Error(`HTTP ${relRes.status}`);
       }
     } catch (err) {
-      if (manual) resultEl.textContent = `Gagal cek update (mungkin offline): ${err.message}`;
+      if (manual) resultEl.textContent = t('update.offline_err', { msg: err.message });
       return;
     }
 
     if (!remoteInfo || !remoteInfo.version) {
-      if (manual) resultEl.textContent = 'Belum ada rilis atau version.json ditemukan di repo.';
+      if (manual) resultEl.textContent = t('update.not_found');
       return;
     }
 
     if (compareSemver(remoteInfo.version, APP_VERSION) > 0) {
       state.availableUpdate = { ...remoteInfo, assetName };
-      $('update-banner-title').textContent = `Versi baru v${remoteInfo.version} tersedia (saat ini v${APP_VERSION})`;
+      $('update-banner-title').textContent = t('update.available_title', {
+        version: remoteInfo.version,
+        current: APP_VERSION
+      });
       $('update-banner-notes').textContent = remoteInfo.notes ? '— ' + remoteInfo.notes : '';
       $('update-banner').hidden = false;
       $('btn-update-status').hidden = false;
-      $('btn-update-status').textContent = `Update v${remoteInfo.version}`;
-      if (manual) resultEl.textContent = `Update tersedia: v${remoteInfo.version}!`;
+      $('btn-update-status').textContent = t('header.update_chip', { version: remoteInfo.version });
+      if (manual) resultEl.textContent = t('update.found_status', { version: remoteInfo.version });
     } else if (manual) {
-      resultEl.textContent = `Sudah versi terbaru (v${APP_VERSION}).`;
+      resultEl.textContent = t('update.up_to_date', { version: APP_VERSION });
     }
   }
 
@@ -2195,7 +2267,7 @@
     if (!info) return;
     const btn = $('btn-download-update');
     btn.disabled = true;
-    btn.textContent = 'Mengunduh...';
+    btn.textContent = t('update.downloading');
     const saveName = info.assetName.replace(/\.html$/i, '') + `-v${info.version}.html`;
 
     for (const url of info.rawUrls || []) {
@@ -2204,21 +2276,21 @@
         if (!res.ok) continue;
         const blob = await res.blob();
         triggerBlobDownload(blob, saveName);
-        showToast(`Update ${saveName} berhasil diunduh. Gantikan file HTML lama lalu buka ulang.`, 'ok');
+        showToast(t('update.downloaded_toast', { file: saveName }), 'ok');
         btn.disabled = false;
-        btn.textContent = 'Download Update (.html)';
+        btn.textContent = t('update.download_btn');
         return;
       } catch (_e) {}
     }
 
     if (info.fallbackUrl) {
       window.open(info.fallbackUrl, '_blank', 'noopener');
-      showToast('Membuka link rilis GitHub untuk mengunduh file HTML terbaru.', 'ok');
+      showToast(t('update.opened_fallback'), 'ok');
     } else {
-      showToast('Gagal mengunduh file update secara otomatis.', 'error');
+      showToast(t('update.download_failed'), 'error');
     }
     btn.disabled = false;
-    btn.textContent = 'Download Update (.html)';
+    btn.textContent = t('update.download_btn');
   }
 
   // --- Dialog Light Dismiss Fallback (for browsers without closedBy) ---
@@ -2303,7 +2375,7 @@
       sb.hidden = nextHidden;
       const btn = $('btn-toggle-sidebar');
       btn.setAttribute('aria-expanded', String(!nextHidden));
-      const label = nextHidden ? 'Tampilkan Sidebar' : 'Sembunyikan Sidebar';
+      const label = nextHidden ? t('header.toggle_sidebar_show') : t('header.toggle_sidebar_hide');
       btn.setAttribute('title', label);
       btn.setAttribute('aria-label', label.toLowerCase());
       requestAnimationFrame(() => schedulePivotChartResize());
@@ -2410,7 +2482,10 @@
     $('btn-delete-active').addEventListener('click', () => {
       const meta = getActiveTableMeta();
       if (!meta) return;
-      $('delete-confirm-text').textContent = `Hapus tabel "${meta.displayName}" (${formatNumber(meta.rowCount)} baris) dari database SQLite di memori?`;
+      $('delete-confirm-text').textContent = t('delete.confirm_named', {
+        name: meta.displayName,
+        rows: formatNumber(meta.rowCount)
+      });
       $('dialog-delete').showModal();
     });
 
@@ -2647,14 +2722,14 @@
       state.activeDetailRow.columns.forEach((c) => {
         obj[c.label || c.name] = state.activeDetailRow.rowObj[c.name] ?? '';
       });
-      copyText(JSON.stringify(obj, null, 2), 'JSON baris');
+      copyText(JSON.stringify(obj, null, 2), t('row_detail.json_label'));
     });
     $('btn-copy-row-tsv').addEventListener('click', () => {
       if (!state.activeDetailRow) return;
       const line = state.activeDetailRow.columns
         .map((c) => String(state.activeDetailRow.rowObj[c.name] ?? '').replace(/[\t\r\n]+/g, ' '))
         .join('\t');
-      copyText(line, 'TSV baris');
+      copyText(line, t('row_detail.tsv_label'));
     });
 
     // Settings dialog
@@ -2692,9 +2767,9 @@
             $('active-table-title').textContent = res.table.displayName;
             markDirty(true);
             renderSidebar();
-            showToast('Nama tabel diperbarui.', 'ok');
+            showToast(t('rename.done_toast'), 'ok');
           } catch (err) {
-            showToast('Gagal mengubah nama: ' + err.message, 'error');
+            showToast(t('rename.err_toast', { msg: err.message }), 'error');
           }
         }
       }
@@ -2723,9 +2798,9 @@
             renderSidebar();
             updateVisibility();
           }
-          showToast(`Tabel "${meta.displayName}" dihapus.`, 'ok');
+          showToast(t('delete.done_toast', { name: meta.displayName }), 'ok');
         } catch (err) {
-          showToast('Gagal menghapus tabel: ' + err.message, 'error');
+          showToast(t('delete.err_toast', { msg: err.message }), 'error');
         }
       }
     });
@@ -2799,25 +2874,25 @@
 
     $('btn-pivot-copy').addEventListener('click', async () => {
       if (!window.LocalSqlAnalytics || !state.lastPivotSvg) {
-        showToast('Belum ada grafik pivot untuk disalin.', 'info');
+        showToast(t('pivot.no_chart_to_copy'), 'info');
         return;
       }
       const btn = $('btn-pivot-copy');
       try {
         await window.LocalSqlAnalytics.copyPngToClipboard(state.lastPivotSvg);
-        showToast('Grafik disalin ke clipboard (PNG).', 'ok');
-        btn.textContent = 'Tersalin!';
+        showToast(t('pivot.copied_png_toast'), 'ok');
+        btn.textContent = t('pivot.copied_btn');
         clearTimeout(pivotCopyLabelTimer);
         pivotCopyLabelTimer = setTimeout(() => {
-          btn.textContent = 'Copy Grafik';
+          btn.textContent = t('pivot.copy_chart');
           pivotCopyLabelTimer = null;
         }, 1500);
       } catch (_err) {
         try {
           await window.LocalSqlAnalytics.downloadPng(state.lastPivotSvg, `${getPivotExportPrefix()}-chart.png`);
-          showToast('Clipboard gambar diblokir browser — mengunduh PNG sebagai gantinya.', 'info');
+          showToast(t('pivot.clipboard_blocked_fallback'), 'info');
         } catch (dlErr) {
-          showToast('Gagal menyalin atau mengunduh grafik: ' + dlErr.message, 'error');
+          showToast(t('pivot.copy_or_dl_err', { msg: dlErr.message }), 'error');
         }
       }
     });
@@ -2828,7 +2903,7 @@
         try {
           await window.LocalSqlAnalytics.downloadPng(state.lastPivotSvg, `${getPivotExportPrefix()}-chart.png`);
         } catch (err) {
-          showToast('Gagal mengunduh PNG: ' + err.message, 'error');
+          showToast(t('pivot.dl_png_err', { msg: err.message }), 'error');
         }
       }
     });
@@ -2844,7 +2919,7 @@
       closePivotExportMenu();
       if (!window.LocalSqlAnalytics || !state.lastPivotSvg) return;
       const svgMarkup = window.LocalSqlAnalytics.getSvgMarkup(state.lastPivotSvg);
-      copyText(svgMarkup, 'Kode SVG');
+      copyText(svgMarkup, t('pivot.svg_code_label'));
     });
     $('btn-pivot-csv').addEventListener('click', exportCurrentPivotCsv);
     $('btn-toggle-pivot-chart').addEventListener('click', () => {
@@ -2853,7 +2928,7 @@
       box.hidden = nextHidden;
       const btn = $('btn-toggle-pivot-chart');
       btn.setAttribute('aria-expanded', String(!nextHidden));
-      btn.textContent = nextHidden ? 'Tampilkan Grafik' : 'Sembunyikan Grafik';
+      btn.textContent = nextHidden ? t('pivot.show_chart') : t('pivot.hide_chart');
       syncPivotChartExportButtons();
     });
     $('panel-pivot').addEventListener('scroll', closePivotExportMenu, { passive: true });
@@ -2928,6 +3003,7 @@
 
   // --- Boot ---
   async function boot() {
+    I18N.applyDomTranslations(document);
     $('app-version-pill').textContent = 'v' + APP_VERSION;
     setupDialogFallbacks();
     bindEvents();
@@ -2945,7 +3021,7 @@
         checkForUpdate(false);
       }
     } catch (err) {
-      showToast('Gagal memulai mesin SQLite: ' + err.message, 'error');
+      showToast(t('toast.boot_err', { msg: err.message }), 'error');
     }
   }
 
@@ -3011,7 +3087,7 @@
   async function loadProfile() {
     const meta = getActiveTableMeta();
     if (!meta) return;
-    $('observe-meta').textContent = 'Menganalisis...';
+    $('observe-meta').textContent = t('observe.loading');
     try {
       const res = await state.worker.call('profileTable', {
         tableName: meta.tableName,
@@ -3021,20 +3097,20 @@
       state.lastProfile = res;
       renderProfile(res);
     } catch (err) {
-      $('observe-meta').textContent = 'Error';
-      showToast('Gagal memuat observasi: ' + err.message, 'error');
+      $('observe-meta').textContent = t('common.error');
+      showToast(t('observe.load_err', { msg: err.message }), 'error');
     }
   }
 
   function renderProfile(prof) {
-    $('observe-meta').textContent = `${formatNumber(prof.rowCount)} baris • ${prof.elapsedMs} ms`;
+    $('observe-meta').textContent = t('observe.meta', { rows: formatNumber(prof.rowCount), ms: prof.elapsedMs });
     const kpi = $('observe-kpi-strip');
     kpi.textContent = '';
     [
-      ['Baris Dianalisis', formatNumber(prof.rowCount)],
-      ['Jumlah Kolom', formatNumber(prof.columnCount)],
-      ['Kelengkapan Data', prof.completenessPct + '%'],
-      ['Sel Kosong', formatNumber(prof.emptyCells)]
+      [t('observe.kpi_rows'), formatNumber(prof.rowCount)],
+      [t('observe.kpi_cols'), formatNumber(prof.columnCount)],
+      [t('observe.kpi_completeness'), prof.completenessPct + '%'],
+      [t('observe.kpi_empty'), formatNumber(prof.emptyCells)]
     ].forEach(([lbl, val]) => {
       kpi.appendChild(
         el('div', { className: 'kpi-card' }, [
@@ -3059,12 +3135,12 @@
         const s = col.numericStats;
         bodyChildren.push(
           el('div', { className: 'num-stats-grid' }, [
-            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'Min' }), el('strong', { textContent: fmt(s.min) })]),
-            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'Rata-rata' }), el('strong', { textContent: fmt(s.avg) })]),
-            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'Max' }), el('strong', { textContent: fmt(s.max) })]),
-            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'Median' }), el('strong', { textContent: fmt(s.median) })]),
-            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'P95' }), el('strong', { textContent: fmt(s.p95) })]),
-            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'Total' }), el('strong', { textContent: fmt(s.sum) })])
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: t('observe.stat_min') }), el('strong', { textContent: fmt(s.min) })]),
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: t('observe.stat_avg') }), el('strong', { textContent: fmt(s.avg) })]),
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: t('observe.stat_max') }), el('strong', { textContent: fmt(s.max) })]),
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: t('observe.stat_median') }), el('strong', { textContent: fmt(s.median) })]),
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: t('observe.stat_p95') }), el('strong', { textContent: fmt(s.p95) })]),
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: t('observe.stat_total') }), el('strong', { textContent: fmt(s.sum) })])
           ])
         );
         if (col.histogram && col.histogram.length && window.LocalSqlAnalytics) {
@@ -3075,7 +3151,11 @@
           el('div', {
             className: 'muted mono',
             style: { fontSize: '11.5px' },
-            textContent: `${col.dateRange.minDate} → ${col.dateRange.maxDate} (per ${col.dateRange.grain})`
+            textContent: t('observe.date_range', {
+              min: col.dateRange.minDate,
+              max: col.dateRange.maxDate,
+              grain: col.dateRange.grain
+            })
           })
         );
         if (col.trend && col.trend.length && window.LocalSqlAnalytics) {
@@ -3091,7 +3171,7 @@
             {
               type: 'button',
               className: 'profile-bar-btn',
-              title: `Klik untuk filter ${col.label} = "${tv.value}"`,
+              title: t('observe.filter_title', { col: col.label, val: tv.value }),
               onClick: () => drillDownToDataWithFilters([{ column: col.name, operator: 'exact', value: tv.value }])
             },
             [
@@ -3104,7 +3184,7 @@
         });
         bodyChildren.push(bars);
       } else {
-        bodyChildren.push(el('p', { className: 'muted', style: { margin: 0, fontSize: '12px' }, textContent: 'Semua sel kosong.' }));
+        bodyChildren.push(el('p', { className: 'muted', style: { margin: 0, fontSize: '12px' }, textContent: t('observe.all_empty') }));
       }
 
       grid.appendChild(
@@ -3114,9 +3194,9 @@
             el('span', { className: 'type-pill', textContent: col.type })
           ]),
           el('div', { className: 'profile-card-meta' }, [
-            el('span', { textContent: `Unik: ${formatNumber(col.distinctCount)}` }),
-            el('span', { textContent: `Terisi: ${formatNumber(col.nonEmptyCount)}` }),
-            el('span', { textContent: `Kosong: ${formatNumber(col.emptyCount)}` })
+            el('span', { textContent: t('observe.unique', { count: formatNumber(col.distinctCount) }) }),
+            el('span', { textContent: t('observe.filled', { count: formatNumber(col.nonEmptyCount) }) }),
+            el('span', { textContent: t('observe.empty', { count: formatNumber(col.emptyCount) }) })
           ]),
           ...bodyChildren
         ])
@@ -3133,7 +3213,7 @@
     colSel.textContent = '';
     valSel.textContent = '';
 
-    colSel.appendChild(el('option', { value: '', textContent: '(Tidak ada — 1D)' }));
+    colSel.appendChild(el('option', { value: '', textContent: t('pivot.cols_none') }));
 
     meta.columns.forEach((c) => {
       rowSel.appendChild(el('option', { value: c.name, textContent: `${c.label || c.name} (${c.type})` }));
@@ -3183,7 +3263,7 @@
     const cfg = getPivotConfigFromUI();
     if (!cfg.rowColumn) return;
 
-    $('pivot-meta').textContent = 'Menghitung...';
+    $('pivot-meta').textContent = t('pivot.calculating');
     try {
       const res = await state.worker.call('runPivot', {
         tableName: meta.tableName,
@@ -3192,12 +3272,12 @@
       });
       state.lastPivot = res;
       state.pivotQueryKey = cfg.scope === 'filtered' ? currentPivotFilterKey() : '__all__';
-      $('pivot-meta').textContent = `${formatNumber(res.rows.length)} grup • ${res.elapsedMs} ms`;
+      $('pivot-meta').textContent = t('pivot.meta', { groups: formatNumber(res.rows.length), ms: res.elapsedMs });
       renderPivotChartView();
       renderPivotTable(res);
     } catch (err) {
-      $('pivot-meta').textContent = 'Error';
-      showToast('Gagal menjalankan pivot: ' + err.message, 'error');
+      $('pivot-meta').textContent = t('common.error');
+      showToast(t('pivot.run_err', { msg: err.message }), 'error');
     }
   }
 
@@ -3209,7 +3289,7 @@
     }
     const fmt = window.LocalSqlAnalytics ? window.LocalSqlAnalytics.formatExact : String;
     tip.textContent =
-      (info.colKey ? `${info.rowKey} / ${info.colKey}` : info.rowKey) +
+      (info.colKey ? `${displayBucket(info.rowKey)} / ${displayBucket(info.colKey)}` : displayBucket(info.rowKey)) +
       `: ${fmt(info.value)}` +
       (info.pct != null ? ` (${info.pct}%)` : '');
     tip.hidden = false;
@@ -3263,8 +3343,8 @@
     const headRow = el('tr');
     headRow.appendChild(el('th', { scope: 'col', textContent: pivot.rowColumn }));
     if (pivot.is2D) {
-      pivot.colKeys.forEach((ck) => headRow.appendChild(el('th', { scope: 'col', className: 'pivot-cell-num', textContent: ck })));
-      headRow.appendChild(el('th', { scope: 'col', className: 'pivot-cell-num', textContent: 'Total' }));
+      pivot.colKeys.forEach((ck) => headRow.appendChild(el('th', { scope: 'col', className: 'pivot-cell-num', textContent: displayBucket(ck) })));
+      headRow.appendChild(el('th', { scope: 'col', className: 'pivot-cell-num', textContent: t('pivot.total_col') }));
     } else {
       headRow.appendChild(
         el('th', {
@@ -3283,7 +3363,7 @@
       const rowTh = el('th', {
         scope: 'row',
         className: canDrill && !r.isOther ? 'pivot-drill' : null,
-        textContent: r.rowKey,
+        textContent: displayBucket(r.rowKey),
         onClick: canDrill && !r.isOther ? () => drillDownFromPivot({ rowKey: r.rowKey }) : null
       });
       tr.appendChild(rowTh);
@@ -3306,7 +3386,7 @@
     });
 
     const footRow = el('tr');
-    footRow.appendChild(el('th', { scope: 'row', textContent: 'Grand Total' }));
+    footRow.appendChild(el('th', { scope: 'row', textContent: t('pivot.grand_total') }));
     if (pivot.is2D) {
       pivot.colKeys.forEach((ck) => {
         footRow.appendChild(el('td', { className: 'pivot-cell-num', textContent: fmt(pivot.colTotals[ck] ?? 0) }));
@@ -3327,9 +3407,9 @@
       const meta = getActiveTableMeta();
       const name = meta ? meta.displayName.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() : 'pivot';
       triggerBlobDownload(new Blob([res.csv], { type: 'text/csv;charset=utf-8' }), `${name}-pivot.csv`);
-      showToast(`Pivot diekspor (${formatNumber(res.rowCount)} baris).`, 'ok');
+      showToast(t('pivot.exported_toast', { rows: formatNumber(res.rowCount) }), 'ok');
     } catch (err) {
-      showToast('Gagal export pivot: ' + err.message, 'error');
+      showToast(t('pivot.export_err', { msg: err.message }), 'error');
     }
   }
 
@@ -3364,7 +3444,7 @@
             type: 'button',
             className: 'icon-btn icon-btn-sm icon-btn-close',
             textContent: '×',
-            'aria-label': `Hapus preset pivot ${p.name}`,
+            'aria-label': t('pivot.preset_delete_aria', { name: p.name }),
             onClick: () => deletePivotPreset(p.pivotId)
           })
         ])
@@ -3378,7 +3458,7 @@
     const inp = $('pivot-preset-name');
     const name = inp.value.trim();
     if (!name) {
-      showToast('Isi nama preset pivot terlebih dahulu.', 'error');
+      showToast(t('pivot.preset_need_name'), 'error');
       inp.focus();
       return;
     }
@@ -3392,9 +3472,9 @@
       inp.value = '';
       renderSavedPivots();
       markDirty(true);
-      showToast(`Preset pivot "${name}" disimpan.`, 'ok');
+      showToast(t('pivot.preset_saved', { name }), 'ok');
     } catch (err) {
-      showToast('Gagal menyimpan preset pivot: ' + err.message, 'error');
+      showToast(t('pivot.preset_save_err', { msg: err.message }), 'error');
     }
   }
 
@@ -3427,7 +3507,7 @@
       renderSavedPivots();
       markDirty(true);
     } catch (err) {
-      showToast('Gagal menghapus preset pivot: ' + err.message, 'error');
+      showToast(t('pivot.preset_delete_err', { msg: err.message }), 'error');
     }
   }
 
@@ -3441,7 +3521,7 @@
           type: 'button',
           className: 'sql-col-chip',
           textContent: c.name,
-          title: `Sisipkan "${c.name}" ke editor`,
+          title: t('sql.insert_col_title', { col: c.name }),
           onClick: () => insertIntoSqlEditor(`"${c.name.replace(/"/g, '""')}"`)
         })
       );
@@ -3489,13 +3569,16 @@
       const res = await state.worker.call('runReadOnlySql', { sql, maxRows: 1000 });
       state.lastSqlText = sql;
       $('btn-sql-export').disabled = res.columns.length === 0;
-      $('sql-meta').textContent =
-        `${formatNumber(res.rowCount)} baris${res.truncated ? ' (dibatasi 1.000)' : ''} • ${res.elapsedMs} ms`;
+      $('sql-meta').textContent = t('sql.meta_rows', {
+        rows: formatNumber(res.rowCount),
+        truncated: res.truncated ? t('sql.truncated') : '',
+        ms: res.elapsedMs
+      });
       renderSqlResultTable(res);
     } catch (err) {
       errEl.hidden = false;
-      errEl.textContent = err.message || 'Query gagal dijalankan.';
-      $('sql-meta').textContent = 'Error';
+      errEl.textContent = err.message || t('sql.run_err');
+      $('sql-meta').textContent = t('common.error');
     }
   }
 
@@ -3533,9 +3616,9 @@
     try {
       const res = await state.worker.call('exportSqlResultCsv', { sql, includeBom: true });
       triggerBlobDownload(new Blob([res.csv], { type: 'text/csv;charset=utf-8' }), 'sql-result.csv');
-      showToast(`Hasil SQL diekspor (${formatNumber(res.rowCount)} baris).`, 'ok');
+      showToast(t('sql.exported_toast', { rows: formatNumber(res.rowCount) }), 'ok');
     } catch (err) {
-      showToast('Gagal export hasil SQL: ' + err.message, 'error');
+      showToast(t('sql.export_err', { msg: err.message }), 'error');
     }
   }
 
@@ -3553,7 +3636,7 @@
     if (!list) return;
     list.textContent = '';
     if (state.savedQueries.length === 0) {
-      list.appendChild(el('p', { className: 'sidebar-empty', textContent: 'Belum ada query tersimpan.' }));
+      list.appendChild(el('p', { className: 'sidebar-empty', textContent: t('sql.saved_empty') }));
       return;
     }
     for (const q of state.savedQueries) {
@@ -3573,7 +3656,7 @@
             type: 'button',
             className: 'icon-btn icon-btn-sm icon-btn-close',
             textContent: '×',
-            'aria-label': `Hapus query ${q.name}`,
+            'aria-label': t('sql.delete_query_aria', { name: q.name }),
             onClick: () => deleteSavedQuery(q.queryId)
           })
         ])
@@ -3586,7 +3669,7 @@
     const name = nameInp.value.trim();
     const sqlText = $('sql-editor').value.trim();
     if (!name || !sqlText) {
-      showToast('Isi nama dan query SQL terlebih dahulu.', 'error');
+      showToast(t('sql.need_name_and_query'), 'error');
       return;
     }
     try {
@@ -3595,9 +3678,9 @@
       nameInp.value = '';
       renderSavedQueries();
       markDirty(true);
-      showToast(`Query "${name}" disimpan.`, 'ok');
+      showToast(t('sql.saved_toast', { name }), 'ok');
     } catch (err) {
-      showToast('Gagal menyimpan query: ' + err.message, 'error');
+      showToast(t('sql.save_err', { msg: err.message }), 'error');
     }
   }
 
@@ -3608,7 +3691,7 @@
       renderSavedQueries();
       markDirty(true);
     } catch (err) {
-      showToast('Gagal menghapus query: ' + err.message, 'error');
+      showToast(t('sql.delete_err', { msg: err.message }), 'error');
     }
   }
 
