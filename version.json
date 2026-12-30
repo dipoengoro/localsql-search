@@ -1,7 +1,7 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "releasedAt": "2026-12-30",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
-  "notes": "Dukungan hak tulis langsung .sqlite (File System Access API, Ctrl+S, auto-save), serta perbaikan bug banner update & atribut [hidden]."
+  "notes": "Pilihan header kolom saat import CSV: Baris Pertama, Default (col_1, col_2, ...), atau Isi Sendiri (dengan opsi lewati/simpan baris 1)."
 }
