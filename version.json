@@ -1,7 +1,7 @@
 {
-  "version": "1.2.3",
+  "version": "1.2.4",
   "releasedAt": "2026-12-30",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
-  "notes": "Custom scrollbar ramping adaptif terang/gelap (dengan mode high-contrast) serta feedback background merah pada tombol tutup (×) modal & popover."
+  "notes": "Perbaikan reset visibilitas/lebar kolom, hover & klik merah konsisten pada semua aksi hapus/reset, serta baris search lebih besar dan seragam (42px)."
 }
