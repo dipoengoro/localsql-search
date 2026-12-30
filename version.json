@@ -1,7 +1,7 @@
 {
-  "version": "1.4.7",
+  "version": "1.4.8",
   "releasedAt": "2026-12-30",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
-  "notes": "Auto-crop otomatis berbasis bounding box SVG (padding 20px) saat menyalin atau mengunduh grafik Pivot & Chart agar ruang kosong di sekitar donut/grafik ikut terpotong rapi."
+  "notes": "Perbaikan audit UI/UX & aksesibilitas: sinkronisasi otomatis Pivot & Chart dengan filter/search, Ctrl+F sadar-tab, re-render grafik saat ganti tema/resize, feedback tombol Copy Grafik tahan klik cepat, pesan kosong saat semua kolom disembunyikan, dan navigasi keyboard baris tabel."
 }

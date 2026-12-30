@@ -58,6 +58,12 @@
       const osDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
       sysLabel.textContent = `Sistem (${osDark ? 'Gelap' : 'Terang'})`;
     }
+    requestAnimationFrame(() => {
+      if (state.lastPivot && state.activeTab === 'tab-pivot') {
+        const box = $('pivot-chart-box');
+        if (box && !box.hidden) renderPivotChartView();
+      }
+    });
   }
 
   function $(id) {
@@ -253,6 +259,7 @@
     activeTab: 'tab-data',
     lastProfile: null,
     lastPivot: null,
+    pivotQueryKey: '',
     pivotChartType: 'bar',
     lastPivotSvg: null,
     pivots: [],
@@ -263,6 +270,58 @@
   };
 
   let searchDebounceTimer = null;
+  let pivotCopyLabelTimer = null;
+  let pivotResizeTimer = null;
+
+  function currentPivotFilterKey() {
+    return JSON.stringify(currentFilterPayload());
+  }
+
+  function positionPivotExportMenu() {
+    const split = $('pivot-export-split');
+    const menu = $('pivot-export-menu');
+    if (!split || !menu) return;
+    const r = split.getBoundingClientRect();
+    const menuW = menu.offsetWidth || 180;
+    const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, r.right - menuW));
+    const top = Math.min(window.innerHeight - 130, r.bottom + 4);
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+  }
+
+  function closePivotExportMenu() {
+    const menu = $('pivot-export-menu');
+    const caret = $('btn-pivot-export-more');
+    if (!menu) return;
+    if (typeof menu.hidePopover === 'function') {
+      try { menu.hidePopover(); } catch (_e) {}
+    }
+    menu.classList.remove(':popover-open');
+    if (caret) caret.setAttribute('aria-expanded', 'false');
+  }
+
+  function syncPivotChartExportButtons() {
+    const box = $('pivot-chart-box');
+    const disabled = !state.lastPivotSvg || (box && box.hidden);
+    const copyBtn = $('btn-pivot-copy');
+    const moreBtn = $('btn-pivot-export-more');
+    if (copyBtn) copyBtn.disabled = disabled;
+    if (moreBtn) moreBtn.disabled = disabled;
+    if (disabled) closePivotExportMenu();
+  }
+
+  function schedulePivotChartResize() {
+    if (!state.lastPivot || state.activeTab !== 'tab-pivot') return;
+    const box = $('pivot-chart-box');
+    if (!box || box.hidden) return;
+    clearTimeout(pivotResizeTimer);
+    pivotResizeTimer = setTimeout(() => {
+      pivotResizeTimer = null;
+      if (state.lastPivot && state.activeTab === 'tab-pivot' && !$('pivot-chart-box').hidden) {
+        renderPivotChartView();
+      }
+    }, 120);
+  }
 
   function getActiveTableMeta() {
     return state.tables.find((t) => t.tableName === state.activeTable) || null;
@@ -441,6 +500,7 @@
     populateSqlHelper(meta);
     state.lastProfile = null;
     state.lastPivot = null;
+    state.pivotQueryKey = '';
     renderSidebar();
     updateVisibility();
     $('active-table-title').textContent = meta.displayName;
@@ -638,7 +698,17 @@
     }
     thead.appendChild(headRow);
 
-    if (!rows.length || !colsToRender.length) {
+    if (!colsToRender.length) {
+      $('table-empty-message').textContent = 'Semua kolom sedang disembunyikan.';
+      $('btn-reset-search-empty').hidden = true;
+      $('btn-show-all-cols-empty').hidden = false;
+      emptyRes.hidden = false;
+      return;
+    }
+    if (!rows.length) {
+      $('table-empty-message').textContent = 'Tidak ada baris yang cocok dengan pencarian atau filter saat ini.';
+      $('btn-reset-search-empty').hidden = false;
+      $('btn-show-all-cols-empty').hidden = true;
       emptyRes.hidden = false;
       return;
     }
@@ -650,9 +720,16 @@
 
     rows.forEach((rowObj, idx) => {
       const tr = el('tr', {
+        tabindex: '0',
         onClick: (e) => {
           const td = e.target.closest('td[data-col]');
           openRowDetail(rowObj, startIndex + idx + 1, td ? td.getAttribute('data-col') : '', idx);
+        },
+        onKeydown: (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openRowDetail(rowObj, startIndex + idx + 1, '', idx);
+          }
         }
       });
       tr.appendChild(
@@ -2195,6 +2272,25 @@
           btn.addEventListener('click', () => pop.classList.remove(':popover-open'));
         });
       });
+
+      const closeAllFallbackPopovers = () => {
+        ['column-popover', 'views-popover', 'pivot-export-menu'].forEach((id) => {
+          const pop = $(id);
+          if (pop) pop.classList.remove(':popover-open');
+        });
+        const caret = $('btn-pivot-export-more');
+        if (caret) caret.setAttribute('aria-expanded', 'false');
+      };
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('[popover]')) {
+          closeAllFallbackPopovers();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAllFallbackPopovers();
+      });
     }
   }
 
@@ -2210,6 +2306,7 @@
       const label = nextHidden ? 'Tampilkan Sidebar' : 'Sembunyikan Sidebar';
       btn.setAttribute('title', label);
       btn.setAttribute('aria-label', label.toLowerCase());
+      requestAnimationFrame(() => schedulePivotChartResize());
     });
 
     // Header actions
@@ -2358,13 +2455,19 @@
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && getActiveTableMeta()) {
+        if (state.activeTab === 'tab-data') {
+          e.preventDefault();
+          $('search-input').focus();
+          $('search-input').select();
+        } else if (state.activeTab === 'tab-observe') {
+          e.preventDefault();
+          $('observe-col-filter').focus();
+          $('observe-col-filter').select();
+        }
+      } else if (e.key === '/' && document.activeElement === document.body && state.activeTab === 'tab-data' && getActiveTableMeta()) {
         e.preventDefault();
         $('search-input').focus();
-        $('search-input').select();
-      } else if (e.key === '/' && document.activeElement === document.body && getActiveTableMeta()) {
-        e.preventDefault();
-        $('search-input').focus();
-      } else if (e.altKey && getActiveTableMeta()) {
+      } else if (e.altKey && state.activeTab === 'tab-data' && getActiveTableMeta()) {
         const k = e.key.toLowerCase();
         if (k === 'c') { e.preventDefault(); $('opt-case').click(); }
         if (k === 'w') { e.preventDefault(); $('opt-word').click(); }
@@ -2409,6 +2512,9 @@
       renderFilterRows();
       state.page = 1;
       runQuery();
+    });
+    $('btn-show-all-cols-empty').addEventListener('click', () => {
+      bulkUpdateColumns((cols) => cols.forEach((c) => { c.visible = true; }));
     });
 
     // Export button
@@ -2678,24 +2784,6 @@
     });
     const pivotExportMenu = $('pivot-export-menu');
     const pivotExportCaret = $('btn-pivot-export-more');
-    function positionPivotExportMenu() {
-      const split = $('pivot-export-split');
-      if (!split || !pivotExportMenu) return;
-      const r = split.getBoundingClientRect();
-      const menuW = pivotExportMenu.offsetWidth || 180;
-      const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, r.right - menuW));
-      const top = Math.min(window.innerHeight - 130, r.bottom + 4);
-      pivotExportMenu.style.left = `${left}px`;
-      pivotExportMenu.style.top = `${top}px`;
-    }
-    function closePivotExportMenu() {
-      if (!pivotExportMenu) return;
-      if (typeof pivotExportMenu.hidePopover === 'function') {
-        try { pivotExportMenu.hidePopover(); } catch (_e) {}
-      }
-      pivotExportMenu.classList.remove(':popover-open');
-      if (pivotExportCaret) pivotExportCaret.setAttribute('aria-expanded', 'false');
-    }
     if (pivotExportMenu) {
       pivotExportMenu.addEventListener('toggle', (e) => {
         const isOpen = e.newState === 'open';
@@ -2718,9 +2806,12 @@
       try {
         await window.LocalSqlAnalytics.copyPngToClipboard(state.lastPivotSvg);
         showToast('Grafik disalin ke clipboard (PNG).', 'ok');
-        const prev = btn.textContent;
         btn.textContent = 'Tersalin!';
-        setTimeout(() => { btn.textContent = prev; }, 1500);
+        clearTimeout(pivotCopyLabelTimer);
+        pivotCopyLabelTimer = setTimeout(() => {
+          btn.textContent = 'Copy Grafik';
+          pivotCopyLabelTimer = null;
+        }, 1500);
       } catch (_err) {
         try {
           await window.LocalSqlAnalytics.downloadPng(state.lastPivotSvg, `${getPivotExportPrefix()}-chart.png`);
@@ -2749,16 +2840,11 @@
       }
     });
 
-    $('btn-pivot-copy-svg').addEventListener('click', async () => {
+    $('btn-pivot-copy-svg').addEventListener('click', () => {
       closePivotExportMenu();
       if (!window.LocalSqlAnalytics || !state.lastPivotSvg) return;
       const svgMarkup = window.LocalSqlAnalytics.getSvgMarkup(state.lastPivotSvg);
-      try {
-        await navigator.clipboard.writeText(svgMarkup);
-        showToast('Kode SVG disalin ke clipboard.', 'ok');
-      } catch (err) {
-        showToast('Gagal menyalin kode SVG: ' + err.message, 'error');
-      }
+      copyText(svgMarkup, 'Kode SVG');
     });
     $('btn-pivot-csv').addEventListener('click', exportCurrentPivotCsv);
     $('btn-toggle-pivot-chart').addEventListener('click', () => {
@@ -2768,7 +2854,9 @@
       const btn = $('btn-toggle-pivot-chart');
       btn.setAttribute('aria-expanded', String(!nextHidden));
       btn.textContent = nextHidden ? 'Tampilkan Grafik' : 'Sembunyikan Grafik';
+      syncPivotChartExportButtons();
     });
+    $('panel-pivot').addEventListener('scroll', closePivotExportMenu, { passive: true });
 
     // Scroll outer #panel-pivot until #pivot-table-wrap hits top, then scroll inner table
     $('pivot-table-wrap').addEventListener(
@@ -2812,6 +2900,22 @@
         applyColorScheme(e.newValue || 'system');
       }
     });
+
+    window.addEventListener('resize', () => {
+      closePivotExportMenu();
+      schedulePivotChartResize();
+    });
+
+    if (window.matchMedia) {
+      const mqDark = window.matchMedia('(prefers-color-scheme: dark)');
+      if (typeof mqDark.addEventListener === 'function') {
+        mqDark.addEventListener('change', () => {
+          if ((state.settings.theme || 'system') === 'system') {
+            applyColorScheme('system');
+          }
+        });
+      }
+    }
 
     // Warn before closing tab with unsaved DB changes
     window.addEventListener('beforeunload', (e) => {
@@ -2867,7 +2971,9 @@
     if (tabId === 'tab-observe') {
       loadProfile();
     } else if (tabId === 'tab-pivot') {
-      if (!state.lastPivot) runPivot();
+      const scope = $('pivot-scope').value || 'filtered';
+      const expectedKey = scope === 'filtered' ? currentPivotFilterKey() : '__all__';
+      if (!state.lastPivot || state.pivotQueryKey !== expectedKey) runPivot();
       else renderPivotChartView();
     }
   }
@@ -3085,6 +3191,7 @@
         ...currentFilterPayload()
       });
       state.lastPivot = res;
+      state.pivotQueryKey = cfg.scope === 'filtered' ? currentPivotFilterKey() : '__all__';
       $('pivot-meta').textContent = `${formatNumber(res.rows.length)} grup • ${res.elapsedMs} ms`;
       renderPivotChartView();
       renderPivotTable(res);
@@ -3106,8 +3213,12 @@
       `: ${fmt(info.value)}` +
       (info.pct != null ? ` (${info.pct}%)` : '');
     tip.hidden = false;
-    tip.style.left = Math.min(window.innerWidth - 270, x + 12) + 'px';
-    tip.style.top = Math.max(8, y - 36) + 'px';
+    const tipW = tip.offsetWidth || 200;
+    const tipH = tip.offsetHeight || 32;
+    const left = x + 12 + tipW > window.innerWidth - 8 ? Math.max(8, x - tipW - 12) : Math.max(8, x + 12);
+    const top = Math.max(8, Math.min(window.innerHeight - tipH - 8, y - tipH - 8));
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
   }
 
   function drillDownFromPivot(info) {
@@ -3137,6 +3248,7 @@
       onHover: handleChartTooltip,
       onDrillDown: drillDownFromPivot
     });
+    syncPivotChartExportButtons();
   }
 
   function renderPivotTable(pivot) {

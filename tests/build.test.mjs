@@ -27,6 +27,12 @@ test('dist/localsql.html is a self-contained classic HTML file with matching ver
   assert.ok(html.includes('scrollbar-color:') && html.includes('.icon-btn-close:active'), 'Custom scrollbar dan feedback merah tombol close modal harus ada di bundle');
   assert.ok(html.includes('LocalSqlAnalytics') && html.includes('id="workspace-tablist"'), 'Fitur Observasi, Pivot & Chart, dan Tab Workspace harus ada di bundle');
   assert.ok(html.includes('copyPngToClipboard') && html.includes('id="pivot-export-menu"'), 'Tombol Copy Grafik dan dropdown PNG/SVG harus ada di bundle');
+  assert.ok(
+    html.includes('btn-show-all-cols-empty') &&
+      html.includes('syncPivotChartExportButtons') &&
+      html.includes('currentPivotFilterKey'),
+    'Perbaikan audit UI/UX & aksesibilitas harus ada di bundle'
+  );
   assert.ok(html.includes('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,'), 'Inline SVG favicon harus ada di bundle');
   assert.ok(html.includes('showOpenFilePicker') && html.includes('showSaveFilePicker'), 'Dukungan File System Access API harus ada di bundle');
   assert.ok(html.length < 5 * 1024 * 1024, 'Ukuran bundle harus < 5 MB');
