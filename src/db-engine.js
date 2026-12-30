@@ -20,7 +20,7 @@
 
   const DEFAULT_SETTINGS = {
     theme: 'system',
-    github_repo: '',
+    github_repo: 'dipoengoro/localsql-search',
     github_branch: 'main',
     github_asset_name: 'localsql.html',
     auto_check_update: 'true',

@@ -35,11 +35,11 @@ npm test        # menjalankan unit test engine & validasi bundle
 
 ## Setup Auto-Update dari Repo GitHub Publik
 
-Aplikasi dapat mengecek versi terbaru otomatis saat laptop online (dan tetap bekerja penuh saat offline). Karena browser membatasi `file:///` menimpa dirinya sendiri secara diam-diam, saat update tersedia akan muncul banner dengan tombol **Download Update (.html)** — file `.sqlite` Anda tidak terpengaruh sama sekali.
+Aplikasi dapat mengecek versi terbaru otomatis saat laptop online (dan tetap bekerja penuh saat offline). Default repository sudah diarahkan ke `dipoengoro/localsql-search`. Karena browser membatasi `file:///` menimpa dirinya sendiri secara diam-diam, saat update tersedia akan muncul banner dengan tombol **Download Update (.html)** — file `.sqlite` Anda tidak terpengaruh sama sekali.
 
-1. Push proyek ini (termasuk `version.json` dan `dist/localsql.html`) ke repository GitHub publik (`owner/repo`).
+1. Push proyek ini (termasuk `version.json` dan `dist/localsql.html`) ke repository GitHub publik (default: `dipoengoro/localsql-search`).
 2. Untuk merilis versi baru:
    - Naikkan `version` di `package.json` dan `version.json`.
    - Jalankan `npm run build` lalu commit & push.
    - *(Opsional tapi disarankan)* Buat GitHub Release dengan tag `v1.0.1` dan lampirkan `dist/localsql.html`.
-3. Di aplikasi, buka **Pengaturan → Auto-Update GitHub**, isi `owner/repo`, simpan pengaturan (ikut tersimpan di `.sqlite`), lalu klik **Cek Update Sekarang**.
+3. Di aplikasi, buka **Pengaturan → Auto-Update GitHub**, repo sudah terisi `dipoengoro/localsql-search` (bisa diubah jika di-fork), simpan pengaturan (ikut tersimpan di `.sqlite`), lalu klik **Cek Update Sekarang**.
