@@ -1,7 +1,7 @@
 {
-  "version": "1.4.0",
+  "version": "1.4.1",
   "releasedAt": "2026-12-30",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
-  "notes": "Tahap 2: Panel Observasi Data (profil kolom, statistik angka + histogram, tren tanggal, Top 10 bar klik-untuk-filter), Pivot Table 1D/2D + Pivot Chart SVG (Bar/Horizontal/Line/Donut, download PNG/SVG, export CSV, preset pivot), dan SQL Console read-only."
+  "notes": "Menambahkan favicon SVG inline (tab browser) dan logo brand LocalSQL Search pada header serta halaman awal."
 }
