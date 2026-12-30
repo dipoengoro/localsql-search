@@ -1,7 +1,7 @@
 {
-  "version": "1.4.2",
+  "version": "1.4.3",
   "releasedAt": "2026-12-30",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
-  "notes": "Tombol shrink/expand sidebar digabung ke ikon logo LocalSQL Search (berubah otomatis saat di-hover)."
+  "notes": "Perbaikan scroll tabel di bawah Pivot & Chart agar tampil penuh tanpa terjepit, ditambah tombol Sembunyikan/Tampilkan Grafik."
 }
