@@ -32,6 +32,7 @@ const dbEngineJs = readUtf8('src/db-engine.js');
 const workerJs = readUtf8('src/worker.js');
 const htmlTemplate = readUtf8('src/index.html');
 const stylesCss = readUtf8('src/styles.css');
+const analyticsUiJs = readUtf8('src/analytics-ui.js');
 const appJs = readUtf8('src/app.js');
 
 const combinedWorker = [
@@ -41,12 +42,17 @@ const combinedWorker = [
   workerJs
 ].join('\n;\n');
 
+const combinedApp = [
+  analyticsUiJs,
+  appJs
+].join('\n;\n');
+
 // Use function replacers so `$&` or `$$` in vendor code is never interpreted by String.replace
 const outputHtml = htmlTemplate
   .replace('/*__INLINE_CSS__*/', () => escapeClosingStyle(stylesCss))
   .replace('/*__INLINE_WORKER__*/', () => escapeClosingScript(combinedWorker))
   .replace('/*__APP_VERSION__*/', () => pkg.version)
-  .replace('/*__INLINE_APP_JS__*/', () => escapeClosingScript(appJs));
+  .replace('/*__INLINE_APP_JS__*/', () => escapeClosingScript(combinedApp));
 
 const distDir = path.join(rootDir, 'dist');
 fs.mkdirSync(distDir, { recursive: true });

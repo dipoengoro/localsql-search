@@ -250,6 +250,14 @@
     activeDetailRow: null,
     availableUpdate: null,
     views: [],
+    activeTab: 'tab-data',
+    lastProfile: null,
+    lastPivot: null,
+    pivotChartType: 'bar',
+    lastPivotSvg: null,
+    pivots: [],
+    savedQueries: [],
+    lastSqlText: '',
     colSearchQuery: '',
     filterIdCounter: 1
   };
@@ -429,13 +437,22 @@
     state.worker.call('setSettings', { active_table: tableName }).catch(() => {});
 
     populateSearchColumnOptions(meta);
+    populatePivotControls(meta);
+    populateSqlHelper(meta);
+    state.lastProfile = null;
+    state.lastPivot = null;
     renderSidebar();
     updateVisibility();
     $('active-table-title').textContent = meta.displayName;
     $('active-table-meta').textContent = `${formatNumber(meta.rowCount)} baris • ${meta.columns.length} kolom • ±${formatBytes(meta.approxBytes)}`;
     updateColumnCountBadge(meta);
     renderColumnManager();
-    await Promise.all([runQuery(), refreshSavedViews(tableName)]);
+    await Promise.all([runQuery(), refreshSavedViews(tableName), refreshSavedPivots(tableName), refreshSavedQueries()]);
+    if (state.activeTab === 'tab-observe') {
+      loadProfile();
+    } else if (state.activeTab === 'tab-pivot') {
+      runPivot();
+    }
   }
 
   function populateSearchColumnOptions(meta) {
@@ -2604,6 +2621,88 @@
       $('dialog-row-detail').returnValue = '';
     });
 
+    // --- Phase 2: Workspace Tabs, Observasi, Pivot & Chart, SQL Console ---
+    const tabs = Array.from(document.querySelectorAll('#workspace-tablist [role="tab"]'));
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => switchWorkspaceTab(tab.id));
+      tab.addEventListener('keydown', (e) => {
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = tabs.length - 1;
+        if (nextIdx !== -1) {
+          e.preventDefault();
+          tabs[nextIdx].focus();
+          switchWorkspaceTab(tabs[nextIdx].id);
+        }
+      });
+    });
+
+    // Observasi events
+    $('observe-scope').addEventListener('change', loadProfile);
+    $('btn-observe-refresh').addEventListener('click', loadProfile);
+    $('observe-col-filter').addEventListener('input', () => {
+      if (state.lastProfile) renderProfile(state.lastProfile);
+    });
+
+    // Pivot & Chart events
+    ['pivot-scope', 'pivot-row-col', 'pivot-row-grain', 'pivot-col-col', 'pivot-col-grain', 'pivot-agg', 'pivot-val-col', 'pivot-sort', 'pivot-top-rows'].forEach((id) => {
+      $(id).addEventListener('change', () => {
+        syncPivotFormVisibility();
+        runPivot();
+      });
+    });
+    document.querySelectorAll('.chart-type-switch .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.pivotChartType = btn.getAttribute('data-chart') || 'bar';
+        document.querySelectorAll('.chart-type-switch .seg-btn').forEach((b) => {
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+        renderPivotChartView();
+      });
+    });
+    $('btn-save-pivot').addEventListener('click', savePivotPreset);
+    $('pivot-preset-name').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); savePivotPreset(); }
+    });
+    $('btn-pivot-svg').addEventListener('click', () => {
+      const meta = getActiveTableMeta();
+      const name = meta ? meta.displayName.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() : 'pivot';
+      if (window.LocalSqlAnalytics && state.lastPivotSvg) {
+        window.LocalSqlAnalytics.downloadSvg(state.lastPivotSvg, `${name}-chart.svg`);
+      }
+    });
+    $('btn-pivot-png').addEventListener('click', async () => {
+      const meta = getActiveTableMeta();
+      const name = meta ? meta.displayName.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() : 'pivot';
+      if (window.LocalSqlAnalytics && state.lastPivotSvg) {
+        try {
+          await window.LocalSqlAnalytics.downloadPng(state.lastPivotSvg, `${name}-chart.png`);
+        } catch (err) {
+          showToast('Gagal mengunduh PNG: ' + err.message, 'error');
+        }
+      }
+    });
+    $('btn-pivot-csv').addEventListener('click', exportCurrentPivotCsv);
+
+    // SQL Console events
+    $('btn-sql-run').addEventListener('click', runSqlConsole);
+    $('sql-editor').addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        runSqlConsole();
+      }
+    });
+    $('btn-sql-export').addEventListener('click', exportSqlConsoleCsv);
+    $('btn-sql-save').addEventListener('click', saveCurrentQuery);
+    $('sql-save-name').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); saveCurrentQuery(); }
+    });
+    document.querySelectorAll('.sql-tpl-btn').forEach((btn) => {
+      btn.addEventListener('click', () => applySqlTemplate(btn.getAttribute('data-tpl')));
+    });
+
     // Cross-tab theme sync
     window.addEventListener('storage', (e) => {
       if (e.key === STORAGE_THEME_KEY) {
@@ -2640,6 +2739,661 @@
       }
     } catch (err) {
       showToast('Gagal memulai mesin SQLite: ' + err.message, 'error');
+    }
+  }
+
+  // --- Phase 2: Tabs, Observasi, Pivot & Chart, SQL Console ---
+  function switchWorkspaceTab(tabId) {
+    state.activeTab = tabId;
+    const panelMap = {
+      'tab-data': 'panel-data',
+      'tab-observe': 'panel-observe',
+      'tab-pivot': 'panel-pivot',
+      'tab-sql': 'panel-sql'
+    };
+    document.querySelectorAll('#workspace-tablist [role="tab"]').forEach((tab) => {
+      const selected = tab.id === tabId;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.setAttribute('tabindex', selected ? '0' : '-1');
+    });
+    Object.entries(panelMap).forEach(([tId, pId]) => {
+      const panel = $(pId);
+      if (panel) panel.hidden = tId !== tabId;
+    });
+
+    if (tabId === 'tab-observe') {
+      loadProfile();
+    } else if (tabId === 'tab-pivot') {
+      if (!state.lastPivot) runPivot();
+      else renderPivotChartView();
+    }
+  }
+
+  function currentFilterPayload() {
+    return {
+      search: state.search,
+      searchColumn: state.searchColumn,
+      searchOptions: state.searchOptions,
+      filters: state.filters,
+      filterLogic: state.filterLogic,
+      visibleColumnsOnly: state.settings.search_visible_only === 'true'
+    };
+  }
+
+  function drillDownToDataWithFilters(newFilters) {
+    state.filters = newFilters.map((f) => ({
+      id: state.filterIdCounter++,
+      column: f.column,
+      operator: f.operator || 'exact',
+      value: f.value == null ? '' : f.value,
+      caseSensitive: f.caseSensitive !== false
+    }));
+    state.filterLogic = 'AND';
+    $('filter-logic-select').value = 'AND';
+    $('filter-panel').hidden = false;
+    $('btn-toggle-filters').setAttribute('aria-expanded', 'true');
+    renderFilterRows();
+    state.page = 1;
+    switchWorkspaceTab('tab-data');
+    runQuery();
+  }
+
+  // --- Observasi ---
+  async function loadProfile() {
+    const meta = getActiveTableMeta();
+    if (!meta) return;
+    $('observe-meta').textContent = 'Menganalisis...';
+    try {
+      const res = await state.worker.call('profileTable', {
+        tableName: meta.tableName,
+        scope: $('observe-scope').value || 'filtered',
+        ...currentFilterPayload()
+      });
+      state.lastProfile = res;
+      renderProfile(res);
+    } catch (err) {
+      $('observe-meta').textContent = 'Error';
+      showToast('Gagal memuat observasi: ' + err.message, 'error');
+    }
+  }
+
+  function renderProfile(prof) {
+    $('observe-meta').textContent = `${formatNumber(prof.rowCount)} baris • ${prof.elapsedMs} ms`;
+    const kpi = $('observe-kpi-strip');
+    kpi.textContent = '';
+    [
+      ['Baris Dianalisis', formatNumber(prof.rowCount)],
+      ['Jumlah Kolom', formatNumber(prof.columnCount)],
+      ['Kelengkapan Data', prof.completenessPct + '%'],
+      ['Sel Kosong', formatNumber(prof.emptyCells)]
+    ].forEach(([lbl, val]) => {
+      kpi.appendChild(
+        el('div', { className: 'kpi-card' }, [
+          el('span', { className: 'kpi-label', textContent: lbl }),
+          el('strong', { className: 'kpi-value', textContent: val })
+        ])
+      );
+    });
+
+    const grid = $('observe-grid');
+    grid.textContent = '';
+    const filterQ = ($('observe-col-filter').value || '').trim().toLowerCase();
+    const fmt = (n) => (window.LocalSqlAnalytics ? window.LocalSqlAnalytics.formatExact(n) : String(n));
+
+    for (const col of prof.columns) {
+      if (filterQ && !col.label.toLowerCase().includes(filterQ) && !col.name.toLowerCase().includes(filterQ)) {
+        continue;
+      }
+
+      const bodyChildren = [];
+      if (col.numericStats) {
+        const s = col.numericStats;
+        bodyChildren.push(
+          el('div', { className: 'num-stats-grid' }, [
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'Min' }), el('strong', { textContent: fmt(s.min) })]),
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'Rata-rata' }), el('strong', { textContent: fmt(s.avg) })]),
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'Max' }), el('strong', { textContent: fmt(s.max) })]),
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'Median' }), el('strong', { textContent: fmt(s.median) })]),
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'P95' }), el('strong', { textContent: fmt(s.p95) })]),
+            el('div', { className: 'num-stat-box' }, [el('span', { textContent: 'Total' }), el('strong', { textContent: fmt(s.sum) })])
+          ])
+        );
+        if (col.histogram && col.histogram.length && window.LocalSqlAnalytics) {
+          bodyChildren.push(window.LocalSqlAnalytics.renderMiniHistogram(col.histogram));
+        }
+      } else if (col.dateRange) {
+        bodyChildren.push(
+          el('div', {
+            className: 'muted mono',
+            style: { fontSize: '11.5px' },
+            textContent: `${col.dateRange.minDate} → ${col.dateRange.maxDate} (per ${col.dateRange.grain})`
+          })
+        );
+        if (col.trend && col.trend.length && window.LocalSqlAnalytics) {
+          bodyChildren.push(window.LocalSqlAnalytics.renderMiniTrend(col.trend));
+        }
+      } else if (col.topValues && col.topValues.length > 0) {
+        const maxCnt = Math.max(1, col.topValues[0].count);
+        const bars = el('div', { className: 'profile-bars' });
+        col.topValues.forEach((tv) => {
+          const wPct = Math.max(3, Math.round((tv.count / maxCnt) * 100));
+          const btn = el(
+            'button',
+            {
+              type: 'button',
+              className: 'profile-bar-btn',
+              title: `Klik untuk filter ${col.label} = "${tv.value}"`,
+              onClick: () => drillDownToDataWithFilters([{ column: col.name, operator: 'exact', value: tv.value }])
+            },
+            [
+              el('span', { className: 'profile-bar-fill', style: { width: wPct + '%' } }),
+              el('span', { className: 'profile-bar-label', textContent: tv.value }),
+              el('span', { className: 'profile-bar-count', textContent: `${formatNumber(tv.count)} (${tv.pct}%)` })
+            ]
+          );
+          bars.appendChild(btn);
+        });
+        bodyChildren.push(bars);
+      } else {
+        bodyChildren.push(el('p', { className: 'muted', style: { margin: 0, fontSize: '12px' }, textContent: 'Semua sel kosong.' }));
+      }
+
+      grid.appendChild(
+        el('article', { className: 'profile-card' }, [
+          el('div', { className: 'profile-card-head' }, [
+            el('span', { className: 'profile-card-title', textContent: col.label, title: col.label }),
+            el('span', { className: 'type-pill', textContent: col.type })
+          ]),
+          el('div', { className: 'profile-card-meta' }, [
+            el('span', { textContent: `Unik: ${formatNumber(col.distinctCount)}` }),
+            el('span', { textContent: `Terisi: ${formatNumber(col.nonEmptyCount)}` }),
+            el('span', { textContent: `Kosong: ${formatNumber(col.emptyCount)}` })
+          ]),
+          ...bodyChildren
+        ])
+      );
+    }
+  }
+
+  // --- Pivot & Chart ---
+  function populatePivotControls(meta) {
+    const rowSel = $('pivot-row-col');
+    const colSel = $('pivot-col-col');
+    const valSel = $('pivot-val-col');
+    rowSel.textContent = '';
+    colSel.textContent = '';
+    valSel.textContent = '';
+
+    colSel.appendChild(el('option', { value: '', textContent: '(Tidak ada — 1D)' }));
+
+    meta.columns.forEach((c) => {
+      rowSel.appendChild(el('option', { value: c.name, textContent: `${c.label || c.name} (${c.type})` }));
+      colSel.appendChild(el('option', { value: c.name, textContent: `${c.label || c.name} (${c.type})` }));
+      valSel.appendChild(el('option', { value: c.name, textContent: `${c.label || c.name} (${c.type})` }));
+    });
+
+    const preferredRow = meta.columns.find((c) => c.type === 'text' || c.type === 'boolean') || meta.columns[0];
+    if (preferredRow) rowSel.value = preferredRow.name;
+    const preferredNum = meta.columns.find((c) => c.type === 'number') || meta.columns[0];
+    if (preferredNum) valSel.value = preferredNum.name;
+
+    syncPivotFormVisibility();
+  }
+
+  function syncPivotFormVisibility() {
+    const meta = getActiveTableMeta();
+    if (!meta) return;
+    const rowColMeta = meta.columns.find((c) => c.name === $('pivot-row-col').value);
+    const colColMeta = meta.columns.find((c) => c.name === $('pivot-col-col').value);
+    $('pivot-row-grain-wrap').hidden = !rowColMeta || rowColMeta.type !== 'date';
+    $('pivot-col-grain-wrap').hidden = !colColMeta || colColMeta.type !== 'date';
+    $('pivot-val-col-wrap').hidden = $('pivot-agg').value === 'count';
+  }
+
+  function getPivotConfigFromUI() {
+    const meta = getActiveTableMeta();
+    const rowColMeta = meta && meta.columns.find((c) => c.name === $('pivot-row-col').value);
+    const colColMeta = meta && meta.columns.find((c) => c.name === $('pivot-col-col').value);
+    return {
+      scope: $('pivot-scope').value || 'filtered',
+      rowColumn: $('pivot-row-col').value,
+      rowDateGrain: rowColMeta && rowColMeta.type === 'date' ? $('pivot-row-grain').value : 'none',
+      colColumn: $('pivot-col-col').value,
+      colDateGrain: colColMeta && colColMeta.type === 'date' ? $('pivot-col-grain').value : 'none',
+      agg: $('pivot-agg').value || 'count',
+      valueColumn: $('pivot-val-col').value,
+      sortBy: $('pivot-sort').value || 'total_desc',
+      topRows: parseInt($('pivot-top-rows').value, 10) || 30,
+      chartType: state.pivotChartType
+    };
+  }
+
+  async function runPivot() {
+    const meta = getActiveTableMeta();
+    if (!meta || !meta.columns.length) return;
+    const cfg = getPivotConfigFromUI();
+    if (!cfg.rowColumn) return;
+
+    $('pivot-meta').textContent = 'Menghitung...';
+    try {
+      const res = await state.worker.call('runPivot', {
+        tableName: meta.tableName,
+        ...cfg,
+        ...currentFilterPayload()
+      });
+      state.lastPivot = res;
+      $('pivot-meta').textContent = `${formatNumber(res.rows.length)} grup • ${res.elapsedMs} ms`;
+      renderPivotChartView();
+      renderPivotTable(res);
+    } catch (err) {
+      $('pivot-meta').textContent = 'Error';
+      showToast('Gagal menjalankan pivot: ' + err.message, 'error');
+    }
+  }
+
+  function handleChartTooltip(info, x, y) {
+    const tip = $('chart-tooltip');
+    if (!info) {
+      tip.hidden = true;
+      return;
+    }
+    const fmt = window.LocalSqlAnalytics ? window.LocalSqlAnalytics.formatExact : String;
+    tip.textContent =
+      (info.colKey ? `${info.rowKey} / ${info.colKey}` : info.rowKey) +
+      `: ${fmt(info.value)}` +
+      (info.pct != null ? ` (${info.pct}%)` : '');
+    tip.hidden = false;
+    tip.style.left = Math.min(window.innerWidth - 270, x + 12) + 'px';
+    tip.style.top = Math.max(8, y - 36) + 'px';
+  }
+
+  function drillDownFromPivot(info) {
+    if (!info || !state.lastPivot || info.isOther) return;
+    const p = state.lastPivot;
+    if (p.rowDateGrain !== 'none') return; // exact filter applies to ungrouped column values
+    const filters = [];
+    if (info.rowKey === '(Kosong)') {
+      filters.push({ column: p.rowColumn, operator: 'is_empty', value: '' });
+    } else {
+      filters.push({ column: p.rowColumn, operator: 'exact', value: info.rowKey });
+    }
+    if (info.colKey && p.colColumn && p.colDateGrain === 'none' && info.colKey !== '(Lainnya)') {
+      if (info.colKey === '(Kosong)') {
+        filters.push({ column: p.colColumn, operator: 'is_empty', value: '' });
+      } else {
+        filters.push({ column: p.colColumn, operator: 'exact', value: info.colKey });
+      }
+    }
+    drillDownToDataWithFilters(filters);
+  }
+
+  function renderPivotChartView() {
+    if (!window.LocalSqlAnalytics) return;
+    state.lastPivotSvg = window.LocalSqlAnalytics.renderPivotChart($('pivot-chart-box'), state.lastPivot, {
+      chartType: state.pivotChartType,
+      onHover: handleChartTooltip,
+      onDrillDown: drillDownFromPivot
+    });
+  }
+
+  function renderPivotTable(pivot) {
+    const thead = $('pivot-thead');
+    const tbody = $('pivot-tbody');
+    const tfoot = $('pivot-tfoot');
+    thead.textContent = '';
+    tbody.textContent = '';
+    tfoot.textContent = '';
+
+    const fmt = (n) => (window.LocalSqlAnalytics ? window.LocalSqlAnalytics.formatExact(n) : String(n));
+    const headRow = el('tr');
+    headRow.appendChild(el('th', { scope: 'col', textContent: pivot.rowColumn }));
+    if (pivot.is2D) {
+      pivot.colKeys.forEach((ck) => headRow.appendChild(el('th', { scope: 'col', className: 'pivot-cell-num', textContent: ck })));
+      headRow.appendChild(el('th', { scope: 'col', className: 'pivot-cell-num', textContent: 'Total' }));
+    } else {
+      headRow.appendChild(
+        el('th', {
+          scope: 'col',
+          className: 'pivot-cell-num',
+          textContent: pivot.agg.toUpperCase() + (pivot.valueColumn && pivot.agg !== 'count' ? ` (${pivot.valueColumn})` : '')
+        })
+      );
+    }
+    headRow.appendChild(el('th', { scope: 'col', className: 'pivot-cell-num', textContent: '%' }));
+    thead.appendChild(headRow);
+
+    const canDrill = pivot.rowDateGrain === 'none';
+    pivot.rows.forEach((r) => {
+      const tr = el('tr');
+      const rowTh = el('th', {
+        scope: 'row',
+        className: canDrill && !r.isOther ? 'pivot-drill' : null,
+        textContent: r.rowKey,
+        onClick: canDrill && !r.isOther ? () => drillDownFromPivot({ rowKey: r.rowKey }) : null
+      });
+      tr.appendChild(rowTh);
+      if (pivot.is2D) {
+        pivot.colKeys.forEach((ck) => {
+          const val = r.values[ck] ?? 0;
+          const canCellDrill = canDrill && !r.isOther && pivot.colDateGrain === 'none' && ck !== '(Lainnya)';
+          tr.appendChild(
+            el('td', {
+              className: 'pivot-cell-num' + (canCellDrill ? ' pivot-drill' : ''),
+              textContent: fmt(val),
+              onClick: canCellDrill ? () => drillDownFromPivot({ rowKey: r.rowKey, colKey: ck }) : null
+            })
+          );
+        });
+      }
+      tr.appendChild(el('td', { className: 'pivot-cell-num', textContent: fmt(r.total) }));
+      tr.appendChild(el('td', { className: 'pivot-cell-num muted', textContent: r.pct + '%' }));
+      tbody.appendChild(tr);
+    });
+
+    const footRow = el('tr');
+    footRow.appendChild(el('th', { scope: 'row', textContent: 'Grand Total' }));
+    if (pivot.is2D) {
+      pivot.colKeys.forEach((ck) => {
+        footRow.appendChild(el('td', { className: 'pivot-cell-num', textContent: fmt(pivot.colTotals[ck] ?? 0) }));
+      });
+    }
+    footRow.appendChild(el('td', { className: 'pivot-cell-num', textContent: fmt(pivot.grandTotal) }));
+    footRow.appendChild(el('td', { className: 'pivot-cell-num', textContent: '100%' }));
+    tfoot.appendChild(footRow);
+  }
+
+  async function exportCurrentPivotCsv() {
+    if (!state.lastPivot) return;
+    try {
+      const res = await state.worker.call('exportPivotCsv', {
+        pivotResult: state.lastPivot,
+        includeBom: true
+      });
+      const meta = getActiveTableMeta();
+      const name = meta ? meta.displayName.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() : 'pivot';
+      triggerBlobDownload(new Blob([res.csv], { type: 'text/csv;charset=utf-8' }), `${name}-pivot.csv`);
+      showToast(`Pivot diekspor (${formatNumber(res.rowCount)} baris).`, 'ok');
+    } catch (err) {
+      showToast('Gagal export pivot: ' + err.message, 'error');
+    }
+  }
+
+  async function refreshSavedPivots(tableName) {
+    if (!tableName) {
+      state.pivots = [];
+      renderSavedPivots();
+      return;
+    }
+    try {
+      state.pivots = await state.worker.call('listPivots', { tableName });
+    } catch (_e) {
+      state.pivots = [];
+    }
+    renderSavedPivots();
+  }
+
+  function renderSavedPivots() {
+    const container = $('pivot-presets-list');
+    if (!container) return;
+    container.textContent = '';
+    for (const p of state.pivots) {
+      container.appendChild(
+        el('span', { className: 'preset-chip' }, [
+          el('button', {
+            type: 'button',
+            className: 'preset-chip-btn',
+            textContent: p.name,
+            onClick: () => applyPivotPreset(p)
+          }),
+          el('button', {
+            type: 'button',
+            className: 'icon-btn icon-btn-sm icon-btn-close',
+            textContent: '×',
+            'aria-label': `Hapus preset pivot ${p.name}`,
+            onClick: () => deletePivotPreset(p.pivotId)
+          })
+        ])
+      );
+    }
+  }
+
+  async function savePivotPreset() {
+    const meta = getActiveTableMeta();
+    if (!meta) return;
+    const inp = $('pivot-preset-name');
+    const name = inp.value.trim();
+    if (!name) {
+      showToast('Isi nama preset pivot terlebih dahulu.', 'error');
+      inp.focus();
+      return;
+    }
+    try {
+      const res = await state.worker.call('savePivot', {
+        tableName: meta.tableName,
+        name,
+        config: getPivotConfigFromUI()
+      });
+      state.pivots = res.pivots;
+      inp.value = '';
+      renderSavedPivots();
+      markDirty(true);
+      showToast(`Preset pivot "${name}" disimpan.`, 'ok');
+    } catch (err) {
+      showToast('Gagal menyimpan preset pivot: ' + err.message, 'error');
+    }
+  }
+
+  function applyPivotPreset(preset) {
+    const cfg = preset && preset.config;
+    if (!cfg) return;
+    $('pivot-scope').value = cfg.scope || 'filtered';
+    if (cfg.rowColumn) $('pivot-row-col').value = cfg.rowColumn;
+    if (cfg.rowDateGrain) $('pivot-row-grain').value = cfg.rowDateGrain;
+    $('pivot-col-col').value = cfg.colColumn || '';
+    if (cfg.colDateGrain) $('pivot-col-grain').value = cfg.colDateGrain;
+    $('pivot-agg').value = cfg.agg || 'count';
+    if (cfg.valueColumn) $('pivot-val-col').value = cfg.valueColumn;
+    $('pivot-sort').value = cfg.sortBy || 'total_desc';
+    $('pivot-top-rows').value = String(cfg.topRows || 30);
+    if (cfg.chartType) {
+      state.pivotChartType = cfg.chartType;
+      document.querySelectorAll('.chart-type-switch .seg-btn').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.getAttribute('data-chart') === cfg.chartType));
+      });
+    }
+    syncPivotFormVisibility();
+    runPivot();
+  }
+
+  async function deletePivotPreset(pivotId) {
+    try {
+      const res = await state.worker.call('deletePivot', { pivotId });
+      state.pivots = res.pivots;
+      renderSavedPivots();
+      markDirty(true);
+    } catch (err) {
+      showToast('Gagal menghapus preset pivot: ' + err.message, 'error');
+    }
+  }
+
+  // --- SQL Console ---
+  function populateSqlHelper(meta) {
+    const chips = $('sql-col-chips');
+    chips.textContent = '';
+    meta.columns.forEach((c) => {
+      chips.appendChild(
+        el('button', {
+          type: 'button',
+          className: 'sql-col-chip',
+          textContent: c.name,
+          title: `Sisipkan "${c.name}" ke editor`,
+          onClick: () => insertIntoSqlEditor(`"${c.name.replace(/"/g, '""')}"`)
+        })
+      );
+    });
+    if (!$('sql-editor').value.trim()) {
+      $('sql-editor').value = `SELECT *\nFROM "${meta.tableName}"\nLIMIT 100;`;
+    }
+  }
+
+  function insertIntoSqlEditor(snippet) {
+    const ta = $('sql-editor');
+    const start = ta.selectionStart || 0;
+    const end = ta.selectionEnd || 0;
+    ta.value = ta.value.slice(0, start) + snippet + ta.value.slice(end);
+    ta.focus();
+    ta.selectionStart = ta.selectionEnd = start + snippet.length;
+  }
+
+  function applySqlTemplate(tpl) {
+    const meta = getActiveTableMeta();
+    if (!meta) return;
+    const firstCol = (meta.columns[0] && meta.columns[0].name) || 'col_1';
+    const qt = `"${meta.tableName}"`;
+    const qc = `"${firstCol.replace(/"/g, '""')}"`;
+
+    if (tpl === 'sample') {
+      $('sql-editor').value = `SELECT *\nFROM ${qt}\nLIMIT 100;`;
+    } else if (tpl === 'group') {
+      $('sql-editor').value = `SELECT ${qc}, COUNT(*) AS jumlah\nFROM ${qt}\nGROUP BY ${qc}\nORDER BY jumlah DESC\nLIMIT 50;`;
+    } else if (tpl === 'dupes') {
+      $('sql-editor').value = `SELECT ${qc}, COUNT(*) AS duplikat\nFROM ${qt}\nWHERE TRIM(COALESCE(${qc}, '')) <> ''\nGROUP BY ${qc}\nHAVING duplikat > 1\nORDER BY duplikat DESC;`;
+    } else if (tpl === 'tables') {
+      $('sql-editor').value = `SELECT table_name, display_name, row_count\nFROM "_lsql_tables"\nORDER BY updated_at DESC;`;
+    }
+    runSqlConsole();
+  }
+
+  async function runSqlConsole() {
+    const sql = $('sql-editor').value;
+    const errEl = $('sql-error');
+    errEl.hidden = true;
+    errEl.textContent = '';
+
+    try {
+      const res = await state.worker.call('runReadOnlySql', { sql, maxRows: 1000 });
+      state.lastSqlText = sql;
+      $('btn-sql-export').disabled = res.columns.length === 0;
+      $('sql-meta').textContent =
+        `${formatNumber(res.rowCount)} baris${res.truncated ? ' (dibatasi 1.000)' : ''} • ${res.elapsedMs} ms`;
+      renderSqlResultTable(res);
+    } catch (err) {
+      errEl.hidden = false;
+      errEl.textContent = err.message || 'Query gagal dijalankan.';
+      $('sql-meta').textContent = 'Error';
+    }
+  }
+
+  function renderSqlResultTable(res) {
+    const thead = $('sql-result-head');
+    const tbody = $('sql-result-body');
+    const empty = $('sql-empty-state');
+    thead.textContent = '';
+    tbody.textContent = '';
+
+    if (!res.columns.length) {
+      empty.hidden = false;
+      return;
+    }
+    empty.hidden = true;
+
+    const hr = el('tr');
+    res.columns.forEach((c) => hr.appendChild(el('th', { scope: 'col', textContent: c })));
+    thead.appendChild(hr);
+
+    const frag = document.createDocumentFragment();
+    res.rows.forEach((row) => {
+      const tr = el('tr');
+      row.forEach((val) => {
+        tr.appendChild(el('td', { textContent: val == null ? '' : String(val) }));
+      });
+      frag.appendChild(tr);
+    });
+    tbody.appendChild(frag);
+  }
+
+  async function exportSqlConsoleCsv() {
+    const sql = state.lastSqlText || $('sql-editor').value;
+    if (!sql.trim()) return;
+    try {
+      const res = await state.worker.call('exportSqlResultCsv', { sql, includeBom: true });
+      triggerBlobDownload(new Blob([res.csv], { type: 'text/csv;charset=utf-8' }), 'sql-result.csv');
+      showToast(`Hasil SQL diekspor (${formatNumber(res.rowCount)} baris).`, 'ok');
+    } catch (err) {
+      showToast('Gagal export hasil SQL: ' + err.message, 'error');
+    }
+  }
+
+  async function refreshSavedQueries() {
+    try {
+      state.savedQueries = await state.worker.call('listQueries');
+    } catch (_e) {
+      state.savedQueries = [];
+    }
+    renderSavedQueries();
+  }
+
+  function renderSavedQueries() {
+    const list = $('sql-saved-list');
+    if (!list) return;
+    list.textContent = '';
+    if (state.savedQueries.length === 0) {
+      list.appendChild(el('p', { className: 'sidebar-empty', textContent: 'Belum ada query tersimpan.' }));
+      return;
+    }
+    for (const q of state.savedQueries) {
+      list.appendChild(
+        el('div', { className: 'view-item' }, [
+          el('button', {
+            type: 'button',
+            className: 'view-apply-btn',
+            textContent: q.name,
+            title: q.sqlText,
+            onClick: () => {
+              $('sql-editor').value = q.sqlText;
+              runSqlConsole();
+            }
+          }),
+          el('button', {
+            type: 'button',
+            className: 'icon-btn icon-btn-sm icon-btn-close',
+            textContent: '×',
+            'aria-label': `Hapus query ${q.name}`,
+            onClick: () => deleteSavedQuery(q.queryId)
+          })
+        ])
+      );
+    }
+  }
+
+  async function saveCurrentQuery() {
+    const nameInp = $('sql-save-name');
+    const name = nameInp.value.trim();
+    const sqlText = $('sql-editor').value.trim();
+    if (!name || !sqlText) {
+      showToast('Isi nama dan query SQL terlebih dahulu.', 'error');
+      return;
+    }
+    try {
+      const res = await state.worker.call('saveQuery', { name, sqlText });
+      state.savedQueries = res.queries;
+      nameInp.value = '';
+      renderSavedQueries();
+      markDirty(true);
+      showToast(`Query "${name}" disimpan.`, 'ok');
+    } catch (err) {
+      showToast('Gagal menyimpan query: ' + err.message, 'error');
+    }
+  }
+
+  async function deleteSavedQuery(queryId) {
+    try {
+      const res = await state.worker.call('deleteQuery', { queryId });
+      state.savedQueries = res.queries;
+      renderSavedQueries();
+      markDirty(true);
+    } catch (err) {
+      showToast('Gagal menghapus query: ' + err.message, 'error');
     }
   }
 

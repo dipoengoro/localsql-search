@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const engineCode = fs.readFileSync(path.resolve(__dirname, '../src/db-engine.js'), 'utf8');
 const mod = { exports: {} };
 new Function('module', 'exports', engineCode)(mod, mod.exports);
-const { DatabaseEngine, normalizeHeaders, slugifyTableName, detectColumnType, parseDateToMs } = mod.exports;
+const { DatabaseEngine, normalizeHeaders, slugifyTableName, detectColumnType, parseDateToMs, formatDateBucket } = mod.exports;
 
 let SQL;
 test.before(async () => {
@@ -579,4 +579,132 @@ test('append deduplication supports skip (including in-file dupes) and update st
   assert.equal(q1.rows[0].nama, 'Budi Updated');
   assert.equal(q1.rows[0].status, 'CLOSED');
   eng.close();
+});
+
+test('formatDateBucket and profileTable compute stats, histograms, trends, and topValues', async () => {
+  assert.equal(formatDateBucket('2026-12-30', 'day'), '2026-12-30');
+  assert.equal(formatDateBucket('30/12/2026', 'month'), '2026-12');
+  assert.equal(formatDateBucket('2026-12-30', 'year'), '2026');
+  assert.ok(/^\d{4}-W\d{2}$/.test(formatDateBucket('2026-12-30', 'week')));
+
+  const eng = createEngine();
+  const csv = [
+    'id,grup,durasi,tgl',
+    '1,Alpha,10,2026-12-01',
+    '2,Alpha,20,2026-12-01',
+    '3,Beta,30,2026-12-02',
+    '4,Beta,40,2026-12-03',
+    '5,Alpha,,2026-12-03'
+  ].join('\n');
+  const imp = await eng.importCsv({ fileOrText: csv, fileName: 'prof.csv', mode: 'new' });
+  const t = imp.table.tableName;
+
+  const profAll = eng.profileTable({ tableName: t, scope: 'all' });
+  assert.equal(profAll.rowCount, 5);
+  assert.equal(profAll.emptyCells, 1);
+  const durProf = profAll.columns.find((c) => c.name === 'durasi');
+  assert.equal(durProf.numericStats.min, 10);
+  assert.equal(durProf.numericStats.max, 40);
+  assert.equal(durProf.numericStats.sum, 100);
+  assert.equal(durProf.numericStats.avg, 25);
+  assert.ok(durProf.histogram.length > 0);
+
+  const grupProf = profAll.columns.find((c) => c.name === 'grup');
+  assert.equal(grupProf.topValues[0].value, 'Alpha');
+  assert.equal(grupProf.topValues[0].count, 3);
+
+  const tglProf = profAll.columns.find((c) => c.name === 'tgl');
+  assert.equal(tglProf.dateRange.minDate, '2026-12-01');
+  assert.equal(tglProf.trend.length, 3);
+
+  // Filtered scope
+  const profFilt = eng.profileTable({ tableName: t, scope: 'filtered', search: 'Beta', searchColumn: 'grup' });
+  assert.equal(profFilt.rowCount, 2);
+  assert.equal(profFilt.columns.find((c) => c.name === 'durasi').numericStats.sum, 70);
+  eng.close();
+});
+
+test('runPivot supports 1D and 2D cross-tab, date grain, and exportPivotCsv', async () => {
+  const eng = createEngine();
+  const csv = [
+    'tgl,grup,status,nilai',
+    '2026-11-05,Alpha,OPEN,10',
+    '2026-11-12,Alpha,CLOSED,20',
+    '2026-12-01,Beta,OPEN,30',
+    '2026-12-15,Alpha,OPEN,40'
+  ].join('\n');
+  const imp = await eng.importCsv({ fileOrText: csv, fileName: 'piv.csv', mode: 'new' });
+  const t = imp.table.tableName;
+
+  // 1D sum grouped by month
+  const p1 = eng.runPivot({
+    tableName: t,
+    scope: 'all',
+    rowColumn: 'tgl',
+    rowDateGrain: 'month',
+    agg: 'sum',
+    valueColumn: 'nilai',
+    sortBy: 'label_asc'
+  });
+  assert.equal(p1.is2D, false);
+  assert.equal(p1.grandTotal, 100);
+  assert.equal(p1.rows.length, 2);
+  assert.equal(p1.rows[0].rowKey, '2026-11');
+  assert.equal(p1.rows[0].total, 30);
+  assert.equal(p1.rows[1].rowKey, '2026-12');
+  assert.equal(p1.rows[1].total, 70);
+
+  // 2D cross-tab grup x status (count)
+  const p2 = eng.runPivot({
+    tableName: t,
+    scope: 'all',
+    rowColumn: 'grup',
+    colColumn: 'status',
+    agg: 'count'
+  });
+  assert.equal(p2.is2D, true);
+  assert.equal(p2.grandTotal, 4);
+  assert.deepEqual(p2.colKeys.sort(), ['CLOSED', 'OPEN']);
+  const alphaRow = p2.rows.find((r) => r.rowKey === 'Alpha');
+  assert.equal(alphaRow.values.OPEN, 2);
+  assert.equal(alphaRow.values.CLOSED, 1);
+  assert.equal(alphaRow.total, 3);
+
+  const exported = eng.exportPivotCsv({ pivotResult: p2, includeBom: true });
+  assert.ok(exported.csv.startsWith('\uFEFFgrup,'));
+  assert.ok(exported.csv.includes('Grand Total'));
+  eng.close();
+});
+
+test('Pivot Presets, Saved Queries, and Read-Only SQL Console work and enforce safety', async () => {
+  const eng = createEngine();
+  const imp = await eng.importCsv({ fileOrText: 'id,nama,val\n1,A,10\n2,B,20\n', fileName: 'sql.csv', mode: 'new' });
+  const t = imp.table.tableName;
+
+  // Pivot preset & Saved query
+  eng.savePivot({ tableName: t, name: 'Per Nama', config: { rowColumn: 'nama', agg: 'sum', valueColumn: 'val' } });
+  eng.saveQuery({ name: 'Top Row', sqlText: `SELECT id, nama FROM "${t}" ORDER BY id DESC` });
+
+  const bytes = eng.exportSqliteBytes();
+  eng.close();
+
+  const eng2 = new DatabaseEngine(SQL, Papa);
+  eng2.loadFromUint8Array(bytes);
+  assert.equal(eng2.listPivots(t).length, 1);
+  assert.equal(eng2.listQueries().length, 1);
+
+  const sqlRes = eng2.runReadOnlySql({ sql: `SELECT id, nama FROM "${t}" ORDER BY CAST(val AS REAL) DESC;` });
+  assert.deepEqual(sqlRes.columns, ['id', 'nama']);
+  assert.equal(sqlRes.rowCount, 2);
+  assert.equal(sqlRes.rows[0][1], 'B');
+
+  // Read-only enforcement
+  assert.throws(() => eng2.runReadOnlySql({ sql: `DROP TABLE "${t}"` }), (e) => e.errorCode === 'FORBIDDEN_SQL');
+  assert.throws(() => eng2.runReadOnlySql({ sql: `DELETE FROM "${t}"` }), (e) => e.errorCode === 'FORBIDDEN_SQL');
+  assert.throws(() => eng2.runReadOnlySql({ sql: `SELECT 1; DROP TABLE "${t}"` }), (e) => e.errorCode === 'FORBIDDEN_SQL');
+
+  // Cascade delete pivots on deleteTable
+  eng2.deleteTable(t);
+  assert.equal(eng2.listPivots(t).length, 0);
+  eng2.close();
 });

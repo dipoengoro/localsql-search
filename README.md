@@ -21,7 +21,11 @@ Aplikasi pencarian CSV **100% offline** berbentuk **1 file HTML tunggal** (`dist
   - Pintasan keyboard: `Ctrl+F` atau `/` untuk fokus ke kotak pencarian.
 - **Filter Multi-Kolom (`AND` / `OR`):** Mendukung operator mengandung, tidak mengandung, sama persis, diawali, diakhiri, regex, kosong/tidak kosong, dan perbandingan angka (`>`, `>=`, `<`, `<=`).
 - **Atur & Shrink Kolom:** Sembunyikan/tampilkan kolom, ubah urutan, seret tepi header untuk resize (double-click untuk toggle shrink `90px` vs `200px`), tombol cepat *Shrink Semua* / *Normal*. Tersimpan di dalam `.sqlite`.
-- **Inspektor Baris:** Klik baris mana pun untuk melihat semua kolom (termasuk yang tersembunyi/shrink) + tombol Copy per field, Copy JSON, dan Copy TSV.
+- **Deteksi Otomatis Tipe Data & Sort Natural:** Mengenali `number`, `date`, `url`, `boolean`, dan `text` secara otomatis (bisa diubah manual di *Atur Kolom*). Kolom angka dan tanggal diurutkan secara natural.
+- **Observasi Data:** Profil otomatis per kolom (nilai unik, sel kosong, statistik `Min/Avg/Max/Median/P95` + histogram, tren tanggal, dan *Top 10* kategori klik-untuk-filter).
+- **Pivot Table 1D/2D & Pivot Chart SVG:** Rekap `COUNT`, `COUNT DISTINCT`, `SUM`, `AVG`, `MIN`, `MAX`, grouping tanggal (Hari/Minggu/Bulan/Tahun), grafik **Bar / Horizontal / Line / Donut** interaktif (klik untuk *drill-down*), **Download PNG/SVG**, **Export Pivot CSV**, dan **Preset Pivot**.
+- **SQL Console (Read-Only) & Saved Views:** Jalankan query `SELECT` bebas + simpan query favorit dan preset tampilan (*Views*) langsung di `.sqlite`.
+- **Inspektor Baris:** Klik baris mana pun untuk melihat semua kolom (termasuk yang tersembunyi/shrink) dengan navigasi `Prev/Next`, tautan URL yang bisa diklik, tombol cepat **Filter nilai ini**, Copy per field, Copy JSON, dan Copy TSV.
 - **Export CSV:** Export hasil pencarian saat ini atau seluruh tabel, pilihan kolom terlihat atau semua kolom, dengan opsi UTF-8 BOM (kompatibel Excel).
 - **Hak Tulis Langsung & Auto-Save `.sqlite`:** Di Chrome/Edge/Brave, gunakan **Buka `.sqlite`** atau **Simpan `.sqlite`** (`Ctrl+S`, atau `Ctrl+Shift+S` / `Shift+Klik` untuk *Simpan Sebagai*) agar aplikasi memegang hak tulis langsung (`File System Access API`) dan dapat **auto-save** setiap ada perubahan tanpa membuat duplikat di folder *Downloads*. Di browser lain (misal Firefox), otomatis *fallback* ke download biasa.
 - **Pengaturan Tersimpan di SQLite:** Tema (`Sistem`, `Terang`, `Gelap`), ukuran halaman, highlight hasil, mode compact, auto-save `.sqlite`, dan konfigurasi GitHub Auto-Update.

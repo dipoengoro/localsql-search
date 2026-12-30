@@ -201,6 +201,16 @@
             </div>
           </div>
 
+          <!-- Workspace Tabs -->
+          <div id="workspace-tablist" role="tablist" class="workspace-tablist" aria-label="Mode tampilan dataset">
+            <button type="button" role="tab" id="tab-data" class="workspace-tab" aria-selected="true" tabindex="0">Data</button>
+            <button type="button" role="tab" id="tab-observe" class="workspace-tab" aria-selected="false" tabindex="-1">Observasi</button>
+            <button type="button" role="tab" id="tab-pivot" class="workspace-tab" aria-selected="false" tabindex="-1">Pivot &amp; Chart</button>
+            <button type="button" role="tab" id="tab-sql" class="workspace-tab" aria-selected="false" tabindex="-1">SQL Console</button>
+          </div>
+
+          <!-- Tab Panel: Data -->
+          <div id="panel-data" role="tabpanel" aria-labelledby="tab-data" class="tab-panel tab-panel-data">
           <!-- Search Toolbar -->
           <div class="search-toolbar">
             <div class="search-combo">
@@ -305,6 +315,186 @@
               <button type="button" id="btn-page-last" class="btn btn-sm" aria-label="Halaman terakhir">&raquo;</button>
             </div>
           </footer>
+          </div><!-- /#panel-data -->
+
+          <!-- Tab Panel: Observasi -->
+          <div id="panel-observe" role="tabpanel" aria-labelledby="tab-observe" class="tab-panel tab-panel-scroll" hidden>
+            <div class="panel-controls-bar">
+              <div class="panel-controls-left">
+                <label class="inline-label">
+                  <span class="muted">Sumber</span>
+                  <select id="observe-scope" class="field-input field-input-sm">
+                    <option value="filtered">Hasil Search / Filter Saat Ini</option>
+                    <option value="all">Seluruh Tabel</option>
+                  </select>
+                </label>
+                <input type="search" id="observe-col-filter" class="field-input field-input-sm" placeholder="Filter nama kolom..." aria-label="Filter kartu observasi kolom">
+              </div>
+              <div class="panel-controls-right">
+                <span id="observe-meta" class="muted mono"></span>
+                <button type="button" id="btn-observe-refresh" class="btn btn-sm">Muat Ulang</button>
+              </div>
+            </div>
+
+            <div id="observe-kpi-strip" class="kpi-strip"></div>
+            <div id="observe-grid" class="observe-grid"></div>
+          </div>
+
+          <!-- Tab Panel: Pivot & Chart -->
+          <div id="panel-pivot" role="tabpanel" aria-labelledby="tab-pivot" class="tab-panel tab-panel-scroll" hidden>
+            <div class="pivot-config-card">
+              <div class="pivot-config-grid">
+                <label class="field">
+                  <span class="field-label">Sumber Data</span>
+                  <select id="pivot-scope" class="field-input field-input-sm">
+                    <option value="filtered">Hasil Search / Filter</option>
+                    <option value="all">Seluruh Tabel</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field-label">Rows (Baris)</span>
+                  <select id="pivot-row-col" class="field-input field-input-sm"></select>
+                </label>
+                <label id="pivot-row-grain-wrap" class="field" hidden>
+                  <span class="field-label">Grup Tanggal (Row)</span>
+                  <select id="pivot-row-grain" class="field-input field-input-sm">
+                    <option value="none">Nilai Asli</option>
+                    <option value="day">Per Hari</option>
+                    <option value="week">Per Minggu</option>
+                    <option value="month" selected>Per Bulan</option>
+                    <option value="year">Per Tahun</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field-label">Columns (2D Opsional)</span>
+                  <select id="pivot-col-col" class="field-input field-input-sm">
+                    <option value="">(Tidak ada — 1D)</option>
+                  </select>
+                </label>
+                <label id="pivot-col-grain-wrap" class="field" hidden>
+                  <span class="field-label">Grup Tanggal (Col)</span>
+                  <select id="pivot-col-grain" class="field-input field-input-sm">
+                    <option value="none">Nilai Asli</option>
+                    <option value="day">Per Hari</option>
+                    <option value="week">Per Minggu</option>
+                    <option value="month" selected>Per Bulan</option>
+                    <option value="year">Per Tahun</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field-label">Hitungan (Values)</span>
+                  <select id="pivot-agg" class="field-input field-input-sm">
+                    <option value="count">COUNT (Jumlah Baris)</option>
+                    <option value="count_distinct">COUNT DISTINCT</option>
+                    <option value="sum">SUM (Total Angka)</option>
+                    <option value="avg">AVG (Rata-rata)</option>
+                    <option value="min">MIN</option>
+                    <option value="max">MAX</option>
+                  </select>
+                </label>
+                <label id="pivot-val-col-wrap" class="field" hidden>
+                  <span class="field-label">Kolom Nilai</span>
+                  <select id="pivot-val-col" class="field-input field-input-sm"></select>
+                </label>
+                <label class="field">
+                  <span class="field-label">Urutkan</span>
+                  <select id="pivot-sort" class="field-input field-input-sm">
+                    <option value="total_desc">Nilai Terbesar</option>
+                    <option value="total_asc">Nilai Terkecil</option>
+                    <option value="label_asc">Label A &rarr; Z</option>
+                    <option value="label_desc">Label Z &rarr; A</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field-label">Maks Baris</span>
+                  <select id="pivot-top-rows" class="field-input field-input-sm">
+                    <option value="15">15</option>
+                    <option value="30" selected>30</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="pivot-presets-bar">
+                <div class="pivot-preset-save">
+                  <input type="text" id="pivot-preset-name" class="field-input field-input-sm" placeholder="Simpan preset pivot..." aria-label="Nama preset pivot">
+                  <button type="button" id="btn-save-pivot" class="btn btn-sm">Simpan Preset</button>
+                </div>
+                <div id="pivot-presets-list" class="pivot-presets-list"></div>
+              </div>
+            </div>
+
+            <div class="pivot-chart-card">
+              <div class="pivot-chart-head">
+                <div class="segmented-control chart-type-switch" role="group" aria-label="Jenis grafik pivot">
+                  <button type="button" class="seg-btn" data-chart="bar" aria-pressed="true">Bar</button>
+                  <button type="button" class="seg-btn" data-chart="hbar" aria-pressed="false">Horizontal</button>
+                  <button type="button" class="seg-btn" data-chart="line" aria-pressed="false">Line</button>
+                  <button type="button" class="seg-btn" data-chart="donut" aria-pressed="false">Donut</button>
+                </div>
+                <div class="pivot-chart-actions">
+                  <span id="pivot-meta" class="muted mono"></span>
+                  <button type="button" id="btn-pivot-png" class="btn btn-sm">Download PNG</button>
+                  <button type="button" id="btn-pivot-svg" class="btn btn-sm">Download SVG</button>
+                  <button type="button" id="btn-pivot-csv" class="btn btn-sm">Export Pivot CSV</button>
+                </div>
+              </div>
+              <div id="pivot-chart-box" class="pivot-chart-box"></div>
+            </div>
+
+            <div id="pivot-table-wrap" class="pivot-table-wrap">
+              <table id="pivot-table" class="data-table pivot-table">
+                <thead id="pivot-thead"></thead>
+                <tbody id="pivot-tbody"></tbody>
+                <tfoot id="pivot-tfoot"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tab Panel: SQL Console -->
+          <div id="panel-sql" role="tabpanel" aria-labelledby="tab-sql" class="tab-panel tab-panel-sql" hidden>
+            <div class="sql-toolbar">
+              <div class="sql-templates">
+                <span class="muted">Template:</span>
+                <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="sample">100 Baris</button>
+                <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="group">Rekap Grup</button>
+                <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="dupes">Cek Duplikat</button>
+                <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="tables">Daftar Tabel</button>
+              </div>
+              <div class="sql-actions">
+                <span id="sql-meta" class="muted mono"></span>
+                <button type="button" id="btn-sql-export" class="btn btn-sm" disabled>Export Hasil CSV</button>
+                <button type="button" id="btn-sql-run" class="btn btn-primary btn-sm">Jalankan (Ctrl+Enter)</button>
+              </div>
+            </div>
+
+            <div id="sql-col-chips" class="sql-col-chips"></div>
+
+            <div class="sql-editor-grid">
+              <div class="sql-editor-pane">
+                <textarea id="sql-editor" class="sql-editor mono" rows="5" spellcheck="false" aria-label="Editor SQL read-only" placeholder="SELECT * FROM ... LIMIT 100"></textarea>
+                <div id="sql-error" class="inline-error" role="alert" hidden></div>
+              </div>
+              <div class="sql-saved-pane">
+                <div class="view-save-row">
+                  <input type="text" id="sql-save-name" class="field-input field-input-sm" placeholder="Nama query favorit..." aria-label="Nama query tersimpan">
+                  <button type="button" id="btn-sql-save" class="btn btn-xs">Simpan</button>
+                </div>
+                <div id="sql-saved-list" class="col-manager-list sql-saved-list"></div>
+              </div>
+            </div>
+
+            <div class="table-wrapper sql-result-wrap">
+              <table id="sql-result-table" class="data-table">
+                <thead id="sql-result-head"></thead>
+                <tbody id="sql-result-body"></tbody>
+              </table>
+              <div id="sql-empty-state" class="table-empty-results">
+                <p>Tulis query <code>SELECT</code> lalu klik <strong>Jalankan</strong> (atau tekan <code>Ctrl+Enter</code>). Query bersifat <em>read-only</em>.</p>
+              </div>
+            </div>
+          </div>
         </section>
       </main>
     </div>
@@ -314,6 +504,9 @@
 
     <!-- Toast Stack -->
     <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Floating Chart Tooltip -->
+    <div id="chart-tooltip" class="chart-tooltip" hidden></div>
   </div>
 
   <!-- Column Manager Popover -->

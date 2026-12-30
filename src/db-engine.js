@@ -12,6 +12,8 @@
   const SETTINGS_TABLE = '_lsql_settings';
   const TABLES_TABLE = '_lsql_tables';
   const VIEWS_TABLE = '_lsql_views';
+  const PIVOTS_TABLE = '_lsql_pivots';
+  const QUERIES_TABLE = '_lsql_queries';
   const ROWID_COL = '_lsql_rowid';
   const VALID_COLUMN_TYPES = new Set(['text', 'number', 'date', 'url', 'boolean']);
   const WARN_BYTES = 50 * 1024 * 1024;
@@ -244,6 +246,35 @@
     return null;
   }
 
+  function formatDateBucket(val, grain) {
+    const ms = parseDateToMs(val);
+    if (ms === null) return null;
+    const dt = new Date(ms);
+    const y = dt.getUTCFullYear();
+    const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(dt.getUTCDate()).padStart(2, '0');
+
+    switch (grain) {
+      case 'year':
+        return String(y);
+      case 'month':
+        return `${y}-${m}`;
+      case 'day':
+        return `${y}-${m}-${d}`;
+      case 'week': {
+        // ISO week date: Thursday of current week determines the ISO year
+        const tmp = new Date(Date.UTC(y, dt.getUTCMonth(), dt.getUTCDate()));
+        const dayNum = tmp.getUTCDay() || 7;
+        tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+        const weekNo = Math.ceil(((tmp - yearStart) / 86400000 + 1) / 7);
+        return `${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+      }
+      default:
+        return `${y}-${m}-${d}`;
+    }
+  }
+
   function detectColumnType(samples) {
     if (!Array.isArray(samples) || samples.length === 0) return 'text';
     const nonEmpty = [];
@@ -375,6 +406,7 @@
       });
 
       this.db.create_function('lsql_date_ms', (value) => parseDateToMs(value));
+      this.db.create_function('lsql_date_bucket', (value, grain) => formatDateBucket(value, grain));
     }
 
     _ensureInternalSchema() {
@@ -403,6 +435,25 @@
           `table_name TEXT NOT NULL, ` +
           `name TEXT NOT NULL, ` +
           `state_json TEXT NOT NULL, ` +
+          `created_at TEXT NOT NULL, ` +
+          `updated_at TEXT NOT NULL` +
+          `);`
+      );
+      this.db.run(
+        `CREATE TABLE IF NOT EXISTS ${quoteIdent(PIVOTS_TABLE)} (` +
+          `pivot_id TEXT PRIMARY KEY, ` +
+          `table_name TEXT NOT NULL, ` +
+          `name TEXT NOT NULL, ` +
+          `config_json TEXT NOT NULL, ` +
+          `created_at TEXT NOT NULL, ` +
+          `updated_at TEXT NOT NULL` +
+          `);`
+      );
+      this.db.run(
+        `CREATE TABLE IF NOT EXISTS ${quoteIdent(QUERIES_TABLE)} (` +
+          `query_id TEXT PRIMARY KEY, ` +
+          `name TEXT NOT NULL, ` +
+          `sql_text TEXT NOT NULL, ` +
           `created_at TEXT NOT NULL, ` +
           `updated_at TEXT NOT NULL` +
           `);`
@@ -1516,8 +1567,617 @@
       } finally {
         vStmt.free();
       }
+      const pStmt = this.db.prepare(`DELETE FROM ${quoteIdent(PIVOTS_TABLE)} WHERE table_name = ?`);
+      try {
+        pStmt.run([tableName]);
+      } finally {
+        pStmt.free();
+      }
       this.db.run('VACUUM');
       return this._getSummary();
+    }
+
+    // --- Phase 2: Data Profiling ---
+    profileTable(params) {
+      this._requireDb();
+      const startTime = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+      const tableName = params.tableName;
+      const meta = this.getTableMeta(tableName);
+      const qTable = quoteIdent(tableName);
+      const scope = params.scope === 'all' ? 'all' : 'filtered';
+
+      let whereSql = '';
+      let sqlParams = [];
+      if (scope === 'filtered') {
+        const built = this._buildWhereClause(meta, params);
+        whereSql = built.whereSql;
+        sqlParams = built.params;
+      }
+
+      const countRow = this._queryOne(`SELECT COUNT(*) AS total FROM ${qTable} ${whereSql}`, sqlParams);
+      const rowCount = countRow ? Number(countRow.total) : 0;
+      const columnCount = meta.columns.length;
+      const totalCells = rowCount * columnCount;
+      let totalEmptyCells = 0;
+
+      const columns = meta.columns.map((col) => {
+        const qCol = quoteIdent(col.name);
+        const trimmed = `TRIM(COALESCE(${qCol}, ''))`;
+        const statsRow = this._queryOne(
+          `SELECT COUNT(CASE WHEN ${trimmed} <> '' THEN 1 END) AS non_empty, ` +
+            `COUNT(DISTINCT CASE WHEN ${trimmed} <> '' THEN ${trimmed} END) AS distinct_cnt ` +
+            `FROM ${qTable} ${whereSql}`,
+          sqlParams
+        );
+        const nonEmptyCount = statsRow ? Number(statsRow.non_empty) : 0;
+        const emptyCount = Math.max(0, rowCount - nonEmptyCount);
+        const distinctCount = statsRow ? Number(statsRow.distinct_cnt) : 0;
+        totalEmptyCells += emptyCount;
+
+        const profile = {
+          name: col.name,
+          label: col.label || col.name,
+          type: VALID_COLUMN_TYPES.has(col.type) ? col.type : 'text',
+          nonEmptyCount,
+          emptyCount,
+          distinctCount,
+          topValues: [],
+          numericStats: null,
+          histogram: null,
+          dateRange: null,
+          trend: null
+        };
+
+        if (profile.type === 'number' && nonEmptyCount > 0) {
+          const isNumExpr = `(${trimmed} <> '' AND (CAST(${trimmed} AS REAL) <> 0 OR ${trimmed} IN ('0', '0.0', '-0', '0.00')))`;
+          const numWhere = whereSql ? `${whereSql} AND ${isNumExpr}` : `WHERE ${isNumExpr}`;
+          const numRows = this._queryAll(
+            `SELECT CAST(${trimmed} AS REAL) AS v FROM ${qTable} ${numWhere} ORDER BY v ASC`,
+            sqlParams
+          );
+          if (numRows.length > 0) {
+            const vals = numRows.map((r) => Number(r.v)).filter((n) => Number.isFinite(n));
+            if (vals.length > 0) {
+              const n = vals.length;
+              const min = vals[0];
+              const max = vals[n - 1];
+              let sum = 0;
+              for (let i = 0; i < n; i++) sum += vals[i];
+              const avg = sum / n;
+              const median = n % 2 === 1 ? vals[(n - 1) >> 1] : (vals[(n >> 1) - 1] + vals[n >> 1]) / 2;
+              const p95Idx = Math.min(n - 1, Math.floor(0.95 * (n - 1)));
+              const p95 = vals[p95Idx];
+              profile.numericStats = { count: n, min, max, sum, avg, median, p95 };
+
+              const binCount = min === max ? 1 : 10;
+              const span = max - min;
+              const step = span / binCount;
+              const bins = Array.from({ length: binCount }, (_, idx) => {
+                const bMin = min + idx * step;
+                const bMax = idx === binCount - 1 ? max : min + (idx + 1) * step;
+                return {
+                  label: min === max ? String(min) : `${Math.round(bMin * 100) / 100}–${Math.round(bMax * 100) / 100}`,
+                  min: bMin,
+                  max: bMax,
+                  count: 0
+                };
+              });
+              for (let i = 0; i < n; i++) {
+                if (binCount === 1) {
+                  bins[0].count++;
+                } else {
+                  let bIdx = Math.floor((vals[i] - min) / step);
+                  if (bIdx >= binCount) bIdx = binCount - 1;
+                  if (bIdx < 0) bIdx = 0;
+                  bins[bIdx].count++;
+                }
+              }
+              profile.histogram = bins;
+            }
+          }
+        } else if (profile.type === 'date' && nonEmptyCount > 0) {
+          const dateExpr = `lsql_date_ms(${qCol})`;
+          const dateWhere = whereSql ? `${whereSql} AND ${dateExpr} IS NOT NULL` : `WHERE ${dateExpr} IS NOT NULL`;
+          const rangeRow = this._queryOne(
+            `SELECT MIN(${dateExpr}) AS min_ms, MAX(${dateExpr}) AS max_ms FROM ${qTable} ${dateWhere}`,
+            sqlParams
+          );
+          if (rangeRow && rangeRow.min_ms != null && rangeRow.max_ms != null) {
+            const minMs = Number(rangeRow.min_ms);
+            const maxMs = Number(rangeRow.max_ms);
+            const spanDays = (maxMs - minMs) / 86400000;
+            const grain = spanDays <= 90 ? 'day' : spanDays <= 1825 ? 'month' : 'year';
+            profile.dateRange = {
+              minDate: formatDateBucket(new Date(minMs).toISOString(), 'day'),
+              maxDate: formatDateBucket(new Date(maxMs).toISOString(), 'day'),
+              grain
+            };
+            const trendRows = this._queryAll(
+              `SELECT lsql_date_bucket(${qCol}, ?) AS bucket, COUNT(*) AS cnt ` +
+                `FROM ${qTable} ${dateWhere} GROUP BY bucket ORDER BY bucket ASC LIMIT 60`,
+              [grain, ...sqlParams]
+            );
+            profile.trend = trendRows.map((r) => ({ bucket: r.bucket, count: Number(r.cnt) }));
+          }
+        }
+
+        if (nonEmptyCount > 0 && profile.type !== 'number' && profile.type !== 'date') {
+          const topRows = this._queryAll(
+            `SELECT ${trimmed} AS val, COUNT(*) AS cnt FROM ${qTable} ${whereSql} ` +
+              (whereSql ? `AND ${trimmed} <> '' ` : `WHERE ${trimmed} <> '' `) +
+              `GROUP BY val ORDER BY cnt DESC, val COLLATE NOCASE ASC LIMIT 10`,
+            sqlParams
+          );
+          profile.topValues = topRows.map((r) => ({
+            value: String(r.val),
+            count: Number(r.cnt),
+            pct: rowCount > 0 ? Math.round((Number(r.cnt) / rowCount) * 1000) / 10 : 0
+          }));
+        }
+
+        return profile;
+      });
+
+      const endTime = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+      return {
+        tableName,
+        scope,
+        rowCount,
+        columnCount,
+        totalCells,
+        emptyCells: totalEmptyCells,
+        completenessPct: totalCells > 0 ? Math.round(((totalCells - totalEmptyCells) / totalCells) * 1000) / 10 : 100,
+        columns,
+        elapsedMs: Math.max(0, Math.round((endTime - startTime) * 10) / 10)
+      };
+    }
+
+    // --- Phase 2: Pivot Table (1D & 2D Cross-Tab) ---
+    _buildPivotKeyExpr(colName, grain, paramsOut) {
+      const qCol = quoteIdent(colName);
+      if (grain && grain !== 'none') {
+        paramsOut.push(grain);
+        return `COALESCE(lsql_date_bucket(${qCol}, ?), '(Kosong)')`;
+      }
+      return `CASE WHEN TRIM(COALESCE(${qCol}, '')) = '' THEN '(Kosong)' ELSE TRIM(${qCol}) END`;
+    }
+
+    _buildPivotAggExpr(agg, valueColumn) {
+      if (agg === 'count') return 'COUNT(*)';
+      const qVal = quoteIdent(valueColumn);
+      const trimmed = `TRIM(COALESCE(${qVal}, ''))`;
+      if (agg === 'count_distinct') {
+        return `COUNT(DISTINCT NULLIF(${trimmed}, ''))`;
+      }
+      const numExpr = `CASE WHEN ${trimmed} <> '' AND (CAST(${trimmed} AS REAL) <> 0 OR ${trimmed} IN ('0', '0.0', '-0', '0.00')) THEN CAST(${trimmed} AS REAL) END`;
+      const fn = agg === 'sum' ? 'SUM' : agg === 'avg' ? 'AVG' : agg === 'min' ? 'MIN' : 'MAX';
+      return `${fn}(${numExpr})`;
+    }
+
+    runPivot(params) {
+      this._requireDb();
+      const startTime = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+      const tableName = params.tableName;
+      const meta = this.getTableMeta(tableName);
+      const qTable = quoteIdent(tableName);
+      const colSet = new Set(meta.columns.map((c) => c.name));
+
+      const rowColumn = params.rowColumn;
+      if (!rowColumn || !colSet.has(rowColumn)) {
+        throw createEngineError('INVALID_PIVOT', 'Pilih kolom Rows yang valid.');
+      }
+      const colColumn = params.colColumn && colSet.has(params.colColumn) && params.colColumn !== rowColumn
+        ? params.colColumn
+        : '';
+      const rowDateGrain = params.rowDateGrain || 'none';
+      const colDateGrain = params.colDateGrain || 'none';
+      const agg = ['count', 'count_distinct', 'sum', 'avg', 'min', 'max'].includes(params.agg)
+        ? params.agg
+        : 'count';
+      let valueColumn = params.valueColumn && colSet.has(params.valueColumn) ? params.valueColumn : '';
+      if (agg !== 'count' && !valueColumn) {
+        const numCol = meta.columns.find((c) => c.type === 'number');
+        valueColumn = numCol ? numCol.name : rowColumn;
+      }
+
+      const scope = params.scope === 'all' ? 'all' : 'filtered';
+      let whereSql = '';
+      let whereParams = [];
+      if (scope === 'filtered') {
+        const built = this._buildWhereClause(meta, params);
+        whereSql = built.whereSql;
+        whereParams = built.params;
+      }
+
+      const topRows = Math.max(5, Math.min(200, Number(params.topRows) || 50));
+      const topCols = Math.max(2, Math.min(30, Number(params.topCols) || 12));
+      const sortBy = params.sortBy || (rowDateGrain !== 'none' ? 'label_asc' : 'total_desc');
+      const isAdditive = agg === 'count' || agg === 'sum';
+
+      const exprParams = [];
+      const rowExpr = this._buildPivotKeyExpr(rowColumn, rowDateGrain, exprParams);
+      const valExpr = this._buildPivotAggExpr(agg, valueColumn);
+
+      let grandTotal = 0;
+      const grandRow = this._queryOne(`SELECT ${valExpr} AS gt FROM ${qTable} ${whereSql}`, whereParams);
+      if (grandRow && grandRow.gt != null) {
+        grandTotal = Number(grandRow.gt) || 0;
+      }
+
+      let colKeys = [];
+      let rows = [];
+      const colTotals = {};
+
+      if (!colColumn) {
+        const sql =
+          `SELECT ${rowExpr} AS rk, ${valExpr} AS val ` +
+          `FROM ${qTable} ${whereSql} GROUP BY rk`;
+        const raw = this._queryAll(sql, [...exprParams, ...whereParams]);
+
+        const entries = raw.map((r) => ({
+          rowKey: String(r.rk),
+          val: r.val == null ? 0 : Number(r.val)
+        }));
+
+        this._sortPivotEntries(entries, sortBy);
+        const sliced = entries.slice(0, topRows);
+        if (entries.length > topRows && isAdditive) {
+          let otherSum = 0;
+          for (let i = topRows; i < entries.length; i++) otherSum += entries[i].val;
+          sliced.push({ rowKey: '(Lainnya)', val: otherSum, isOther: true });
+        }
+
+        const pctDenom = isAdditive && grandTotal > 0 ? grandTotal : sliced.reduce((a, b) => a + Math.max(0, b.val), 0);
+        rows = sliced.map((e) => ({
+          rowKey: e.rowKey,
+          values: { Total: e.val },
+          total: e.val,
+          pct: pctDenom > 0 ? Math.round((e.val / pctDenom) * 1000) / 10 : 0,
+          isOther: Boolean(e.isOther)
+        }));
+        colKeys = ['Total'];
+        colTotals.Total = grandTotal;
+      } else {
+        const colExprParams = [];
+        const colExpr = this._buildPivotKeyExpr(colColumn, colDateGrain, colExprParams);
+        const sql =
+          `SELECT ${rowExpr} AS rk, ${colExpr} AS ck, ${valExpr} AS val ` +
+          `FROM ${qTable} ${whereSql} GROUP BY rk, ck`;
+        const raw = this._queryAll(sql, [...exprParams, ...colExprParams, ...whereParams]);
+
+        // Compute row totals & column totals independently for accuracy across avg/min/max/count_distinct
+        const rowTotalsRaw = this._queryAll(
+          `SELECT ${rowExpr} AS rk, ${valExpr} AS val FROM ${qTable} ${whereSql} GROUP BY rk`,
+          [...exprParams, ...whereParams]
+        );
+        const colTotalsRaw = this._queryAll(
+          `SELECT ${colExpr} AS ck, ${valExpr} AS val FROM ${qTable} ${whereSql} GROUP BY ck`,
+          [...colExprParams, ...whereParams]
+        );
+
+        const colEntries = colTotalsRaw.map((c) => ({
+          colKey: String(c.ck),
+          val: c.val == null ? 0 : Number(c.val)
+        }));
+        if (colDateGrain !== 'none') {
+          colEntries.sort((a, b) => a.colKey.localeCompare(b.colKey, undefined, { numeric: true }));
+        } else {
+          colEntries.sort((a, b) => b.val - a.val || a.colKey.localeCompare(b.colKey));
+        }
+
+        const visibleColEntries = colEntries.slice(0, topCols);
+        const hasOtherCol = colEntries.length > topCols && isAdditive;
+        colKeys = visibleColEntries.map((c) => c.colKey);
+        if (hasOtherCol) colKeys.push('(Lainnya)');
+
+        const visibleColSet = new Set(visibleColEntries.map((c) => c.colKey));
+        for (const c of visibleColEntries) colTotals[c.colKey] = c.val;
+        if (hasOtherCol) {
+          let otherColSum = 0;
+          for (let i = topCols; i < colEntries.length; i++) otherColSum += colEntries[i].val;
+          colTotals['(Lainnya)'] = otherColSum;
+        }
+
+        const matrix = new Map();
+        for (const r of raw) {
+          const rk = String(r.rk);
+          const ckRaw = String(r.ck);
+          const ck = visibleColSet.has(ckRaw) ? ckRaw : hasOtherCol ? '(Lainnya)' : null;
+          if (!ck) continue;
+          if (!matrix.has(rk)) matrix.set(rk, {});
+          const cellMap = matrix.get(rk);
+          const numVal = r.val == null ? 0 : Number(r.val);
+          cellMap[ck] = (cellMap[ck] || 0) + numVal;
+        }
+
+        const rowEntries = rowTotalsRaw.map((r) => ({
+          rowKey: String(r.rk),
+          val: r.val == null ? 0 : Number(r.val)
+        }));
+        this._sortPivotEntries(rowEntries, sortBy);
+
+        const slicedRows = rowEntries.slice(0, topRows);
+        const pctDenom = isAdditive && grandTotal > 0 ? grandTotal : slicedRows.reduce((a, b) => a + Math.max(0, b.val), 0);
+
+        rows = slicedRows.map((re) => {
+          const cellMap = matrix.get(re.rowKey) || {};
+          const values = {};
+          for (const ck of colKeys) {
+            values[ck] = cellMap[ck] || 0;
+          }
+          return {
+            rowKey: re.rowKey,
+            values,
+            total: re.val,
+            pct: pctDenom > 0 ? Math.round((re.val / pctDenom) * 1000) / 10 : 0,
+            isOther: false
+          };
+        });
+
+        if (rowEntries.length > topRows && isAdditive) {
+          const otherValues = {};
+          for (const ck of colKeys) otherValues[ck] = 0;
+          let otherRowTotal = 0;
+          for (let i = topRows; i < rowEntries.length; i++) {
+            const re = rowEntries[i];
+            otherRowTotal += re.val;
+            const cellMap = matrix.get(re.rowKey) || {};
+            for (const ck of colKeys) {
+              otherValues[ck] += cellMap[ck] || 0;
+            }
+          }
+          rows.push({
+            rowKey: '(Lainnya)',
+            values: otherValues,
+            total: otherRowTotal,
+            pct: pctDenom > 0 ? Math.round((otherRowTotal / pctDenom) * 1000) / 10 : 0,
+            isOther: true
+          });
+        }
+      }
+
+      const endTime = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+      return {
+        tableName,
+        scope,
+        rowColumn,
+        rowDateGrain,
+        colColumn,
+        colDateGrain,
+        valueColumn,
+        agg,
+        is2D: Boolean(colColumn),
+        colKeys,
+        rows,
+        colTotals,
+        grandTotal,
+        elapsedMs: Math.max(0, Math.round((endTime - startTime) * 10) / 10)
+      };
+    }
+
+    _sortPivotEntries(entries, sortBy) {
+      const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+      entries.sort((a, b) => {
+        if (sortBy === 'total_asc') return a.val - b.val || collator.compare(a.rowKey, b.rowKey);
+        if (sortBy === 'label_asc') return collator.compare(a.rowKey, b.rowKey);
+        if (sortBy === 'label_desc') return collator.compare(b.rowKey, a.rowKey);
+        return b.val - a.val || collator.compare(a.rowKey, b.rowKey);
+      });
+    }
+
+    exportPivotCsv({ pivotResult, includeBom = true }) {
+      if (!pivotResult || !Array.isArray(pivotResult.rows)) {
+        throw createEngineError('INVALID_PIVOT', 'Belum ada hasil pivot untuk diekspor.');
+      }
+      const is2D = Boolean(pivotResult.is2D);
+      const fields = is2D
+        ? [pivotResult.rowColumn, ...pivotResult.colKeys, 'Total', '%']
+        : [pivotResult.rowColumn, `${pivotResult.agg.toUpperCase()}${pivotResult.valueColumn ? ` (${pivotResult.valueColumn})` : ''}`, '%'];
+
+      const data = pivotResult.rows.map((r) => {
+        if (is2D) {
+          return [
+            r.rowKey,
+            ...pivotResult.colKeys.map((ck) => r.values[ck] ?? 0),
+            r.total,
+            r.pct + '%'
+          ];
+        }
+        return [r.rowKey, r.total, r.pct + '%'];
+      });
+
+      if (is2D) {
+        data.push([
+          'Grand Total',
+          ...pivotResult.colKeys.map((ck) => pivotResult.colTotals[ck] ?? 0),
+          pivotResult.grandTotal,
+          '100%'
+        ]);
+      } else {
+        data.push(['Grand Total', pivotResult.grandTotal, '100%']);
+      }
+
+      let csv = this.Papa.unparse({ fields, data });
+      if (includeBom) csv = '\uFEFF' + csv;
+      return { csv, rowCount: pivotResult.rows.length };
+    }
+
+    // --- Phase 2: Pivot Presets ---
+    listPivots(tableName) {
+      this._requireDb();
+      const rows = this._queryAll(
+        `SELECT pivot_id, table_name, name, config_json, created_at, updated_at ` +
+          `FROM ${quoteIdent(PIVOTS_TABLE)} WHERE table_name = ? ORDER BY updated_at DESC, name ASC`,
+        [tableName]
+      );
+      return rows.map((r) => {
+        let config = {};
+        try { config = JSON.parse(r.config_json || '{}'); } catch (_e) { config = {}; }
+        return {
+          pivotId: r.pivot_id,
+          tableName: r.table_name,
+          name: r.name,
+          config,
+          createdAt: r.created_at,
+          updatedAt: r.updated_at
+        };
+      });
+    }
+
+    savePivot({ tableName, pivotId, name, config }) {
+      this._requireDb();
+      this.getTableMeta(tableName);
+      const trimmed = String(name || '').trim();
+      if (!trimmed) throw createEngineError('INVALID_NAME', 'Nama preset pivot tidak boleh kosong.');
+      const id = pivotId || ('p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+      const now = new Date().toISOString();
+      const stmt = this.db.prepare(
+        `INSERT INTO ${quoteIdent(PIVOTS_TABLE)} (pivot_id, table_name, name, config_json, created_at, updated_at) ` +
+          `VALUES (?, ?, ?, ?, ?, ?) ` +
+          `ON CONFLICT(pivot_id) DO UPDATE SET name = excluded.name, config_json = excluded.config_json, updated_at = excluded.updated_at`
+      );
+      try {
+        stmt.run([id, tableName, trimmed, JSON.stringify(config || {}), now, now]);
+      } finally {
+        stmt.free();
+      }
+      const pivots = this.listPivots(tableName);
+      return { pivot: pivots.find((p) => p.pivotId === id) || null, pivots };
+    }
+
+    deletePivot(pivotId) {
+      this._requireDb();
+      const row = this._queryOne(`SELECT table_name FROM ${quoteIdent(PIVOTS_TABLE)} WHERE pivot_id = ?`, [pivotId]);
+      const tableName = row ? row.table_name : '';
+      const stmt = this.db.prepare(`DELETE FROM ${quoteIdent(PIVOTS_TABLE)} WHERE pivot_id = ?`);
+      try { stmt.run([pivotId]); } finally { stmt.free(); }
+      return { pivots: tableName ? this.listPivots(tableName) : [] };
+    }
+
+    // --- Phase 2: Read-Only SQL Console & Saved Queries ---
+    _validateReadOnlySql(sqlText) {
+      const raw = String(sqlText || '').trim();
+      if (!raw) {
+        throw createEngineError('INVALID_SQL', 'Query SQL tidak boleh kosong.');
+      }
+
+      // Strip comments and string literals to safely inspect statement structure & keywords
+      const strippedComments = raw
+        .replace(/\/\*[\s\S]*?\*\//g, ' ')
+        .replace(/--[^\r\n]*/g, ' ')
+        .trim();
+
+      if (!strippedComments) {
+        throw createEngineError('INVALID_SQL', 'Query SQL tidak boleh hanya berisi komentar.');
+      }
+
+      const withoutStrings = strippedComments
+        .replace(/'(?:''|[^'])*'/g, "''")
+        .replace(/"(?:""|[^"])*"/g, '""');
+
+      // Allow trailing semicolon, forbid multiple statements
+      const withoutTrailingSemi = withoutStrings.replace(/;\s*$/, '');
+      if (withoutTrailingSemi.includes(';')) {
+        throw createEngineError('FORBIDDEN_SQL', 'Hanya satu query SELECT/WITH/PRAGMA per eksekusi yang diizinkan.');
+      }
+
+      const firstWordMatch = withoutTrailingSemi.trim().match(/^([a-zA-Z_]+)/);
+      const firstWord = firstWordMatch ? firstWordMatch[1].toUpperCase() : '';
+      if (!['SELECT', 'WITH', 'EXPLAIN', 'PRAGMA'].includes(firstWord)) {
+        throw createEngineError('FORBIDDEN_SQL', `SQL Console bersifat read-only (hanya SELECT / WITH / PRAGMA, bukan ${firstWord || 'perintah ini'}).`);
+      }
+
+      if (/\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|ATTACH|DETACH|VACUUM|REINDEX)\b/i.test(withoutTrailingSemi)) {
+        throw createEngineError('FORBIDDEN_SQL', 'Perintah modifikasi data/skema tidak diizinkan di SQL Console read-only.');
+      }
+
+      if (firstWord === 'PRAGMA' && /=/.test(withoutTrailingSemi)) {
+        throw createEngineError('FORBIDDEN_SQL', 'PRAGMA hanya diizinkan untuk membaca informasi, bukan mengubah pengaturan.');
+      }
+
+      return raw.replace(/;\s*$/, '');
+    }
+
+    runReadOnlySql({ sql, maxRows = 1000 }) {
+      this._requireDb();
+      const startTime = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+      const cleanSql = this._validateReadOnlySql(sql);
+      const limit = Math.max(1, Math.min(100000, Number(maxRows) || 1000));
+
+      const stmt = this.db.prepare(cleanSql);
+      const columns = stmt.getColumnNames();
+      const rows = [];
+      let truncated = false;
+      try {
+        while (stmt.step()) {
+          if (rows.length >= limit) {
+            truncated = true;
+            break;
+          }
+          rows.push(stmt.get());
+        }
+      } finally {
+        stmt.free();
+      }
+
+      const endTime = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+      return {
+        columns,
+        rows,
+        rowCount: rows.length,
+        truncated,
+        elapsedMs: Math.max(0, Math.round((endTime - startTime) * 10) / 10)
+      };
+    }
+
+    exportSqlResultCsv({ sql, includeBom = true, maxRows = 100000 }) {
+      const res = this.runReadOnlySql({ sql, maxRows });
+      let csv = this.Papa.unparse({ fields: res.columns, data: res.rows });
+      if (includeBom) csv = '\uFEFF' + csv;
+      return { csv, rowCount: res.rowCount, columnCount: res.columns.length, truncated: res.truncated };
+    }
+
+    listQueries() {
+      this._requireDb();
+      const rows = this._queryAll(
+        `SELECT query_id, name, sql_text, created_at, updated_at FROM ${quoteIdent(QUERIES_TABLE)} ORDER BY updated_at DESC, name ASC`
+      );
+      return rows.map((r) => ({
+        queryId: r.query_id,
+        name: r.name,
+        sqlText: r.sql_text,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at
+      }));
+    }
+
+    saveQuery({ queryId, name, sqlText }) {
+      this._requireDb();
+      const trimmedName = String(name || '').trim();
+      const trimmedSql = String(sqlText || '').trim();
+      if (!trimmedName) throw createEngineError('INVALID_NAME', 'Nama query tidak boleh kosong.');
+      if (!trimmedSql) throw createEngineError('INVALID_SQL', 'Query SQL tidak boleh kosong.');
+      const id = queryId || ('q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+      const now = new Date().toISOString();
+      const stmt = this.db.prepare(
+        `INSERT INTO ${quoteIdent(QUERIES_TABLE)} (query_id, name, sql_text, created_at, updated_at) ` +
+          `VALUES (?, ?, ?, ?, ?) ` +
+          `ON CONFLICT(query_id) DO UPDATE SET name = excluded.name, sql_text = excluded.sql_text, updated_at = excluded.updated_at`
+      );
+      try {
+        stmt.run([id, trimmedName, trimmedSql, now, now]);
+      } finally {
+        stmt.free();
+      }
+      const queries = this.listQueries();
+      return { query: queries.find((q) => q.queryId === id) || null, queries };
+    }
+
+    deleteQuery(queryId) {
+      this._requireDb();
+      const stmt = this.db.prepare(`DELETE FROM ${quoteIdent(QUERIES_TABLE)} WHERE query_id = ?`);
+      try { stmt.run([queryId]); } finally { stmt.free(); }
+      return { queries: this.listQueries() };
     }
 
     exportSqliteBytes() {
@@ -1586,6 +2246,8 @@
     SETTINGS_TABLE,
     TABLES_TABLE,
     VIEWS_TABLE,
+    PIVOTS_TABLE,
+    QUERIES_TABLE,
     ROWID_COL,
     VALID_COLUMN_TYPES,
     quoteIdent,
@@ -1595,6 +2257,7 @@
     shouldSkipFirstRow,
     preprocessCsvInput,
     parseDateToMs,
+    formatDateBucket,
     detectColumnType,
     slugifyTableName,
     escapeRegex

@@ -105,6 +105,39 @@
         case 'deleteView':
           result = eng.deleteView(payload.viewId);
           break;
+        case 'profileTable':
+          result = eng.profileTable(payload);
+          break;
+        case 'runPivot':
+          result = eng.runPivot(payload);
+          break;
+        case 'exportPivotCsv':
+          result = eng.exportPivotCsv(payload);
+          break;
+        case 'listPivots':
+          result = eng.listPivots(payload.tableName);
+          break;
+        case 'savePivot':
+          result = eng.savePivot(payload);
+          break;
+        case 'deletePivot':
+          result = eng.deletePivot(payload.pivotId);
+          break;
+        case 'runReadOnlySql':
+          result = eng.runReadOnlySql(payload);
+          break;
+        case 'exportSqlResultCsv':
+          result = eng.exportSqlResultCsv(payload);
+          break;
+        case 'listQueries':
+          result = eng.listQueries();
+          break;
+        case 'saveQuery':
+          result = eng.saveQuery(payload);
+          break;
+        case 'deleteQuery':
+          result = eng.deleteQuery(payload.queryId);
+          break;
         case 'getSettings':
           result = eng.getSettings();
           break;

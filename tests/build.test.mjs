@@ -24,6 +24,7 @@ test('dist/localsql.html is a self-contained classic HTML file with matching ver
   assert.ok(/\[hidden\]\s*\{[^}]*display:\s*none\s*!important/i.test(html), 'CSS harus memaksa [hidden] { display: none !important }');
   assert.ok(/\.row-detail-list\s*\{[^}]*flex-shrink:\s*0/i.test(html), '.row-detail-list harus flex-shrink: 0 agar semua kolom bisa di-scroll');
   assert.ok(html.includes('scrollbar-color:') && html.includes('.icon-btn-close:active'), 'Custom scrollbar dan feedback merah tombol close modal harus ada di bundle');
+  assert.ok(html.includes('LocalSqlAnalytics') && html.includes('id="workspace-tablist"'), 'Fitur Observasi, Pivot & Chart, dan Tab Workspace harus ada di bundle');
   assert.ok(html.includes('showOpenFilePicker') && html.includes('showSaveFilePicker'), 'Dukungan File System Access API harus ada di bundle');
   assert.ok(html.length < 5 * 1024 * 1024, 'Ukuran bundle harus < 5 MB');
 });
