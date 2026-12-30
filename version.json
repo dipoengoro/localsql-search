@@ -1,7 +1,7 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "releasedAt": "2026-12-30",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
-  "notes": "Pilihan header kolom saat import CSV: Baris Pertama, Default (col_1, col_2, ...), atau Isi Sendiri (dengan opsi lewati/simpan baris 1)."
+  "notes": "Perbaikan parsing CSV dengan direktif pemisah Excel (sep=,) dan UTF-8 BOM, termasuk field multi-baris ber-kutip."
 }
