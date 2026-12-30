@@ -2340,12 +2340,18 @@ dialog::backdrop {
   display: block;
 }
 
+#panel-pivot {
+  padding-block-end: 0;
+}
+
 .pivot-table-wrap {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);
-  overflow-x: auto;
-  overflow-y: visible;
+  overflow: auto;
+  max-block-size: 100%;
+  flex-shrink: 0;
+  overscroll-behavior-x: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
@@ -2355,12 +2361,16 @@ dialog::backdrop {
 }
 
 .pivot-table thead {
-  position: static;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
 }
 
 .pivot-table tfoot td,
 .pivot-table tfoot th {
-  position: static;
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
   background: var(--surface-alt);
   border-block-start: 1.5px solid var(--border);
   font-weight: 700;
@@ -6062,7 +6072,7 @@ License: MIT
 </script>
 
   <!-- App Version & Main Script (Classic script for file:/// compatibility) -->
-  <script>window.__APP_VERSION__ = "1.4.3";</script>
+  <script>window.__APP_VERSION__ = "1.4.4";</script>
   <script>(function (root) {
   'use strict';
 
@@ -9303,6 +9313,25 @@ License: MIT
       btn.setAttribute('aria-expanded', String(!nextHidden));
       btn.textContent = nextHidden ? 'Tampilkan Grafik' : 'Sembunyikan Grafik';
     });
+
+    // Scroll outer #panel-pivot until #pivot-table-wrap hits top, then scroll inner table
+    $('pivot-table-wrap').addEventListener(
+      'wheel',
+      (e) => {
+        if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+        const panel = $('panel-pivot');
+        const wrap = $('pivot-table-wrap');
+        if (!panel || !wrap) return;
+        if (e.deltaY > 0) {
+          const remaining = panel.scrollHeight - panel.clientHeight - panel.scrollTop;
+          if (remaining > 2) {
+            e.preventDefault();
+            panel.scrollTop += e.deltaY;
+          }
+        }
+      },
+      { passive: false }
+    );
 
     // SQL Console events
     $('btn-sql-run').addEventListener('click', runSqlConsole);

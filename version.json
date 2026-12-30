@@ -1,7 +1,7 @@
 {
-  "version": "1.4.3",
+  "version": "1.4.4",
   "releasedAt": "2026-12-30",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
-  "notes": "Perbaikan scroll tabel di bawah Pivot & Chart agar tampil penuh tanpa terjepit, ditambah tombol Sembunyikan/Tampilkan Grafik."
+  "notes": "Scroll tab Pivot & Chart otomatis mengunci tabel pivot di atas saat mentok lalu menggulir isi tabel bagian dalam dengan header & Grand Total tetap sticky."
 }

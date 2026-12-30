@@ -2324,12 +2324,18 @@ dialog::backdrop {
   display: block;
 }
 
+#panel-pivot {
+  padding-block-end: 0;
+}
+
 .pivot-table-wrap {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);
-  overflow-x: auto;
-  overflow-y: visible;
+  overflow: auto;
+  max-block-size: 100%;
+  flex-shrink: 0;
+  overscroll-behavior-x: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
@@ -2339,12 +2345,16 @@ dialog::backdrop {
 }
 
 .pivot-table thead {
-  position: static;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
 }
 
 .pivot-table tfoot td,
 .pivot-table tfoot th {
-  position: static;
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
   background: var(--surface-alt);
   border-block-start: 1.5px solid var(--border);
   font-weight: 700;

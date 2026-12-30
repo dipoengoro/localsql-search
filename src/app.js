@@ -2698,6 +2698,25 @@
       btn.textContent = nextHidden ? 'Tampilkan Grafik' : 'Sembunyikan Grafik';
     });
 
+    // Scroll outer #panel-pivot until #pivot-table-wrap hits top, then scroll inner table
+    $('pivot-table-wrap').addEventListener(
+      'wheel',
+      (e) => {
+        if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+        const panel = $('panel-pivot');
+        const wrap = $('pivot-table-wrap');
+        if (!panel || !wrap) return;
+        if (e.deltaY > 0) {
+          const remaining = panel.scrollHeight - panel.clientHeight - panel.scrollTop;
+          if (remaining > 2) {
+            e.preventDefault();
+            panel.scrollTop += e.deltaY;
+          }
+        }
+      },
+      { passive: false }
+    );
+
     // SQL Console events
     $('btn-sql-run').addEventListener('click', runSqlConsole);
     $('sql-editor').addEventListener('keydown', (e) => {
