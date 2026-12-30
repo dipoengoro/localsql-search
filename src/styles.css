@@ -2027,6 +2027,10 @@ dialog::backdrop {
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
+.tab-panel-scroll > * {
+  flex-shrink: 0;
+}
+
 .tab-panel-sql {
   overflow: hidden;
   padding-block-end: 10px;
@@ -2324,8 +2328,8 @@ dialog::backdrop {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);
-  overflow: auto;
-  max-block-size: 420px;
+  overflow-x: auto;
+  overflow-y: visible;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
@@ -2334,10 +2338,13 @@ dialog::backdrop {
   table-layout: auto;
 }
 
+.pivot-table thead {
+  position: static;
+}
+
 .pivot-table tfoot td,
 .pivot-table tfoot th {
-  position: sticky;
-  inset-block-end: 0;
+  position: static;
   background: var(--surface-alt);
   border-block-start: 1.5px solid var(--border);
   font-weight: 700;

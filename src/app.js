@@ -2689,6 +2689,14 @@
       }
     });
     $('btn-pivot-csv').addEventListener('click', exportCurrentPivotCsv);
+    $('btn-toggle-pivot-chart').addEventListener('click', () => {
+      const box = $('pivot-chart-box');
+      const nextHidden = !box.hidden;
+      box.hidden = nextHidden;
+      const btn = $('btn-toggle-pivot-chart');
+      btn.setAttribute('aria-expanded', String(!nextHidden));
+      btn.textContent = nextHidden ? 'Tampilkan Grafik' : 'Sembunyikan Grafik';
+    });
 
     // SQL Console events
     $('btn-sql-run').addEventListener('click', runSqlConsole);
