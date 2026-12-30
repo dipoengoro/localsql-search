@@ -460,8 +460,12 @@
                 <div class="pivot-chart-actions">
                   <span id="pivot-meta" class="muted mono"></span>
                   <button type="button" id="btn-toggle-pivot-chart" class="btn btn-sm" aria-expanded="true" aria-controls="pivot-chart-box">Sembunyikan Grafik</button>
-                  <button type="button" id="btn-pivot-png" class="btn btn-sm">Download PNG</button>
-                  <button type="button" id="btn-pivot-svg" class="btn btn-sm">Download SVG</button>
+                  <div class="split-btn" id="pivot-export-split">
+                    <button type="button" id="btn-pivot-copy" class="btn btn-primary btn-sm split-btn-main" title="Salin grafik sebagai gambar PNG ke clipboard">Copy Grafik</button>
+                    <button type="button" id="btn-pivot-export-more" class="btn btn-primary btn-sm split-btn-caret" popovertarget="pivot-export-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="pivot-export-menu" title="Opsi unduh PNG / SVG">
+                      <span aria-hidden="true">&#9662;</span>
+                    </button>
+                  </div>
                   <button type="button" id="btn-pivot-csv" class="btn btn-sm">Export Pivot CSV</button>
                 </div>
               </div>
@@ -564,6 +568,13 @@
     </div>
     <div id="views-list" class="col-manager-list"></div>
     <p class="popover-foot muted">Menyimpan kolom, lebar, tipe, pencarian, filter &amp; sort ke dalam <code>.sqlite</code>.</p>
+  </div>
+
+  <!-- Pivot Chart Export Menu Popover -->
+  <div id="pivot-export-menu" popover="auto" role="menu" aria-label="Opsi ekspor grafik" class="dropdown-menu">
+    <button type="button" id="btn-pivot-png" role="menuitem" class="dropdown-item">Download PNG (2&times;)</button>
+    <button type="button" id="btn-pivot-svg" role="menuitem" class="dropdown-item">Download SVG</button>
+    <button type="button" id="btn-pivot-copy-svg" role="menuitem" class="dropdown-item">Copy Kode SVG</button>
   </div>
 
   <!-- Dialog: Import CSV -->

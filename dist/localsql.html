@@ -2500,6 +2500,80 @@ dialog::backdrop {
     grid-template-columns: 1fr;
   }
 }
+
+/* Split Button & Dropdown Menu Popover */
+.split-btn {
+  display: inline-flex;
+  align-items: stretch;
+  vertical-align: middle;
+}
+
+.split-btn-main {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.split-btn-caret {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-inline-start: 1px solid color-mix(in srgb, #ffffff 28%, transparent);
+  padding-inline: 7px;
+  min-inline-size: 26px;
+}
+
+.dropdown-menu {
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  min-inline-size: 175px;
+  inset: auto;
+  position: fixed;
+  z-index: 1100;
+}
+
+.dropdown-menu:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+@supports not selector(:popover-open) {
+  .dropdown-menu {
+    display: none;
+  }
+
+  .dropdown-menu.\:popover-open {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus-visible {
+  background: var(--surface-alt);
+  color: var(--accent);
+  outline: none;
+}
 </style>
 </head>
 <body>
@@ -2946,8 +3020,12 @@ dialog::backdrop {
                 <div class="pivot-chart-actions">
                   <span id="pivot-meta" class="muted mono"></span>
                   <button type="button" id="btn-toggle-pivot-chart" class="btn btn-sm" aria-expanded="true" aria-controls="pivot-chart-box">Sembunyikan Grafik</button>
-                  <button type="button" id="btn-pivot-png" class="btn btn-sm">Download PNG</button>
-                  <button type="button" id="btn-pivot-svg" class="btn btn-sm">Download SVG</button>
+                  <div class="split-btn" id="pivot-export-split">
+                    <button type="button" id="btn-pivot-copy" class="btn btn-primary btn-sm split-btn-main" title="Salin grafik sebagai gambar PNG ke clipboard">Copy Grafik</button>
+                    <button type="button" id="btn-pivot-export-more" class="btn btn-primary btn-sm split-btn-caret" popovertarget="pivot-export-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="pivot-export-menu" title="Opsi unduh PNG / SVG">
+                      <span aria-hidden="true">&#9662;</span>
+                    </button>
+                  </div>
                   <button type="button" id="btn-pivot-csv" class="btn btn-sm">Export Pivot CSV</button>
                 </div>
               </div>
@@ -3050,6 +3128,13 @@ dialog::backdrop {
     </div>
     <div id="views-list" class="col-manager-list"></div>
     <p class="popover-foot muted">Menyimpan kolom, lebar, tipe, pencarian, filter &amp; sort ke dalam <code>.sqlite</code>.</p>
+  </div>
+
+  <!-- Pivot Chart Export Menu Popover -->
+  <div id="pivot-export-menu" popover="auto" role="menu" aria-label="Opsi ekspor grafik" class="dropdown-menu">
+    <button type="button" id="btn-pivot-png" role="menuitem" class="dropdown-item">Download PNG (2&times;)</button>
+    <button type="button" id="btn-pivot-svg" role="menuitem" class="dropdown-item">Download SVG</button>
+    <button type="button" id="btn-pivot-copy-svg" role="menuitem" class="dropdown-item">Copy Kode SVG</button>
   </div>
 
   <!-- Dialog: Import CSV -->
@@ -6072,7 +6157,7 @@ License: MIT
 </script>
 
   <!-- App Version & Main Script (Classic script for file:/// compatibility) -->
-  <script>window.__APP_VERSION__ = "1.4.4";</script>
+  <script>window.__APP_VERSION__ = "1.4.5";</script>
   <script>(function (root) {
   'use strict';
 
@@ -6543,9 +6628,14 @@ License: MIT
     return { svgString: new XMLSerializer().serializeToString(clone), width: w, height: h };
   }
 
+  function getSvgMarkup(svgElement) {
+    if (!svgElement) return '';
+    return serializeSvgWithBg(svgElement).svgString;
+  }
+
   function downloadSvg(svgElement, filename) {
     if (!svgElement) return;
-    const { svgString } = serializeSvgWithBg(svgElement);
+    const svgString = getSvgMarkup(svgElement);
     const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -6557,8 +6647,8 @@ License: MIT
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  function downloadPng(svgElement, filename) {
-    if (!svgElement) return Promise.resolve();
+  function renderSvgToPngBlob(svgElement) {
+    if (!svgElement) return Promise.reject(new Error('Elemen grafik tidak ditemukan.'));
     const { svgString, width, height } = serializeSvgWithBg(svgElement);
     const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(svgBlob);
@@ -6580,15 +6670,7 @@ License: MIT
               reject(new Error('Gagal merender PNG.'));
               return;
             }
-            const pngUrl = URL.createObjectURL(pngBlob);
-            const a = document.createElement('a');
-            a.href = pngUrl;
-            a.download = filename || 'pivot-chart.png';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(pngUrl), 10000);
-            resolve();
+            resolve(pngBlob);
           }, 'image/png');
         } catch (err) {
           URL.revokeObjectURL(url);
@@ -6603,12 +6685,49 @@ License: MIT
     });
   }
 
+  async function downloadPng(svgElement, filename) {
+    if (!svgElement) return;
+    const pngBlob = await renderSvgToPngBlob(svgElement);
+    const pngUrl = URL.createObjectURL(pngBlob);
+    const a = document.createElement('a');
+    a.href = pngUrl;
+    a.download = filename || 'pivot-chart.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(pngUrl), 10000);
+  }
+
+  async function copyPngToClipboard(svgElement) {
+    if (!svgElement) throw new Error('Elemen grafik tidak ditemukan.');
+    if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof ClipboardItem !== 'function') {
+      throw new Error('Clipboard gambar tidak didukung di browser/konteks ini.');
+    }
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': renderSvgToPngBlob(svgElement) })
+      ]);
+    } catch (err) {
+      if (err && err.name === 'TypeError') {
+        const pngBlob = await renderSvgToPngBlob(svgElement);
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'image/png': pngBlob })
+        ]);
+      } else {
+        throw err;
+      }
+    }
+  }
+
   root.LocalSqlAnalytics = {
     renderPivotChart,
     renderMiniHistogram: (bins) => renderMiniBars(bins, 'count', 'label'),
     renderMiniTrend: (trend) => renderMiniBars(trend, 'count', 'bucket'),
+    getSvgMarkup,
     downloadSvg,
+    renderSvgToPngBlob,
     downloadPng,
+    copyPngToClipboard,
     formatExact
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -8792,14 +8911,20 @@ License: MIT
     if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
       [
         ['column-popover', 'btn-column-manager'],
-        ['views-popover', 'btn-saved-views']
+        ['views-popover', 'btn-saved-views'],
+        ['pivot-export-menu', 'btn-pivot-export-more']
       ].forEach(([popId, trigId]) => {
         const pop = $(popId);
         const trigger = $(trigId);
         if (!pop || !trigger) return;
         trigger.addEventListener('click', (e) => {
           e.stopPropagation();
-          pop.classList.toggle(':popover-open');
+          const willOpen = !pop.classList.contains(':popover-open');
+          pop.classList.toggle(':popover-open', willOpen);
+          if (popId === 'pivot-export-menu') {
+            if (willOpen) positionPivotExportMenu();
+            trigger.setAttribute('aria-expanded', String(willOpen));
+          }
         });
         document.querySelectorAll(`[popovertarget="${popId}"][popovertargetaction="hide"]`).forEach((btn) => {
           btn.addEventListener('click', () => pop.classList.remove(':popover-open'));
@@ -9286,22 +9411,88 @@ License: MIT
     $('pivot-preset-name').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); savePivotPreset(); }
     });
-    $('btn-pivot-svg').addEventListener('click', () => {
+    const pivotExportMenu = $('pivot-export-menu');
+    const pivotExportCaret = $('btn-pivot-export-more');
+    function positionPivotExportMenu() {
+      const split = $('pivot-export-split');
+      if (!split || !pivotExportMenu) return;
+      const r = split.getBoundingClientRect();
+      const menuW = pivotExportMenu.offsetWidth || 180;
+      const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, r.right - menuW));
+      const top = Math.min(window.innerHeight - 130, r.bottom + 4);
+      pivotExportMenu.style.left = `${left}px`;
+      pivotExportMenu.style.top = `${top}px`;
+    }
+    function closePivotExportMenu() {
+      if (!pivotExportMenu) return;
+      if (typeof pivotExportMenu.hidePopover === 'function') {
+        try { pivotExportMenu.hidePopover(); } catch (_e) {}
+      }
+      pivotExportMenu.classList.remove(':popover-open');
+      if (pivotExportCaret) pivotExportCaret.setAttribute('aria-expanded', 'false');
+    }
+    if (pivotExportMenu) {
+      pivotExportMenu.addEventListener('toggle', (e) => {
+        const isOpen = e.newState === 'open';
+        if (isOpen) positionPivotExportMenu();
+        if (pivotExportCaret) pivotExportCaret.setAttribute('aria-expanded', String(isOpen));
+      });
+    }
+
+    function getPivotExportPrefix() {
       const meta = getActiveTableMeta();
-      const name = meta ? meta.displayName.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() : 'pivot';
-      if (window.LocalSqlAnalytics && state.lastPivotSvg) {
-        window.LocalSqlAnalytics.downloadSvg(state.lastPivotSvg, `${name}-chart.svg`);
+      return meta ? meta.displayName.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() : 'pivot';
+    }
+
+    $('btn-pivot-copy').addEventListener('click', async () => {
+      if (!window.LocalSqlAnalytics || !state.lastPivotSvg) {
+        showToast('Belum ada grafik pivot untuk disalin.', 'info');
+        return;
+      }
+      const btn = $('btn-pivot-copy');
+      try {
+        await window.LocalSqlAnalytics.copyPngToClipboard(state.lastPivotSvg);
+        showToast('Grafik disalin ke clipboard (PNG).', 'ok');
+        const prev = btn.textContent;
+        btn.textContent = 'Tersalin!';
+        setTimeout(() => { btn.textContent = prev; }, 1500);
+      } catch (_err) {
+        try {
+          await window.LocalSqlAnalytics.downloadPng(state.lastPivotSvg, `${getPivotExportPrefix()}-chart.png`);
+          showToast('Clipboard gambar diblokir browser — mengunduh PNG sebagai gantinya.', 'info');
+        } catch (dlErr) {
+          showToast('Gagal menyalin atau mengunduh grafik: ' + dlErr.message, 'error');
+        }
       }
     });
+
     $('btn-pivot-png').addEventListener('click', async () => {
-      const meta = getActiveTableMeta();
-      const name = meta ? meta.displayName.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() : 'pivot';
+      closePivotExportMenu();
       if (window.LocalSqlAnalytics && state.lastPivotSvg) {
         try {
-          await window.LocalSqlAnalytics.downloadPng(state.lastPivotSvg, `${name}-chart.png`);
+          await window.LocalSqlAnalytics.downloadPng(state.lastPivotSvg, `${getPivotExportPrefix()}-chart.png`);
         } catch (err) {
           showToast('Gagal mengunduh PNG: ' + err.message, 'error');
         }
+      }
+    });
+
+    $('btn-pivot-svg').addEventListener('click', () => {
+      closePivotExportMenu();
+      if (window.LocalSqlAnalytics && state.lastPivotSvg) {
+        window.LocalSqlAnalytics.downloadSvg(state.lastPivotSvg, `${getPivotExportPrefix()}-chart.svg`);
+      }
+    });
+
+    $('btn-pivot-copy-svg').addEventListener('click', async () => {
+      closePivotExportMenu();
+      if (!window.LocalSqlAnalytics || !state.lastPivotSvg) return;
+      const svgMarkup = window.LocalSqlAnalytics.getSvgMarkup(state.lastPivotSvg);
+      try {
+        await navigator.clipboard.writeText(svgMarkup);
+        showToast('Kode SVG disalin ke clipboard.', 'ok');
+      } catch (err) {
+        showToast('Gagal menyalin kode SVG: ' + err.message, 'error');
       }
     });
     $('btn-pivot-csv').addEventListener('click', exportCurrentPivotCsv);

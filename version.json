@@ -1,7 +1,7 @@
 {
-  "version": "1.4.4",
+  "version": "1.4.5",
   "releasedAt": "2026-12-30",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
-  "notes": "Scroll tab Pivot & Chart otomatis mengunci tabel pivot di atas saat mentok lalu menggulir isi tabel bagian dalam dengan header & Grand Total tetap sticky."
+  "notes": "Tombol Copy Grafik sebagai aksi utama di Pivot & Chart untuk menyalin PNG ke clipboard, disertai dropdown opsi Download PNG (2x), Download SVG, dan Copy Kode SVG."
 }

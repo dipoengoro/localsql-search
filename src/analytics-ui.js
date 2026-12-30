@@ -468,9 +468,14 @@
     return { svgString: new XMLSerializer().serializeToString(clone), width: w, height: h };
   }
 
+  function getSvgMarkup(svgElement) {
+    if (!svgElement) return '';
+    return serializeSvgWithBg(svgElement).svgString;
+  }
+
   function downloadSvg(svgElement, filename) {
     if (!svgElement) return;
-    const { svgString } = serializeSvgWithBg(svgElement);
+    const svgString = getSvgMarkup(svgElement);
     const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -482,8 +487,8 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  function downloadPng(svgElement, filename) {
-    if (!svgElement) return Promise.resolve();
+  function renderSvgToPngBlob(svgElement) {
+    if (!svgElement) return Promise.reject(new Error('Elemen grafik tidak ditemukan.'));
     const { svgString, width, height } = serializeSvgWithBg(svgElement);
     const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(svgBlob);
@@ -505,15 +510,7 @@
               reject(new Error('Gagal merender PNG.'));
               return;
             }
-            const pngUrl = URL.createObjectURL(pngBlob);
-            const a = document.createElement('a');
-            a.href = pngUrl;
-            a.download = filename || 'pivot-chart.png';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(pngUrl), 10000);
-            resolve();
+            resolve(pngBlob);
           }, 'image/png');
         } catch (err) {
           URL.revokeObjectURL(url);
@@ -528,12 +525,49 @@
     });
   }
 
+  async function downloadPng(svgElement, filename) {
+    if (!svgElement) return;
+    const pngBlob = await renderSvgToPngBlob(svgElement);
+    const pngUrl = URL.createObjectURL(pngBlob);
+    const a = document.createElement('a');
+    a.href = pngUrl;
+    a.download = filename || 'pivot-chart.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(pngUrl), 10000);
+  }
+
+  async function copyPngToClipboard(svgElement) {
+    if (!svgElement) throw new Error('Elemen grafik tidak ditemukan.');
+    if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof ClipboardItem !== 'function') {
+      throw new Error('Clipboard gambar tidak didukung di browser/konteks ini.');
+    }
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': renderSvgToPngBlob(svgElement) })
+      ]);
+    } catch (err) {
+      if (err && err.name === 'TypeError') {
+        const pngBlob = await renderSvgToPngBlob(svgElement);
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'image/png': pngBlob })
+        ]);
+      } else {
+        throw err;
+      }
+    }
+  }
+
   root.LocalSqlAnalytics = {
     renderPivotChart,
     renderMiniHistogram: (bins) => renderMiniBars(bins, 'count', 'label'),
     renderMiniTrend: (trend) => renderMiniBars(trend, 'count', 'bucket'),
+    getSvgMarkup,
     downloadSvg,
+    renderSvgToPngBlob,
     downloadPng,
+    copyPngToClipboard,
     formatExact
   };
 })(typeof window !== 'undefined' ? window : globalThis);

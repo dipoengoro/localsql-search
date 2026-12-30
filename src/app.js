@@ -2176,14 +2176,20 @@
     if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
       [
         ['column-popover', 'btn-column-manager'],
-        ['views-popover', 'btn-saved-views']
+        ['views-popover', 'btn-saved-views'],
+        ['pivot-export-menu', 'btn-pivot-export-more']
       ].forEach(([popId, trigId]) => {
         const pop = $(popId);
         const trigger = $(trigId);
         if (!pop || !trigger) return;
         trigger.addEventListener('click', (e) => {
           e.stopPropagation();
-          pop.classList.toggle(':popover-open');
+          const willOpen = !pop.classList.contains(':popover-open');
+          pop.classList.toggle(':popover-open', willOpen);
+          if (popId === 'pivot-export-menu') {
+            if (willOpen) positionPivotExportMenu();
+            trigger.setAttribute('aria-expanded', String(willOpen));
+          }
         });
         document.querySelectorAll(`[popovertarget="${popId}"][popovertargetaction="hide"]`).forEach((btn) => {
           btn.addEventListener('click', () => pop.classList.remove(':popover-open'));
@@ -2670,22 +2676,88 @@
     $('pivot-preset-name').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); savePivotPreset(); }
     });
-    $('btn-pivot-svg').addEventListener('click', () => {
+    const pivotExportMenu = $('pivot-export-menu');
+    const pivotExportCaret = $('btn-pivot-export-more');
+    function positionPivotExportMenu() {
+      const split = $('pivot-export-split');
+      if (!split || !pivotExportMenu) return;
+      const r = split.getBoundingClientRect();
+      const menuW = pivotExportMenu.offsetWidth || 180;
+      const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, r.right - menuW));
+      const top = Math.min(window.innerHeight - 130, r.bottom + 4);
+      pivotExportMenu.style.left = `${left}px`;
+      pivotExportMenu.style.top = `${top}px`;
+    }
+    function closePivotExportMenu() {
+      if (!pivotExportMenu) return;
+      if (typeof pivotExportMenu.hidePopover === 'function') {
+        try { pivotExportMenu.hidePopover(); } catch (_e) {}
+      }
+      pivotExportMenu.classList.remove(':popover-open');
+      if (pivotExportCaret) pivotExportCaret.setAttribute('aria-expanded', 'false');
+    }
+    if (pivotExportMenu) {
+      pivotExportMenu.addEventListener('toggle', (e) => {
+        const isOpen = e.newState === 'open';
+        if (isOpen) positionPivotExportMenu();
+        if (pivotExportCaret) pivotExportCaret.setAttribute('aria-expanded', String(isOpen));
+      });
+    }
+
+    function getPivotExportPrefix() {
       const meta = getActiveTableMeta();
-      const name = meta ? meta.displayName.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() : 'pivot';
-      if (window.LocalSqlAnalytics && state.lastPivotSvg) {
-        window.LocalSqlAnalytics.downloadSvg(state.lastPivotSvg, `${name}-chart.svg`);
+      return meta ? meta.displayName.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() : 'pivot';
+    }
+
+    $('btn-pivot-copy').addEventListener('click', async () => {
+      if (!window.LocalSqlAnalytics || !state.lastPivotSvg) {
+        showToast('Belum ada grafik pivot untuk disalin.', 'info');
+        return;
+      }
+      const btn = $('btn-pivot-copy');
+      try {
+        await window.LocalSqlAnalytics.copyPngToClipboard(state.lastPivotSvg);
+        showToast('Grafik disalin ke clipboard (PNG).', 'ok');
+        const prev = btn.textContent;
+        btn.textContent = 'Tersalin!';
+        setTimeout(() => { btn.textContent = prev; }, 1500);
+      } catch (_err) {
+        try {
+          await window.LocalSqlAnalytics.downloadPng(state.lastPivotSvg, `${getPivotExportPrefix()}-chart.png`);
+          showToast('Clipboard gambar diblokir browser — mengunduh PNG sebagai gantinya.', 'info');
+        } catch (dlErr) {
+          showToast('Gagal menyalin atau mengunduh grafik: ' + dlErr.message, 'error');
+        }
       }
     });
+
     $('btn-pivot-png').addEventListener('click', async () => {
-      const meta = getActiveTableMeta();
-      const name = meta ? meta.displayName.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() : 'pivot';
+      closePivotExportMenu();
       if (window.LocalSqlAnalytics && state.lastPivotSvg) {
         try {
-          await window.LocalSqlAnalytics.downloadPng(state.lastPivotSvg, `${name}-chart.png`);
+          await window.LocalSqlAnalytics.downloadPng(state.lastPivotSvg, `${getPivotExportPrefix()}-chart.png`);
         } catch (err) {
           showToast('Gagal mengunduh PNG: ' + err.message, 'error');
         }
+      }
+    });
+
+    $('btn-pivot-svg').addEventListener('click', () => {
+      closePivotExportMenu();
+      if (window.LocalSqlAnalytics && state.lastPivotSvg) {
+        window.LocalSqlAnalytics.downloadSvg(state.lastPivotSvg, `${getPivotExportPrefix()}-chart.svg`);
+      }
+    });
+
+    $('btn-pivot-copy-svg').addEventListener('click', async () => {
+      closePivotExportMenu();
+      if (!window.LocalSqlAnalytics || !state.lastPivotSvg) return;
+      const svgMarkup = window.LocalSqlAnalytics.getSvgMarkup(state.lastPivotSvg);
+      try {
+        await navigator.clipboard.writeText(svgMarkup);
+        showToast('Kode SVG disalin ke clipboard.', 'ok');
+      } catch (err) {
+        showToast('Gagal menyalin kode SVG: ' + err.message, 'error');
       }
     });
     $('btn-pivot-csv').addEventListener('click', exportCurrentPivotCsv);
