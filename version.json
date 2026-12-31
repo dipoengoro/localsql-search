@@ -1,5 +1,5 @@
 {
-  "version": "1.6.3",
+  "version": "1.6.4",
   "releasedAt": "2026-12-31",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
@@ -12,5 +12,5 @@
     "ja": "dist/localsql-ja.html",
     "de": "dist/localsql-de.html"
   },
-  "notes": "Menambahkan indikator visual state aktif/nyala pada tombol + Filter Kolom yang sinkron dengan tampil/sembunyinya panel baris filter."
+  "notes": "Otomatis menambahkan satu baris filter kosong ketika semua baris filter dihapus atau di-reset saat panel filter sedang terbuka."
 }
