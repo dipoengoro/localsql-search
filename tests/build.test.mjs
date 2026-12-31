@@ -73,6 +73,10 @@ test('all 7 multi-language dist/*.html files are self-contained classic HTML wit
       /\.filter-rows\s*\{[^}]*overflow-y:\s*auto/i.test(html),
     'Panel filter harus membatasi tinggi dan mengaktifkan scroll internal agar tabel data tetap terlihat'
   );
+  assert.ok(
+    /\.tab-panel\s*\{[^}]*padding-block-start:\s*5px[^}]*padding-inline:\s*5px/i.test(html),
+    'Panel tab harus menyediakan ruang untuk outline fokus tombol agar tidak terpotong'
+  );
 });
 
 test('embedded worker bundle executes in a single-realm Worker and initializes SQLite', async () => {
