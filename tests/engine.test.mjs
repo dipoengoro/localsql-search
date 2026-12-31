@@ -965,5 +965,18 @@ test('materializeSqlQuery supports WITH CTE, duplicate column names, recipe stal
   assert.equal(refreshed.table.recipe.isStale, false);
   const q = eng.queryTable({ tableName: mat.table.tableName, pageSize: 10 }).rows;
   assert.equal(q.find((r) => r.nama === 'Budi').skor, '85');
+
+  // Rapid back-to-back append -> stale -> refresh cycles within the same millisecond
+  for (let i = 0; i < 10; i++) {
+    await eng.importCsv({
+      fileOrText: `id,skor\n${i + 10},${50 + i}\n`,
+      fileName: `sb_rapid_${i}.csv`,
+      mode: 'append',
+      tableName: b.table.tableName
+    });
+    assert.equal(eng.getTableMeta(mat.table.tableName).recipe.isStale, true, `Cycle ${i} should detect stale`);
+    const r = eng.refreshDerivedTable({ tableName: mat.table.tableName });
+    assert.equal(r.table.recipe.isStale, false, `Cycle ${i} refresh should clear stale`);
+  }
   eng.close();
 });

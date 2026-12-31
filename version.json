@@ -1,5 +1,5 @@
 {
-  "version": "1.6.5",
+  "version": "1.6.6",
   "releasedAt": "2026-12-31",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
@@ -12,5 +12,5 @@
     "ja": "dist/localsql-ja.html",
     "de": "dist/localsql-de.html"
   },
-  "notes": "Sorting header kolom 3-kondisi (Ascending → Descending → Default) serta minifikasi penuh HTML, CSS, dan JS pada seluruh file rilis dist/localsql*.html agar baris minimal dan ukuran lebih ringan."
+  "notes": "Perbaikan timestamp monotonik global agar deteksi perubahan tabel sumber (stale recipe untuk Join/SQL) selalu akurat meski terjadi dalam milidetik yang sama."
 }

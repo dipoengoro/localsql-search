@@ -363,6 +363,7 @@
       this.db = null;
       this._regexCache = new Map();
       this._wordCache = new Map();
+      this._lastTimestampMs = 0;
     }
 
     _getCachedRegex(cache, key, factory) {
@@ -644,6 +645,7 @@
         this.db.close();
         this.db = null;
       }
+      this._lastTimestampMs = 0;
     }
 
     initEmpty() {
@@ -665,13 +667,30 @@
     }
 
     _nextIsoTimestamp(minIso) {
-      let ms = Date.now();
+      let maxMs = this._lastTimestampMs || 0;
       if (minIso) {
         const minMs = Date.parse(minIso);
-        if (Number.isFinite(minMs) && ms <= minMs) {
-          ms = minMs + 1;
+        if (Number.isFinite(minMs) && minMs > maxMs) {
+          maxMs = minMs;
         }
       }
+      if (this.db) {
+        const tblMax = this._queryOne(`SELECT MAX(updated_at) AS m FROM ${quoteIdent(TABLES_TABLE)}`);
+        if (tblMax && tblMax.m) {
+          const tMs = Date.parse(tblMax.m);
+          if (Number.isFinite(tMs) && tMs > maxMs) maxMs = tMs;
+        }
+        const recMax = this._queryOne(`SELECT MAX(last_refreshed_at) AS m FROM ${quoteIdent(RECIPES_TABLE)}`);
+        if (recMax && recMax.m) {
+          const rMs = Date.parse(recMax.m);
+          if (Number.isFinite(rMs) && rMs > maxMs) maxMs = rMs;
+        }
+      }
+      let ms = Date.now();
+      if (ms <= maxMs) {
+        ms = maxMs + 1;
+      }
+      this._lastTimestampMs = ms;
       return new Date(ms).toISOString();
     }
 
