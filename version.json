@@ -1,5 +1,5 @@
 {
-  "version": "1.6.0",
+  "version": "1.6.1",
   "releasedAt": "2026-12-31",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
@@ -12,5 +12,5 @@
     "ja": "dist/localsql-ja.html",
     "de": "dist/localsql-de.html"
   },
-  "notes": "Sistem Join multi-tabel visual (LEFT/INNER/RIGHT/FULL OUTER, multi-key, TRIM/ignore-case/abaikan kosong, transient expression index), deteksi perubahan sumber + 1-klik Refresh, serta tombol Simpan Hasil SQL Console jadi tabel dataset."
+  "notes": "Perbaikan visual outline fokus biru tombol toolbar (+ Filter Kolom, Atur Kolom, Export CSV) agar tidak terpotong di dalam panel tab."
 }
