@@ -1,5 +1,5 @@
 {
-  "version": "1.6.4",
+  "version": "1.6.5",
   "releasedAt": "2026-12-31",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
@@ -12,5 +12,5 @@
     "ja": "dist/localsql-ja.html",
     "de": "dist/localsql-de.html"
   },
-  "notes": "Otomatis menambahkan satu baris filter kosong ketika semua baris filter dihapus atau di-reset saat panel filter sedang terbuka."
+  "notes": "Sorting header kolom 3-kondisi (Ascending → Descending → Default) serta minifikasi penuh HTML, CSS, dan JS pada seluruh file rilis dist/localsql*.html agar baris minimal dan ukuran lebih ringan."
 }

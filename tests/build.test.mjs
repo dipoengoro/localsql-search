@@ -31,35 +31,59 @@ test('all 7 multi-language dist/*.html files are self-contained classic HTML wit
     const html = fs.readFileSync(filePath, 'utf8');
 
     assert.ok(html.includes(`<html lang="${tgt.htmlLang}">`), `${tgt.file} harus memiliki lang="${tgt.htmlLang}"`);
-    assert.ok(html.includes(`window.__APP_VERSION__ = "${pkg.version}"`), `${tgt.file} APP_VERSION harus cocok`);
-    assert.ok(html.includes(`window.__APP_LANG__ = "${tgt.lang}"`), `${tgt.file} APP_LANG harus ${tgt.lang}`);
-    assert.ok(html.includes(`window.__APP_ASSET__ = "${tgt.file}"`), `${tgt.file} APP_ASSET harus ${tgt.file}`);
-    assert.ok(html.includes('window.__APP_I18N__ = {'), `${tgt.file} harus menyertakan kamus __APP_I18N__`);
+    assert.ok(
+      new RegExp(`window\\.__APP_VERSION__\\s*=\\s*"${pkg.version.replace(/\./g, '\\.')}"`).test(html),
+      `${tgt.file} APP_VERSION harus cocok`
+    );
+    assert.ok(
+      new RegExp(`window\\.__APP_LANG__\\s*=\\s*"${tgt.lang}"`).test(html),
+      `${tgt.file} APP_LANG harus ${tgt.lang}`
+    );
+    assert.ok(
+      new RegExp(`window\\.__APP_ASSET__\\s*=\\s*"${tgt.file.replace(/\./g, '\\.')}"`).test(html),
+      `${tgt.file} APP_ASSET harus ${tgt.file}`
+    );
+    assert.ok(/window\.__APP_I18N__\s*=\s*\{/.test(html), `${tgt.file} harus menyertakan kamus __APP_I18N__`);
     assert.ok(!/<script[^>]+src=/i.test(html), `${tgt.file}: tidak boleh ada external <script src=...>`);
     assert.ok(!/<link[^>]+rel=["']stylesheet["']/i.test(html), `${tgt.file}: tidak boleh ada external stylesheet`);
     assert.ok(!/<script[^>]+type=["']module["']/i.test(html), `${tgt.file}: tidak boleh ada <script type="module">`);
     assert.ok(html.length < 5 * 1024 * 1024, `${tgt.file}: ukuran bundle harus < 5 MB`);
+    assert.ok(
+      html.split('\n').length <= 40,
+      `${tgt.file}: bundle HTML/CSS/JS harus terminifikasi rapat (<= 40 baris, saat ini ${html.split('\n').length})`
+    );
 
     const scriptMatches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-    assert.ok(scriptMatches.length >= 2, `${tgt.file}: harus ada script versi dan script app utama`);
+    assert.ok(scriptMatches.length >= 3, `${tgt.file}: harus ada script theme, metadata versi, dan script app utama`);
     for (const sm of scriptMatches) {
       assert.doesNotThrow(() => new vm.Script(sm[1]), `${tgt.file}: inline script harus valid`);
     }
+
+    // Verify <head> theme script and metadata script execute cleanly
+    const headThemeSandbox = {
+      localStorage: { getItem: () => 'dark' },
+      document: { querySelector: () => ({ content: 'light dark' }) }
+    };
+    assert.doesNotThrow(() => vm.runInNewContext(scriptMatches[0][1], headThemeSandbox));
+    const metaSandbox = { window: {} };
+    assert.doesNotThrow(() => vm.runInNewContext(scriptMatches[1][1], metaSandbox));
+    assert.equal(metaSandbox.window.__APP_VERSION__, pkg.version);
+    assert.equal(metaSandbox.window.__APP_LANG__, tgt.lang);
+    assert.equal(metaSandbox.window.__APP_ASSET__, tgt.file);
+    assert.ok(metaSandbox.window.__APP_I18N__ && typeof metaSandbox.window.__APP_I18N__ === 'object');
   }
 
   const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.ok(html.includes('light-dark('), 'CSS modern light-dark() harus tetap utuh setelah minifikasi');
+  assert.ok(html.includes(':has('), 'CSS modern :has() harus tetap utuh setelah minifikasi');
+  assert.ok(html.includes('@supports not selector(:popover-open)'), 'CSS @supports popover fallback harus tetap utuh setelah minifikasi');
   assert.ok(/\[hidden\]\s*\{[^}]*display:\s*none\s*!important/i.test(html), 'CSS harus memaksa [hidden] { display: none !important }');
   assert.ok(/\.row-detail-list\s*\{[^}]*flex-shrink:\s*0/i.test(html), '.row-detail-list harus flex-shrink: 0 agar semua kolom bisa di-scroll');
   assert.ok(/\.tab-panel-scroll\s*>\s*\*\s*\{[^}]*flex-shrink:\s*0/i.test(html), '.tab-panel-scroll > * harus flex-shrink: 0 agar tabel pivot tidak terjepit');
   assert.ok(html.includes('scrollbar-color:') && html.includes('.icon-btn-close:active'), 'Custom scrollbar dan feedback merah tombol close modal harus ada di bundle');
   assert.ok(html.includes('LocalSqlAnalytics') && html.includes('id="workspace-tablist"'), 'Fitur Observasi, Pivot & Chart, dan Tab Workspace harus ada di bundle');
   assert.ok(html.includes('copyPngToClipboard') && html.includes('id="pivot-export-menu"'), 'Tombol Copy Grafik dan dropdown PNG/SVG harus ada di bundle');
-  assert.ok(
-    html.includes('btn-show-all-cols-empty') &&
-      html.includes('syncPivotChartExportButtons') &&
-      html.includes('currentPivotFilterKey'),
-    'Perbaikan audit UI/UX & aksesibilitas harus ada di bundle'
-  );
+  assert.ok(html.includes('btn-show-all-cols-empty'), 'Tombol tampilkan semua kolom kosong harus ada di bundle');
   assert.ok(html.includes('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,'), 'Inline SVG favicon harus ada di bundle');
   assert.ok(html.includes('showOpenFilePicker') && html.includes('showSaveFilePicker'), 'Dukungan File System Access API harus ada di bundle');
   assert.ok(
@@ -82,7 +106,7 @@ test('all 7 multi-language dist/*.html files are self-contained classic HTML wit
     'Menu overflow aksi tabel harus tersedia di bundle'
   );
   assert.ok(
-    /#btn-toggle-filters\[aria-expanded="true"\]\s*\{/i.test(html),
+    /#btn-toggle-filters\[aria-expanded=["']?true["']?\]\s*\{/i.test(html),
     'Tombol + Filter Kolom harus memiliki visual state aktif saat panel filter terbuka'
   );
 });
