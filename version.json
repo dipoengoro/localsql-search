@@ -1,5 +1,5 @@
 {
-  "version": "1.6.1",
+  "version": "1.6.2",
   "releasedAt": "2026-12-31",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
@@ -12,5 +12,5 @@
     "ja": "dist/localsql-ja.html",
     "de": "dist/localsql-de.html"
   },
-  "notes": "Perbaikan visual outline fokus biru tombol toolbar (+ Filter Kolom, Atur Kolom, Export CSV) agar tidak terpotong di dalam panel tab."
+  "notes": "Merapikan header tabel dengan memindahkan aksi manajemen (Append CSV, Ubah Nama, Hapus Tabel) ke menu dropdown overflow agar lebih ringkas dan aman dari salah hapus."
 }
