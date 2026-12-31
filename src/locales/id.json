@@ -449,6 +449,7 @@
   "sidebar.stale_dot_title": "Tabel sumber berubah — klik Refresh",
   "sidebar.missing_dot_title": "Salah satu tabel sumber sudah dihapus",
   "workspace.join_btn": "Join Tabel",
+  "workspace.more_actions_aria": "Aksi tabel lainnya",
   "recipe.refresh_btn": "Refresh",
   "recipe.edit_join_btn": "Edit Join",
   "recipe.edit_sql_btn": "Edit SQL",

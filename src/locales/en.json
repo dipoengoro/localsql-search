@@ -449,6 +449,7 @@
   "sidebar.stale_dot_title": "Source table changed — click Refresh",
   "sidebar.missing_dot_title": "A source table has been deleted",
   "workspace.join_btn": "Join Table",
+  "workspace.more_actions_aria": "More table actions",
   "recipe.refresh_btn": "Refresh",
   "recipe.edit_join_btn": "Edit Join",
   "recipe.edit_sql_btn": "Edit SQL",

@@ -329,6 +329,29 @@
     if (caret) caret.setAttribute('aria-expanded', 'false');
   }
 
+  function positionTableActionsMenu() {
+    const btn = $('btn-table-actions-more');
+    const menu = $('table-actions-menu');
+    if (!btn || !menu) return;
+    const r = btn.getBoundingClientRect();
+    const menuW = menu.offsetWidth || 180;
+    const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, r.right - menuW));
+    const top = Math.min(window.innerHeight - 140, r.bottom + 4);
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+  }
+
+  function closeTableActionsMenu() {
+    const menu = $('table-actions-menu');
+    const btn = $('btn-table-actions-more');
+    if (!menu) return;
+    if (typeof menu.hidePopover === 'function') {
+      try { menu.hidePopover(); } catch (_e) {}
+    }
+    menu.classList.remove(':popover-open');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
   function syncPivotChartExportButtons() {
     const box = $('pivot-chart-box');
     const disabled = !state.lastPivotSvg || (box && box.hidden);
@@ -2398,7 +2421,8 @@
       [
         ['column-popover', 'btn-column-manager'],
         ['views-popover', 'btn-saved-views'],
-        ['pivot-export-menu', 'btn-pivot-export-more']
+        ['pivot-export-menu', 'btn-pivot-export-more'],
+        ['table-actions-menu', 'btn-table-actions-more']
       ].forEach(([popId, trigId]) => {
         const pop = $(popId);
         const trigger = $(trigId);
@@ -2410,6 +2434,9 @@
           if (popId === 'pivot-export-menu') {
             if (willOpen) positionPivotExportMenu();
             trigger.setAttribute('aria-expanded', String(willOpen));
+          } else if (popId === 'table-actions-menu') {
+            if (willOpen) positionTableActionsMenu();
+            trigger.setAttribute('aria-expanded', String(willOpen));
           }
         });
         document.querySelectorAll(`[popovertarget="${popId}"][popovertargetaction="hide"]`).forEach((btn) => {
@@ -2418,12 +2445,14 @@
       });
 
       const closeAllFallbackPopovers = () => {
-        ['column-popover', 'views-popover', 'pivot-export-menu'].forEach((id) => {
+        ['column-popover', 'views-popover', 'pivot-export-menu', 'table-actions-menu'].forEach((id) => {
           const pop = $(id);
           if (pop) pop.classList.remove(':popover-open');
         });
         const caret = $('btn-pivot-export-more');
         if (caret) caret.setAttribute('aria-expanded', 'false');
+        const moreBtn = $('btn-table-actions-more');
+        if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false');
       };
 
       document.addEventListener('click', (e) => {
@@ -2559,14 +2588,28 @@
         runSqlConsole();
       }
     });
-    $('btn-append-active').addEventListener('click', () => openImportDialog(null, 'append'));
+    const tableActionsMenu = $('table-actions-menu');
+    const tableActionsBtn = $('btn-table-actions-more');
+    if (tableActionsMenu) {
+      tableActionsMenu.addEventListener('toggle', (e) => {
+        const isOpen = e.newState === 'open';
+        if (isOpen) positionTableActionsMenu();
+        if (tableActionsBtn) tableActionsBtn.setAttribute('aria-expanded', String(isOpen));
+      });
+    }
+    $('btn-append-active').addEventListener('click', () => {
+      closeTableActionsMenu();
+      openImportDialog(null, 'append');
+    });
     $('btn-rename-active').addEventListener('click', () => {
+      closeTableActionsMenu();
       const meta = getActiveTableMeta();
       if (!meta) return;
       $('rename-input').value = meta.displayName;
       $('dialog-rename').showModal();
     });
     $('btn-delete-active').addEventListener('click', () => {
+      closeTableActionsMenu();
       const meta = getActiveTableMeta();
       if (!meta) return;
       $('delete-confirm-text').textContent = t('delete.confirm_named', {
@@ -3126,6 +3169,7 @@
 
     window.addEventListener('resize', () => {
       closePivotExportMenu();
+      closeTableActionsMenu();
       schedulePivotChartResize();
     });
 

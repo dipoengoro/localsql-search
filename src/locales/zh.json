@@ -449,6 +449,7 @@
   "sidebar.stale_dot_title": "源表已更新 — 点击刷新",
   "sidebar.missing_dot_title": "某个源表已被删除",
   "workspace.join_btn": "关联表 (JOIN)",
+  "workspace.more_actions_aria": "更多表操作",
   "recipe.refresh_btn": "刷新",
   "recipe.edit_join_btn": "编辑关联",
   "recipe.edit_sql_btn": "编辑 SQL",

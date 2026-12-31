@@ -449,6 +449,7 @@
   "sidebar.stale_dot_title": "Quelltabelle geändert — Aktualisieren klicken",
   "sidebar.missing_dot_title": "Eine Quelltabelle wurde gelöscht",
   "workspace.join_btn": "Tabelle verknüpfen",
+  "workspace.more_actions_aria": "Weitere Tabellenaktionen",
   "recipe.refresh_btn": "Aktualisieren",
   "recipe.edit_join_btn": "Join bearbeiten",
   "recipe.edit_sql_btn": "SQL bearbeiten",

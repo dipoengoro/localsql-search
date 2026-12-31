@@ -345,6 +345,11 @@ code {
   font-size: 12px;
 }
 
+.btn-icon-more {
+  padding-inline: 6px;
+  min-inline-size: 30px;
+}
+
 .btn-xs {
   padding: 3px 7px;
   font-size: 11.5px;
@@ -2887,4 +2892,25 @@ dialog::backdrop {
   background: var(--surface-alt);
   color: var(--accent);
   outline: none;
+}
+
+.dropdown-divider {
+  margin: 3px 4px;
+  border: 0;
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.dropdown-item-danger {
+  color: var(--danger);
+}
+
+.dropdown-item-danger:hover,
+.dropdown-item-danger:focus-visible {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.dropdown-item-danger:active {
+  background: var(--danger);
+  color: #ffffff;
 }

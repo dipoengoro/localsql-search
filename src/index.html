@@ -218,16 +218,20 @@
               <span id="active-table-meta" class="workspace-meta muted"></span>
             </div>
             <div class="workspace-head-actions">
-              <button type="button" id="btn-join-active" class="btn btn-sm" data-i18n="workspace.join_btn">Join Tabel</button>
               <button type="button" id="btn-refresh-recipe" class="btn btn-sm" data-i18n="recipe.refresh_btn" hidden>Refresh</button>
               <button type="button" id="btn-edit-recipe" class="btn btn-sm" data-i18n="recipe.edit_join_btn" hidden>Edit Join</button>
+              <button type="button" id="btn-join-active" class="btn btn-sm" data-i18n="workspace.join_btn">Join Tabel</button>
               <button type="button" id="btn-saved-views" class="btn btn-sm" popovertarget="views-popover">
                 <span data-i18n="workspace.views_btn">Views</span>
                 <span id="views-count-badge" class="count-badge count-badge-muted" hidden>0</span>
               </button>
-              <button type="button" id="btn-append-active" class="btn btn-sm" data-i18n="workspace.append_btn">Append CSV</button>
-              <button type="button" id="btn-rename-active" class="btn btn-sm" data-i18n="workspace.rename_btn">Ubah Nama</button>
-              <button type="button" id="btn-delete-active" class="btn btn-sm btn-danger-ghost" data-i18n="workspace.delete_btn">Hapus</button>
+              <button type="button" id="btn-table-actions-more" class="btn btn-sm btn-icon-more" popovertarget="table-actions-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="table-actions-menu" data-i18n-aria="workspace.more_actions_aria" data-i18n-title="workspace.more_actions_aria" title="Aksi tabel lainnya" aria-label="Aksi tabel lainnya">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <circle cx="3" cy="8" r="1.4"/>
+                  <circle cx="8" cy="8" r="1.4"/>
+                  <circle cx="13" cy="8" r="1.4"/>
+                </svg>
+              </button>
             </div>
           </div>
 
@@ -591,6 +595,14 @@
     <button type="button" id="btn-pivot-png" role="menuitem" class="dropdown-item" data-i18n="pivot.download_png">Download PNG (2&times;)</button>
     <button type="button" id="btn-pivot-svg" role="menuitem" class="dropdown-item" data-i18n="pivot.download_svg">Download SVG</button>
     <button type="button" id="btn-pivot-copy-svg" role="menuitem" class="dropdown-item" data-i18n="pivot.copy_svg_code">Copy Kode SVG</button>
+  </div>
+
+  <!-- Table Actions Overflow Menu Popover -->
+  <div id="table-actions-menu" popover="auto" role="menu" data-i18n-aria="workspace.more_actions_aria" aria-label="Aksi tabel lainnya" class="dropdown-menu">
+    <button type="button" id="btn-append-active" role="menuitem" class="dropdown-item" data-i18n="workspace.append_btn">Append CSV</button>
+    <button type="button" id="btn-rename-active" role="menuitem" class="dropdown-item" data-i18n="workspace.rename_btn">Ubah Nama</button>
+    <hr class="dropdown-divider">
+    <button type="button" id="btn-delete-active" role="menuitem" class="dropdown-item dropdown-item-danger" data-i18n="delete.confirm_btn">Hapus Tabel</button>
   </div>
 
   <!-- Dialog: Import CSV -->

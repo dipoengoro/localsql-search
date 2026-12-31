@@ -449,6 +449,7 @@
   "sidebar.stale_dot_title": "元テーブルが更新されました — 更新をクリック",
   "sidebar.missing_dot_title": "元テーブルが削除されています",
   "workspace.join_btn": "テーブル結合",
+  "workspace.more_actions_aria": "その他のテーブル操作",
   "recipe.refresh_btn": "更新",
   "recipe.edit_join_btn": "結合を編集",
   "recipe.edit_sql_btn": "SQL を編集",

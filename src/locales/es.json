@@ -449,6 +449,7 @@
   "sidebar.stale_dot_title": "La tabla origen cambió — haz clic en Actualizar",
   "sidebar.missing_dot_title": "Falta una tabla de origen",
   "workspace.join_btn": "Unir Tabla",
+  "workspace.more_actions_aria": "Más acciones de tabla",
   "recipe.refresh_btn": "Actualizar",
   "recipe.edit_join_btn": "Editar Join",
   "recipe.edit_sql_btn": "Editar SQL",

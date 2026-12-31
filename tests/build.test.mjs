@@ -77,6 +77,10 @@ test('all 7 multi-language dist/*.html files are self-contained classic HTML wit
     /\.tab-panel\s*\{[^}]*padding-block-start:\s*5px[^}]*padding-inline:\s*5px/i.test(html),
     'Panel tab harus menyediakan ruang untuk outline fokus tombol agar tidak terpotong'
   );
+  assert.ok(
+    html.includes('id="table-actions-menu"') && html.includes('id="btn-table-actions-more"'),
+    'Menu overflow aksi tabel harus tersedia di bundle'
+  );
 });
 
 test('embedded worker bundle executes in a single-realm Worker and initializes SQLite', async () => {
