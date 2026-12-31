@@ -14,6 +14,7 @@ Aplikasi pencarian CSV **100% offline** berbentuk **1 file HTML tunggal** (`dist
 ## Fitur Utama
 
 - **Multi-CSV / Multi-Tabel:** Simpan banyak dataset CSV dalam 1 file `.sqlite`. Saat *append*, kolom baru dari CSV dapat ditambahkan otomatis.
+- **Visual Join Multi-Tabel & Refresh Resep:** Gabungkan dua atau lebih tabel (`LEFT`, `INNER`, `RIGHT`, `FULL OUTER`) dengan banyak kolom kunci (*multi-key*), normalisasi `TRIM`/case-insensitive/abaikan kunci kosong, prefix kolom, pemilih kolom output, *preview* langsung + deteksi *fan-out*, indeks ekspresi sementara untuk performa cepat, serta deteksi perubahan sumber dengan tombol **Refresh** 1-klik yang mempertahankan konfigurasi kolom.
 - **Info Batas Ukuran RAM:** Monitor kapasitas real-time di sidebar dan peringatan otomatis saat upload file besar (`50 MB` waspada, `> 120–150 MB` batas tinggi di mode `file:///`).
 - **Advanced Search ala Kode Editor:**
   - Cari di **Semua Kolom** atau **1 Kolom Spesifik**.
@@ -24,7 +25,7 @@ Aplikasi pencarian CSV **100% offline** berbentuk **1 file HTML tunggal** (`dist
 - **Deteksi Otomatis Tipe Data & Sort Natural:** Mengenali `number`, `date`, `url`, `boolean`, dan `text` secara otomatis (bisa diubah manual di *Atur Kolom*). Kolom angka dan tanggal diurutkan secara natural.
 - **Observasi Data:** Profil otomatis per kolom (nilai unik, sel kosong, statistik `Min/Avg/Max/Median/P95` + histogram, tren tanggal, dan *Top 10* kategori klik-untuk-filter).
 - **Pivot Table 1D/2D & Pivot Chart SVG:** Rekap `COUNT`, `COUNT DISTINCT`, `SUM`, `AVG`, `MIN`, `MAX`, grouping tanggal (Hari/Minggu/Bulan/Tahun), grafik **Bar / Horizontal / Line / Donut** interaktif (klik untuk *drill-down*), **Download PNG/SVG**, **Export Pivot CSV**, dan **Preset Pivot**.
-- **SQL Console (Read-Only) & Saved Views:** Jalankan query `SELECT` bebas + simpan query favorit dan preset tampilan (*Views*) langsung di `.sqlite`.
+- **SQL Console (Read-Only) & Saved Views:** Jalankan query `SELECT` bebas (termasuk template `JOIN Tabel` dan chip nama tabel klik-untuk-sisip), **Simpan jadi Tabel** (materialisasi dengan resep refresh), serta simpan query favorit dan preset tampilan (*Views*) langsung di `.sqlite`.
 - **Inspektor Baris:** Klik baris mana pun untuk melihat semua kolom (termasuk yang tersembunyi/shrink) dengan navigasi `Prev/Next`, tautan URL yang bisa diklik, tombol cepat **Filter nilai ini**, Copy per field, Copy JSON, dan Copy TSV.
 - **Export CSV:** Export hasil pencarian saat ini atau seluruh tabel, pilihan kolom terlihat atau semua kolom, dengan opsi UTF-8 BOM (kompatibel Excel).
 - **Hak Tulis Langsung & Auto-Save `.sqlite`:** Di Chrome/Edge/Brave, gunakan **Buka `.sqlite`** atau **Simpan `.sqlite`** (`Ctrl+S`, atau `Ctrl+Shift+S` / `Shift+Klik` untuk *Simpan Sebagai*) agar aplikasi memegang hak tulis langsung (`File System Access API`) dan dapat **auto-save** setiap ada perubahan tanpa membuat duplikat di folder *Downloads*. Di browser lain (misal Firefox), otomatis *fallback* ke download biasa.

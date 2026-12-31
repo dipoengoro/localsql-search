@@ -708,3 +708,262 @@ test('Pivot Presets, Saved Queries, and Read-Only SQL Console work and enforce s
   assert.equal(eng2.listPivots(t).length, 0);
   eng2.close();
 });
+
+test('Join Builder: LEFT, INNER, RIGHT, FULL OUTER, key normalization, and empty-key protection', async () => {
+  const eng = createEngine();
+  const a = await eng.importCsv({
+    fileOrText: 'id,nama\n1,Alpha\n2,Beta\n 3 ,Gamma\n,KosongA\n',
+    fileName: 'a.csv',
+    mode: 'new',
+    displayName: 'TableA'
+  });
+  const b = await eng.importCsv({
+    fileOrText: 'id,kota\n1,Jakarta\n3,Bandung\n4,Surabaya\n,KosongB\n',
+    fileName: 'b.csv',
+    mode: 'new',
+    displayName: 'TableB'
+  });
+  const tA = a.table.tableName;
+  const tB = b.table.tableName;
+
+  const mkCfg = (joinType, extra = {}) => ({
+    baseTable: tA,
+    joins: [
+      {
+        joinType,
+        rightTable: tB,
+        trimKeys: true,
+        ignoreCase: false,
+        ignoreEmptyKeys: true,
+        keys: [{ leftSourceIndex: 0, leftColumn: 'id', rightColumn: 'id' }],
+        ...extra
+      }
+    ]
+  });
+
+  // LEFT: 4 rows; empty key in A must NOT match empty key in B!
+  const leftPrev = eng.previewJoin(mkCfg('LEFT'));
+  assert.equal(leftPrev.outputRowCount, 4);
+  assert.equal(leftPrev.fanoutWarning, false);
+  const leftRes = eng.executeJoin({ joinConfig: mkCfg('LEFT'), displayName: 'Left Out' });
+  const leftRows = eng.queryTable({ tableName: leftRes.table.tableName, pageSize: 20 }).rows;
+  assert.equal(leftRows.length, 4);
+  assert.equal(leftRows.find((r) => r.nama === 'Alpha').kota, 'Jakarta');
+  assert.equal(leftRows.find((r) => r.nama === 'Gamma').kota, 'Bandung');
+  assert.equal(leftRows.find((r) => r.nama === 'Beta').kota, '');
+  assert.equal(leftRows.find((r) => r.nama === 'KosongA').kota, '');
+
+  // Ensure transient indexes were cleaned up
+  const tmpIdx = eng.runReadOnlySql({
+    sql: "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE '_lsql_tmp_idx_%'"
+  });
+  assert.equal(tmpIdx.rowCount, 0);
+
+  // INNER: only id 1 and id 3 (trimmed)
+  assert.equal(eng.previewJoin(mkCfg('INNER')).outputRowCount, 2);
+
+  // RIGHT: all 4 rows of B
+  assert.equal(eng.previewJoin(mkCfg('RIGHT')).outputRowCount, 4);
+
+  // FULL OUTER: 4 from A + 2 unmatched from B (id 4 & KosongB) = 6
+  assert.equal(eng.previewJoin(mkCfg('FULL')).outputRowCount, 6);
+
+  // ignoreCase matching
+  const c = await eng.importCsv({ fileOrText: 'code,label\nab-1,Lower\n', fileName: 'c.csv', mode: 'new' });
+  const d = await eng.importCsv({ fileOrText: 'code,tag\nAB-1,Upper\n', fileName: 'd.csv', mode: 'new' });
+  const csOff = eng.previewJoin({
+    baseTable: c.table.tableName,
+    joins: [{
+      joinType: 'INNER',
+      rightTable: d.table.tableName,
+      trimKeys: true,
+      ignoreCase: true,
+      ignoreEmptyKeys: true,
+      keys: [{ leftSourceIndex: 0, leftColumn: 'code', rightColumn: 'code' }]
+    }]
+  });
+  assert.equal(csOff.outputRowCount, 1);
+
+  eng.close();
+});
+
+test('Join Builder: 3-table chained + star join, multi-key, collision disambiguation, prefix, and selectedColumns', async () => {
+  const eng = createEngine();
+  const orders = await eng.importCsv({
+    fileOrText: 'org,user_id,order_id\nACME,U1,O1\nACME,U2,O2\nBETA,U1,O3\n',
+    fileName: 'orders.csv',
+    mode: 'new',
+    displayName: 'Orders'
+  });
+  const users = await eng.importCsv({
+    fileOrText: 'org,user_id,name,region_id\nACME,U1,Alice,R1\nACME,U2,Bob,R2\nBETA,U1,Budi,R1\n',
+    fileName: 'users.csv',
+    mode: 'new',
+    displayName: 'Users'
+  });
+  const regions = await eng.importCsv({
+    fileOrText: 'region_id,region_name\nR1,West\nR2,East\n',
+    fileName: 'regions.csv',
+    mode: 'new',
+    displayName: 'Regions'
+  });
+
+  const cfg = {
+    baseTable: orders.table.tableName,
+    basePrefix: 'ord_',
+    joins: [
+      {
+        joinType: 'LEFT',
+        rightTable: users.table.tableName,
+        prefix: '',
+        keys: [
+          { leftSourceIndex: 0, leftColumn: 'org', rightColumn: 'org' },
+          { leftSourceIndex: 0, leftColumn: 'user_id', rightColumn: 'user_id' }
+        ]
+      },
+      {
+        joinType: 'LEFT',
+        rightTable: regions.table.tableName,
+        prefix: 'reg_',
+        keys: [
+          // Chained join referencing t1 (users)!
+          { leftSourceIndex: 1, leftColumn: 'region_id', rightColumn: 'region_id' }
+        ]
+      }
+    ],
+    selectedColumns: [
+      { sourceIndex: 0, column: 'order_id' },
+      { sourceIndex: 1, column: 'name' },
+      { sourceIndex: 2, column: 'region_name' }
+    ]
+  };
+
+  const res = eng.executeJoin({ joinConfig: cfg, displayName: 'Orders Enriched' });
+  assert.deepEqual(
+    res.table.columns.map((c) => c.name),
+    ['ord_order_id', 'name', 'reg_region_name']
+  );
+  const rows = eng.queryTable({ tableName: res.table.tableName, pageSize: 10 }).rows;
+  assert.equal(rows.length, 3);
+  assert.equal(rows.find((r) => r.ord_order_id === 'O1').reg_region_name, 'West');
+  assert.equal(rows.find((r) => r.ord_order_id === 'O2').name, 'Bob');
+  assert.equal(rows.find((r) => r.ord_order_id === 'O3').name, 'Budi');
+
+  // Auto-disambiguation when no prefix is given and column names collide
+  const colRes = eng.executeJoin({
+    joinConfig: {
+      baseTable: orders.table.tableName,
+      joins: [{
+        joinType: 'INNER',
+        rightTable: users.table.tableName,
+        keys: [
+          { leftSourceIndex: 0, leftColumn: 'org', rightColumn: 'org' },
+          { leftSourceIndex: 0, leftColumn: 'user_id', rightColumn: 'user_id' }
+        ]
+      }]
+    },
+    displayName: 'Auto Disambig'
+  });
+  const colNames = colRes.table.columns.map((c) => c.name);
+  assert.ok(colNames.includes('org') && colNames.includes('users_org'));
+
+  eng.close();
+});
+
+test('Join fan-out warning, recipe persistence, stale detection, refresh preserving prefs, and missing source', async () => {
+  const eng = createEngine();
+  const a = await eng.importCsv({ fileOrText: 'k,v\n1,A\n2,B\n', fileName: 'fa.csv', mode: 'new', displayName: 'Base' });
+  const b = await eng.importCsv({ fileOrText: 'k,tag\n1,X\n1,Y\n', fileName: 'fb.csv', mode: 'new', displayName: 'Lookup' });
+
+  const cfg = {
+    baseTable: a.table.tableName,
+    joins: [{
+      joinType: 'LEFT',
+      rightTable: b.table.tableName,
+      keys: [{ leftSourceIndex: 0, leftColumn: 'k', rightColumn: 'k' }]
+    }]
+  };
+
+  const prev = eng.previewJoin(cfg);
+  assert.equal(prev.outputRowCount, 3);
+  assert.equal(prev.fanoutWarning, true);
+
+  const created = eng.executeJoin({ joinConfig: cfg, displayName: 'Joined' });
+  const jName = created.table.tableName;
+  assert.equal(created.table.recipe.recipeType, 'join');
+  assert.equal(created.table.recipe.isStale, false);
+
+  // Customize column preference (hide tag & set width 110)
+  const nextCols = created.table.columns.map((c) =>
+    c.name === 'tag' ? { ...c, visible: false, width: 110 } : c
+  );
+  eng.updateTableColumns(jName, nextCols);
+
+  // Append row to source table -> derived table becomes stale deterministically
+  await eng.importCsv({
+    fileOrText: 'k,v\n3,C\n',
+    fileName: 'fa2.csv',
+    mode: 'append',
+    tableName: a.table.tableName
+  });
+
+  // Export & reload to verify recipe persistence in .sqlite
+  const bytes = eng.exportSqliteBytes();
+  eng.close();
+
+  const eng2 = new DatabaseEngine(SQL, Papa);
+  eng2.loadFromUint8Array(bytes);
+  const staleMeta = eng2.getTableMeta(jName);
+  assert.equal(staleMeta.recipe.isStale, true);
+  assert.deepEqual(staleMeta.recipe.missingSources, []);
+
+  // Refresh updates row count and preserves column visibility & width
+  const refreshed = eng2.refreshDerivedTable({ tableName: jName });
+  assert.equal(refreshed.rowCount, 4);
+  assert.equal(refreshed.table.recipe.isStale, false);
+  const tagCol = refreshed.table.columns.find((c) => c.name === 'tag');
+  assert.equal(tagCol.visible, false);
+  assert.equal(tagCol.width, 110);
+
+  // Delete source -> missingSources populated & refresh fails with MISSING_SOURCE
+  eng2.deleteTable(b.table.tableName);
+  const missingMeta = eng2.getTableMeta(jName);
+  assert.ok(missingMeta.recipe.missingSources.includes(b.table.tableName));
+  assert.throws(() => eng2.refreshDerivedTable({ tableName: jName }), (e) => e.errorCode === 'MISSING_SOURCE');
+
+  // Deleting derived table cascades recipe cleanup
+  eng2.deleteTable(jName);
+  const leftRecipes = eng2.runReadOnlySql({
+    sql: `SELECT * FROM "_lsql_recipes" WHERE table_name = '${jName}'`
+  });
+  assert.equal(leftRecipes.rowCount, 0);
+  eng2.close();
+});
+
+test('materializeSqlQuery supports WITH CTE, duplicate column names, recipe stale/refresh', async () => {
+  const eng = createEngine();
+  const a = await eng.importCsv({ fileOrText: 'id,nama\n1,Adi\n2,Budi\n', fileName: 'sa.csv', mode: 'new' });
+  const b = await eng.importCsv({ fileOrText: 'id,skor\n1,90\n', fileName: 'sb.csv', mode: 'new' });
+
+  const sql = `
+    WITH base AS (SELECT id, nama FROM "${a.table.tableName}")
+    SELECT base.id, base.nama, s.id, s.skor
+    FROM base
+    LEFT JOIN "${b.table.tableName}" AS s ON base.id = s.id
+  `;
+  const mat = eng.materializeSqlQuery({ sql, displayName: 'SQL Gabung' });
+  assert.equal(mat.rowCount, 2);
+  assert.deepEqual(mat.table.columns.map((c) => c.name), ['id', 'nama', 'id_2', 'skor']);
+  assert.equal(mat.table.recipe.recipeType, 'sql');
+  assert.equal(mat.table.recipe.isStale, false);
+  assert.equal(mat.table.recipe.sourceTables.length, 2);
+
+  await eng.importCsv({ fileOrText: 'id,skor\n2,85\n', fileName: 'sb2.csv', mode: 'append', tableName: b.table.tableName });
+  assert.equal(eng.getTableMeta(mat.table.tableName).recipe.isStale, true);
+
+  const refreshed = eng.refreshDerivedTable({ tableName: mat.table.tableName });
+  assert.equal(refreshed.table.recipe.isStale, false);
+  const q = eng.queryTable({ tableName: mat.table.tableName, pageSize: 10 }).rows;
+  assert.equal(q.find((r) => r.nama === 'Budi').skor, '85');
+  eng.close();
+});

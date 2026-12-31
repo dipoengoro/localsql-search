@@ -119,7 +119,10 @@
         <div class="sidebar-section">
           <div class="sidebar-section-head">
             <h2 class="sidebar-title" data-i18n="sidebar.datasets_title">Dataset / Tabel</h2>
-            <button type="button" id="btn-sidebar-add-csv" class="icon-btn icon-btn-sm" data-i18n-title="sidebar.add_csv_title" data-i18n-aria="sidebar.add_csv_title" title="Tambah tabel dari CSV" aria-label="Tambah tabel dari CSV">+</button>
+            <div class="sidebar-head-actions">
+              <button type="button" id="btn-sidebar-join" class="btn btn-xs" data-i18n="sidebar.join_btn" data-i18n-title="sidebar.join_title" title="Gabungkan (JOIN) tabel" disabled>Join</button>
+              <button type="button" id="btn-sidebar-add-csv" class="icon-btn icon-btn-sm" data-i18n-title="sidebar.add_csv_title" data-i18n-aria="sidebar.add_csv_title" title="Tambah tabel dari CSV" aria-label="Tambah tabel dari CSV">+</button>
+            </div>
           </div>
           <div id="table-list" class="table-list">
             <p class="sidebar-empty" data-i18n-rich="sidebar.empty">Belum ada tabel. Import file CSV atau buka file <code>.sqlite</code>.</p>
@@ -215,6 +218,9 @@
               <span id="active-table-meta" class="workspace-meta muted"></span>
             </div>
             <div class="workspace-head-actions">
+              <button type="button" id="btn-join-active" class="btn btn-sm" data-i18n="workspace.join_btn">Join Tabel</button>
+              <button type="button" id="btn-refresh-recipe" class="btn btn-sm" data-i18n="recipe.refresh_btn" hidden>Refresh</button>
+              <button type="button" id="btn-edit-recipe" class="btn btn-sm" data-i18n="recipe.edit_join_btn" hidden>Edit Join</button>
               <button type="button" id="btn-saved-views" class="btn btn-sm" popovertarget="views-popover">
                 <span data-i18n="workspace.views_btn">Views</span>
                 <span id="views-count-badge" class="count-badge count-badge-muted" hidden>0</span>
@@ -223,6 +229,11 @@
               <button type="button" id="btn-rename-active" class="btn btn-sm" data-i18n="workspace.rename_btn">Ubah Nama</button>
               <button type="button" id="btn-delete-active" class="btn btn-sm btn-danger-ghost" data-i18n="workspace.delete_btn">Hapus</button>
             </div>
+          </div>
+
+          <div id="recipe-status-banner" class="recipe-banner" role="status" hidden>
+            <span id="recipe-status-text"></span>
+            <button type="button" id="btn-banner-refresh" class="btn btn-xs btn-primary" data-i18n="recipe.refresh_now_btn">Refresh Sekarang</button>
           </div>
 
           <!-- Workspace Tabs -->
@@ -492,10 +503,12 @@
                 <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="sample" data-i18n="sql.tpl_sample">100 Baris</button>
                 <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="group" data-i18n="sql.tpl_group">Rekap Grup</button>
                 <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="dupes" data-i18n="sql.tpl_dupes">Cek Duplikat</button>
+                <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="join" data-i18n="sql.tpl_join">JOIN Tabel</button>
                 <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="tables" data-i18n="sql.tpl_tables">Daftar Tabel</button>
               </div>
               <div class="sql-actions">
                 <span id="sql-meta" class="muted mono"></span>
+                <button type="button" id="btn-sql-save-table" class="btn btn-sm" disabled data-i18n="sql.save_table_btn">Simpan jadi Tabel</button>
                 <button type="button" id="btn-sql-export" class="btn btn-sm" disabled data-i18n="sql.export_btn">Export Hasil CSV</button>
                 <button type="button" id="btn-sql-run" class="btn btn-primary btn-sm" data-i18n="sql.run_btn">Jalankan (Ctrl+Enter)</button>
               </div>
@@ -898,6 +911,99 @@
       <div class="modal-foot">
         <button type="submit" value="cancel" class="btn" data-i18n="common.close">Tutup</button>
         <button type="submit" value="save" class="btn btn-primary" autofocus data-i18n="settings.save_btn">Simpan Pengaturan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Visual Join Builder -->
+  <dialog id="dialog-join" closedby="closerequest" aria-labelledby="dialog-join-title" class="modal modal-xl">
+    <div class="modal-head">
+      <div>
+        <h1 id="dialog-join-title" class="modal-title" data-i18n="join.title">Join Multi-Tabel</h1>
+        <p id="dialog-join-subtitle" class="modal-subtitle" data-i18n="join.subtitle">Gabungkan dua atau lebih tabel menjadi dataset baru yang dapat di-refresh kapan saja.</p>
+      </div>
+      <button type="button" id="btn-join-close-x" class="icon-btn icon-btn-close" data-i18n-aria="common.close_dialog" aria-label="Tutup dialog">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <label class="field">
+          <span class="field-label" data-i18n="join.output_name_label">Nama Tabel Hasil</span>
+          <input type="text" id="join-output-name" class="field-input" data-i18n-placeholder="join.output_name_placeholder" placeholder="contoh: tiket_lengkap">
+        </label>
+      </div>
+
+      <div class="join-base-card">
+        <div class="join-card-label" data-i18n="join.base_label">Tabel Utama (t0)</div>
+        <div class="form-grid">
+          <label class="field">
+            <span class="field-label" data-i18n="join.base_table_field">Sumber Tabel</span>
+            <select id="join-base-table" class="field-input field-input-sm"></select>
+          </label>
+          <label class="field">
+            <span class="field-label" data-i18n="join.prefix_label">Prefix Kolom (Opsional)</span>
+            <input type="text" id="join-base-prefix" class="field-input field-input-sm mono" data-i18n-placeholder="join.prefix_placeholder" placeholder="contoh: base_">
+          </label>
+        </div>
+      </div>
+
+      <div id="join-steps-list" class="join-steps-list"></div>
+
+      <div>
+        <button type="button" id="btn-join-add-step" class="btn btn-sm" data-i18n="join.add_step_btn">+ Tambah Tabel Join</button>
+      </div>
+
+      <details id="join-cols-details" class="join-cols-details">
+        <summary id="join-cols-summary" data-i18n="join.cols_summary_default">Pilih Kolom Output</summary>
+        <div id="join-cols-picker" class="join-cols-picker"></div>
+      </details>
+
+      <div id="join-preview-section" class="preview-wrap">
+        <div class="join-preview-head">
+          <span id="join-preview-meta" class="muted mono" data-i18n="join.preview_idle">Menyiapkan preview...</span>
+          <button type="button" id="btn-join-refresh-preview" class="btn btn-xs" data-i18n="join.preview_refresh_btn">Perbarui Preview</button>
+        </div>
+        <div id="join-preview-warning" class="alert-box" hidden></div>
+        <div id="join-preview-error" class="inline-error" role="alert" hidden></div>
+        <div class="preview-table-scroll">
+          <table id="join-preview-table" class="preview-table"></table>
+        </div>
+        <details class="join-sql-details">
+          <summary data-i18n="join.sql_summary">Lihat SQL yang dihasilkan</summary>
+          <div class="join-sql-wrap">
+            <pre id="join-sql-preview" class="join-sql-code mono"></pre>
+            <button type="button" id="btn-join-open-sql" class="btn btn-xs" data-i18n="join.open_in_sql_btn">Buka di SQL Console</button>
+          </div>
+        </details>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="btn-join-cancel" class="btn" data-i18n="common.cancel">Batal</button>
+      <button type="button" id="btn-join-submit" class="btn btn-primary" disabled data-i18n="join.submit_create">Buat Tabel Hasil Join</button>
+    </div>
+  </dialog>
+
+  <!-- Dialog: Save SQL Result as Table -->
+  <dialog id="dialog-sql-to-table" closedby="any" aria-labelledby="dialog-sql-to-table-title" class="modal modal-sm">
+    <div class="modal-head">
+      <h1 id="dialog-sql-to-table-title" class="modal-title" data-i18n="sql.save_table_title">Simpan Hasil SQL sebagai Tabel</h1>
+      <button type="button" command="close" commandfor="dialog-sql-to-table" class="icon-btn icon-btn-close" data-i18n-aria="common.close_dialog" aria-label="Tutup dialog">&times;</button>
+    </div>
+    <form method="dialog" id="form-sql-to-table">
+      <div class="modal-body">
+        <label class="field">
+          <span class="field-label" data-i18n="sql.save_table_name_label">Nama Tabel Baru</span>
+          <input type="text" id="sql-to-table-name" class="field-input" data-i18n-placeholder="sql.save_table_name_placeholder" placeholder="contoh: rekap_gabungan" required autofocus>
+        </label>
+        <div id="sql-to-table-limit-note" class="alert-box" data-i18n="sql.save_table_limit_note" hidden>
+          Query ini mengandung klausa LIMIT sehingga tabel hasil hanya akan menyimpan baris sesuai batas tersebut.
+        </div>
+        <p class="muted" style="margin: 0; font-size: 12px;" data-i18n="sql.save_table_hint">
+          Query akan disimpan sebagai resep sehingga Anda dapat me-refresh tabel kapan saja saat sumber berubah.
+        </p>
+      </div>
+      <div class="modal-foot">
+        <button type="submit" value="cancel" class="btn" data-i18n="common.cancel">Batal</button>
+        <button type="submit" value="save" class="btn btn-primary" data-i18n="sql.save_table_confirm">Simpan Tabel</button>
       </div>
     </form>
   </dialog>

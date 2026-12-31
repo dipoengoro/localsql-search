@@ -1,6 +1,6 @@
 {
-  "version": "1.5.0",
-  "releasedAt": "2026-12-30",
+  "version": "1.6.0",
+  "releasedAt": "2026-12-31",
   "assetName": "localsql.html",
   "downloadPath": "dist/localsql.html",
   "languages": ["id", "en", "zh", "es", "ja", "de"],
@@ -12,5 +12,5 @@
     "ja": "dist/localsql-ja.html",
     "de": "dist/localsql-de.html"
   },
-  "notes": "Dukungan 6 bahasa populer (Bahasa Indonesia, English, 简体中文, Español, 日本語, Deutsch) dengan rilis multi-file HTML per bahasa serta auto-update sadar-bahasa."
+  "notes": "Sistem Join multi-tabel visual (LEFT/INNER/RIGHT/FULL OUTER, multi-key, TRIM/ignore-case/abaikan kosong, transient expression index), deteksi perubahan sumber + 1-klik Refresh, serta tombol Simpan Hasil SQL Console jadi tabel dataset."
 }

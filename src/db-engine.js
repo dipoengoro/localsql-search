@@ -14,8 +14,17 @@
   const VIEWS_TABLE = '_lsql_views';
   const PIVOTS_TABLE = '_lsql_pivots';
   const QUERIES_TABLE = '_lsql_queries';
+  const RECIPES_TABLE = '_lsql_recipes';
   const ROWID_COL = '_lsql_rowid';
   const VALID_COLUMN_TYPES = new Set(['text', 'number', 'date', 'url', 'boolean']);
+  const VALID_JOIN_TYPES = new Set(['LEFT', 'INNER', 'RIGHT', 'FULL']);
+  const JOIN_SQL_KEYWORDS = {
+    LEFT: 'LEFT JOIN',
+    INNER: 'INNER JOIN',
+    RIGHT: 'RIGHT JOIN',
+    FULL: 'FULL OUTER JOIN'
+  };
+  const JOIN_PREVIEW_COUNT_CAP = 500000;
   const WARN_BYTES = 50 * 1024 * 1024;
   const HIGH_BYTES = 120 * 1024 * 1024;
   const DEFAULT_COL_WIDTH = 180;
@@ -458,6 +467,17 @@
           `updated_at TEXT NOT NULL` +
           `);`
       );
+      this.db.run(
+        `CREATE TABLE IF NOT EXISTS ${quoteIdent(RECIPES_TABLE)} (` +
+          `table_name TEXT PRIMARY KEY, ` +
+          `recipe_type TEXT NOT NULL, ` +
+          `config_json TEXT NOT NULL, ` +
+          `source_tables_json TEXT NOT NULL, ` +
+          `last_refreshed_at TEXT NOT NULL, ` +
+          `created_at TEXT NOT NULL, ` +
+          `updated_at TEXT NOT NULL` +
+          `);`
+      );
 
       const now = new Date().toISOString();
       const stmt = this.db.prepare(
@@ -522,6 +542,17 @@
             delStmt.run([known]);
           } finally {
             delStmt.free();
+          }
+        }
+      }
+      const recipeTableRows = this._queryAll(`SELECT table_name FROM ${quoteIdent(RECIPES_TABLE)}`);
+      for (const r of recipeTableRows) {
+        if (!existingSet.has(r.table_name)) {
+          const delRStmt = this.db.prepare(`DELETE FROM ${quoteIdent(RECIPES_TABLE)} WHERE table_name = ?`);
+          try {
+            delRStmt.run([r.table_name]);
+          } finally {
+            delRStmt.free();
           }
         }
       }
@@ -633,12 +664,80 @@
       return this._getSummary();
     }
 
+    _nextIsoTimestamp(minIso) {
+      let ms = Date.now();
+      if (minIso) {
+        const minMs = Date.parse(minIso);
+        if (Number.isFinite(minMs) && ms <= minMs) {
+          ms = minMs + 1;
+        }
+      }
+      return new Date(ms).toISOString();
+    }
+
+    _getRecipesMap() {
+      const rows = this._queryAll(
+        `SELECT table_name, recipe_type, config_json, source_tables_json, last_refreshed_at, created_at, updated_at ` +
+          `FROM ${quoteIdent(RECIPES_TABLE)}`
+      );
+      const map = new Map();
+      for (const r of rows) {
+        map.set(r.table_name, r);
+      }
+      return map;
+    }
+
+    _getTableUpdatedAtMap() {
+      const rows = this._queryAll(`SELECT table_name, updated_at FROM ${quoteIdent(TABLES_TABLE)}`);
+      const map = new Map();
+      for (const r of rows) {
+        map.set(r.table_name, r.updated_at);
+      }
+      return map;
+    }
+
+    _formatRecipeMeta(recipeRow, updatedAtMap) {
+      if (!recipeRow) return null;
+      let config = {};
+      let sourceTables = [];
+      try {
+        config = JSON.parse(recipeRow.config_json || '{}');
+      } catch (_e) {
+        config = {};
+      }
+      try {
+        const parsed = JSON.parse(recipeRow.source_tables_json || '[]');
+        sourceTables = Array.isArray(parsed) ? parsed : [];
+      } catch (_e) {
+        sourceTables = [];
+      }
+      const lastRefreshedAt = recipeRow.last_refreshed_at || '';
+      const isStale = sourceTables.some((src) => {
+        const u = updatedAtMap.get(src);
+        return Boolean(u && lastRefreshedAt && u > lastRefreshedAt);
+      });
+      const missingSources = sourceTables.filter((src) => !updatedAtMap.has(src));
+      return {
+        recipeType: recipeRow.recipe_type,
+        config,
+        sourceTables,
+        lastRefreshedAt,
+        isStale,
+        missingSources
+      };
+    }
+
     listTables() {
       this._requireDb();
       const rows = this._queryAll(
         `SELECT table_name, display_name, source_files, columns_json, row_count, approx_bytes, created_at, updated_at ` +
           `FROM ${quoteIdent(TABLES_TABLE)} ORDER BY updated_at DESC, display_name ASC`
       );
+      const recipesMap = this._getRecipesMap();
+      const updatedAtMap = new Map();
+      for (const row of rows) {
+        updatedAtMap.set(row.table_name, row.updated_at);
+      }
       return rows.map((row) => {
         let sourceFiles = [];
         let columns = [];
@@ -655,6 +754,7 @@
         } catch (_e) {
           columns = [];
         }
+        const recipeRow = recipesMap.get(row.table_name);
         return {
           tableName: row.table_name,
           displayName: row.display_name,
@@ -663,7 +763,8 @@
           rowCount: Number(row.row_count) || 0,
           approxBytes: Number(row.approx_bytes) || 0,
           createdAt: row.created_at,
-          updatedAt: row.updated_at
+          updatedAt: row.updated_at,
+          recipe: recipeRow ? this._formatRecipeMeta(recipeRow, updatedAtMap) : null
         };
       });
     }
@@ -690,6 +791,12 @@
       } catch (_e) {
         columns = [];
       }
+      const recipeRow = this._queryOne(
+        `SELECT table_name, recipe_type, config_json, source_tables_json, last_refreshed_at, created_at, updated_at ` +
+          `FROM ${quoteIdent(RECIPES_TABLE)} WHERE table_name = ?`,
+        [tableName]
+      );
+      const recipe = recipeRow ? this._formatRecipeMeta(recipeRow, this._getTableUpdatedAtMap()) : null;
       return {
         tableName: row.table_name,
         displayName: row.display_name,
@@ -698,7 +805,8 @@
         rowCount: Number(row.row_count) || 0,
         approxBytes: Number(row.approx_bytes) || 0,
         createdAt: row.created_at,
-        updatedAt: row.updated_at
+        updatedAt: row.updated_at,
+        recipe
       };
     }
 
@@ -1112,7 +1220,7 @@
                 this.db.run('VACUUM');
               }
 
-              const now = new Date().toISOString();
+              const now = this._nextIsoTimestamp(prevMeta ? prevMeta.updatedAt : null);
               const finalRowCount = this._countTableRows(targetTable);
               const finalCols = this._getPhysicalColumns(targetTable);
               const approxBytes = this._estimateTableBytes(targetTable, finalCols, finalRowCount);
@@ -1572,6 +1680,12 @@
         pStmt.run([tableName]);
       } finally {
         pStmt.free();
+      }
+      const rStmt = this.db.prepare(`DELETE FROM ${quoteIdent(RECIPES_TABLE)} WHERE table_name = ?`);
+      try {
+        rStmt.run([tableName]);
+      } finally {
+        rStmt.free();
       }
       this.db.run('VACUUM');
       return this._getSummary();
@@ -2180,6 +2294,626 @@
       return { queries: this.listQueries() };
     }
 
+    // --- Join Builder & Materialized Derived Tables ---
+    _buildJoinKeyExpr(alias, colName, opts) {
+      const ref = alias ? `${alias}.${quoteIdent(colName)}` : quoteIdent(colName);
+      let expr = `COALESCE(${ref}, '')`;
+      if (!opts || opts.trimKeys !== false) {
+        expr = `TRIM(${expr})`;
+      }
+      if (opts && opts.ignoreCase) {
+        expr = `LOWER(${expr})`;
+      }
+      if (!opts || opts.ignoreEmptyKeys !== false) {
+        expr = `NULLIF(${expr}, '')`;
+      }
+      return expr;
+    }
+
+    _shortTablePrefix(meta) {
+      return (
+        String((meta && (meta.displayName || meta.tableName)) || 'tbl')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '_')
+          .replace(/^_+|_+$/g, '')
+          .slice(0, 20) || 'tbl'
+      );
+    }
+
+    _withTransientIndexes(indexSpecs, fn) {
+      const dedup = new Map();
+      for (const spec of indexSpecs || []) {
+        if (!spec || !spec.tableName || !Array.isArray(spec.exprs) || !spec.exprs.length) continue;
+        const key = spec.tableName + '\0' + spec.exprs.join('\0');
+        if (!dedup.has(key)) dedup.set(key, spec);
+      }
+
+      const created = [];
+      let idxNum = 0;
+      try {
+        for (const spec of dedup.values()) {
+          idxNum++;
+          const idxName = `_lsql_tmp_idx_${idxNum}`;
+          this.db.run(
+            `CREATE INDEX ${quoteIdent(idxName)} ON ${quoteIdent(spec.tableName)} (${spec.exprs.join(', ')})`
+          );
+          created.push(idxName);
+        }
+        return fn();
+      } finally {
+        for (const idxName of created) {
+          try {
+            this.db.run(`DROP INDEX IF EXISTS ${quoteIdent(idxName)}`);
+          } catch (_e) {}
+        }
+      }
+    }
+
+    buildJoinPlan(joinConfig) {
+      this._requireDb();
+      if (!joinConfig || typeof joinConfig !== 'object') {
+        throw createEngineError('INVALID_JOIN', 'Konfigurasi join tidak valid.');
+      }
+      const baseTable = joinConfig.baseTable;
+      if (!baseTable) {
+        throw createEngineError('INVALID_JOIN', 'Tabel utama (base table) harus dipilih.');
+      }
+      const baseMeta = this.getTableMeta(baseTable);
+      const basePhysicalCols = this._getPhysicalColumns(baseTable);
+      const baseColSet = new Set(basePhysicalCols);
+      const sources = [
+        {
+          index: 0,
+          alias: 't0',
+          tableName: baseTable,
+          meta: baseMeta,
+          physicalCols: basePhysicalCols,
+          colSet: baseColSet,
+          prefix: joinConfig.basePrefix == null ? '' : String(joinConfig.basePrefix)
+        }
+      ];
+
+      const joins = Array.isArray(joinConfig.joins) ? joinConfig.joins : [];
+      if (joins.length === 0) {
+        throw createEngineError('INVALID_JOIN', 'Tambahkan minimal satu tabel untuk di-join.');
+      }
+
+      const joinClauses = [];
+      const transientIndexes = [];
+      const sourceTablesSet = new Set([baseTable]);
+
+      for (let i = 0; i < joins.length; i++) {
+        const step = joins[i] || {};
+        const joinType = String(step.joinType || 'LEFT').toUpperCase();
+        if (!VALID_JOIN_TYPES.has(joinType)) {
+          throw createEngineError('INVALID_JOIN', `Jenis join tidak valid: ${joinType}`);
+        }
+        const rightTable = step.rightTable;
+        if (!rightTable) {
+          throw createEngineError('INVALID_JOIN', `Tabel join #${i + 1} belum dipilih.`);
+        }
+        const rightMeta = this.getTableMeta(rightTable);
+        const rightPhysicalCols = this._getPhysicalColumns(rightTable);
+        const rightColSet = new Set(rightPhysicalCols);
+        const rightAlias = `t${i + 1}`;
+        const keyOpts = {
+          trimKeys: step.trimKeys !== false,
+          ignoreCase: Boolean(step.ignoreCase),
+          ignoreEmptyKeys: step.ignoreEmptyKeys !== false
+        };
+
+        const keys = Array.isArray(step.keys) ? step.keys : [];
+        if (keys.length === 0) {
+          throw createEngineError('INVALID_JOIN', `Langkah join #${i + 1} membutuhkan minimal satu pasang kolom kunci.`);
+        }
+
+        const onExprs = [];
+        const rightIdxExprs = [];
+        const leftIdxExprsByTable = new Map();
+
+        for (const k of keys) {
+          const leftIdx = Number.isInteger(k && k.leftSourceIndex) ? k.leftSourceIndex : 0;
+          if (leftIdx < 0 || leftIdx > i) {
+            throw createEngineError('INVALID_JOIN', `Sumber tabel kiri tidak valid pada join #${i + 1}.`);
+          }
+          const leftSource = sources[leftIdx];
+          const leftCol = k && k.leftColumn;
+          const rightCol = k && k.rightColumn;
+          if (!leftCol || !leftSource.colSet.has(leftCol)) {
+            throw createEngineError(
+              'JOIN_KEY_MISSING',
+              `Kolom kunci kiri "${leftCol || ''}" tidak ditemukan di tabel "${leftSource.meta.displayName}".`
+            );
+          }
+          if (!rightCol || !rightColSet.has(rightCol)) {
+            throw createEngineError(
+              'JOIN_KEY_MISSING',
+              `Kolom kunci kanan "${rightCol || ''}" tidak ditemukan di tabel "${rightMeta.displayName}".`
+            );
+          }
+
+          const leftExpr = this._buildJoinKeyExpr(leftSource.alias, leftCol, keyOpts);
+          const rightExpr = this._buildJoinKeyExpr(rightAlias, rightCol, keyOpts);
+          onExprs.push(`${leftExpr} = ${rightExpr}`);
+          rightIdxExprs.push(this._buildJoinKeyExpr('', rightCol, keyOpts));
+
+          if (joinType === 'RIGHT' || joinType === 'FULL') {
+            if (!leftIdxExprsByTable.has(leftSource.tableName)) {
+              leftIdxExprsByTable.set(leftSource.tableName, []);
+            }
+            leftIdxExprsByTable.get(leftSource.tableName).push(this._buildJoinKeyExpr('', leftCol, keyOpts));
+          }
+        }
+
+        if (rightIdxExprs.length > 0) {
+          transientIndexes.push({ tableName: rightTable, exprs: rightIdxExprs });
+        }
+        for (const [ltName, exprs] of leftIdxExprsByTable.entries()) {
+          transientIndexes.push({ tableName: ltName, exprs });
+        }
+
+        joinClauses.push(
+          `${JOIN_SQL_KEYWORDS[joinType]} ${quoteIdent(rightTable)} AS ${rightAlias}\n  ON ${onExprs.join(' AND ')}`
+        );
+        sourceTablesSet.add(rightTable);
+        sources.push({
+          index: i + 1,
+          alias: rightAlias,
+          tableName: rightTable,
+          meta: rightMeta,
+          physicalCols: rightPhysicalCols,
+          colSet: rightColSet,
+          prefix: step.prefix == null ? '' : String(step.prefix)
+        });
+      }
+
+      // Resolve output columns
+      let candidateItems = [];
+      if (Array.isArray(joinConfig.selectedColumns) && joinConfig.selectedColumns.length > 0) {
+        for (const entry of joinConfig.selectedColumns) {
+          if (!entry || !Number.isInteger(entry.sourceIndex)) continue;
+          const src = sources[entry.sourceIndex];
+          if (!src || !src.colSet.has(entry.column)) continue;
+          candidateItems.push({
+            source: src,
+            column: entry.column,
+            alias: entry.alias == null ? '' : String(entry.alias).trim()
+          });
+        }
+      } else {
+        for (const src of sources) {
+          for (const col of src.physicalCols) {
+            candidateItems.push({ source: src, column: col, alias: '' });
+          }
+        }
+      }
+
+      if (candidateItems.length === 0) {
+        throw createEngineError('INVALID_JOIN', 'Pilih minimal satu kolom output untuk hasil join.');
+      }
+
+      const usedLower = new Set();
+      const rawOutNames = candidateItems.map((item) => {
+        let name;
+        if (item.alias) {
+          name = item.alias;
+        } else if (item.source.prefix) {
+          name = `${item.source.prefix}${item.column}`;
+        } else if (usedLower.has(item.column.toLowerCase())) {
+          name = `${this._shortTablePrefix(item.source.meta)}_${item.column}`;
+        } else {
+          name = item.column;
+        }
+        usedLower.add(name.toLowerCase());
+        return name;
+      });
+      const outputColumns = normalizeHeaders(rawOutNames);
+
+      const fromSql = `FROM ${quoteIdent(baseTable)} AS t0\n${joinClauses.join('\n')}`;
+      const displaySelectLines = candidateItems.map(
+        (item, idx) => `  ${item.source.alias}.${quoteIdent(item.column)} AS ${quoteIdent(outputColumns[idx])}`
+      );
+      const displaySql = `SELECT\n${displaySelectLines.join(',\n')}\n${fromSql};`;
+      const matSelectExprs = candidateItems.map(
+        (item) => `COALESCE(CAST(${item.source.alias}.${quoteIdent(item.column)} AS TEXT), '')`
+      );
+      const materializeSelectSql = `SELECT ${matSelectExprs.join(', ')} ${fromSql}`;
+
+      return {
+        displaySql,
+        materializeSelectSql,
+        fromSql,
+        outputColumns,
+        transientIndexes,
+        sourceTables: Array.from(sourceTablesSet),
+        sources,
+        baseRowCount: baseMeta.rowCount
+      };
+    }
+
+    previewJoin(joinConfig) {
+      this._requireDb();
+      const startTime = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+      const plan = this.buildJoinPlan(joinConfig);
+
+      let rawCount = 0;
+      let previewRows = [];
+      this._withTransientIndexes(plan.transientIndexes, () => {
+        const cntRow = this._queryOne(
+          `SELECT COUNT(*) AS cnt FROM (SELECT 1 ${plan.fromSql} LIMIT ${JOIN_PREVIEW_COUNT_CAP + 1})`
+        );
+        rawCount = cntRow ? Number(cntRow.cnt) : 0;
+
+        const stmt = this.db.prepare(`${plan.materializeSelectSql} LIMIT 10`);
+        try {
+          while (stmt.step()) {
+            previewRows.push(stmt.get());
+          }
+        } finally {
+          stmt.free();
+        }
+      });
+
+      const outputCountCapped = rawCount > JOIN_PREVIEW_COUNT_CAP;
+      const outputRowCount = Math.min(rawCount, JOIN_PREVIEW_COUNT_CAP);
+
+      let avgRowBytes = 64;
+      if (previewRows.length > 0) {
+        let totalChars = 0;
+        for (const r of previewRows) {
+          for (let c = 0; c < r.length; c++) {
+            totalChars += String(r[c] == null ? '' : r[c]).length;
+          }
+        }
+        avgRowBytes = totalChars / previewRows.length + plan.outputColumns.length * 2 + 12;
+      }
+      const estimatedBytes = Math.round(avgRowBytes * outputRowCount);
+      const joinsArr = Array.isArray(joinConfig.joins) ? joinConfig.joins : [];
+      const onlyLeftOrInner = joinsArr.every((j) => {
+        const jt = String((j && j.joinType) || 'LEFT').toUpperCase();
+        return jt === 'LEFT' || jt === 'INNER';
+      });
+      const fanoutWarning =
+        !outputCountCapped &&
+        plan.baseRowCount > 0 &&
+        ((onlyLeftOrInner && outputRowCount > plan.baseRowCount) || outputRowCount > plan.baseRowCount * 1.5);
+
+      const endTime = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+      return {
+        sql: plan.displaySql,
+        columns: plan.outputColumns,
+        previewRows,
+        outputRowCount,
+        outputCountCapped,
+        baseRowCount: plan.baseRowCount,
+        fanoutWarning,
+        estimatedBytes,
+        elapsedMs: Math.max(0, Math.round((endTime - startTime) * 10) / 10)
+      };
+    }
+
+    _finalizeMaterializedTable({
+      targetTable,
+      displayName,
+      isOverwrite,
+      prevMeta,
+      stagingTable,
+      finalCols,
+      sourceFiles,
+      recipeType,
+      recipeConfig,
+      sourceTables
+    }) {
+      const oldSize = isOverwrite && prevMeta ? prevMeta.approxBytes || 0 : 0;
+      if (isOverwrite) {
+        this.db.run(`DROP TABLE IF EXISTS ${quoteIdent(targetTable)}`);
+      }
+      this.db.run(`ALTER TABLE ${quoteIdent(stagingTable)} RENAME TO ${quoteIdent(targetTable)}`);
+      if (oldSize >= 5 * 1024 * 1024) {
+        this.db.run('VACUUM');
+      }
+
+      const finalRowCount = this._countTableRows(targetTable);
+      const approxBytes = this._estimateTableBytes(targetTable, finalCols, finalRowCount);
+      const detectedTypes = this._detectTableColumnTypes(targetTable, finalCols);
+      const colsConfig = makeColumnsConfig(finalCols, isOverwrite && prevMeta ? prevMeta.columns : null, detectedTypes);
+
+      const updatedAtMap = this._getTableUpdatedAtMap();
+      let maxTs = prevMeta ? prevMeta.updatedAt : '';
+      for (const src of sourceTables || []) {
+        const u = updatedAtMap.get(src);
+        if (u && (!maxTs || u > maxTs)) maxTs = u;
+      }
+      const now = this._nextIsoTimestamp(maxTs || null);
+      const createdAt = isOverwrite && prevMeta && prevMeta.createdAt ? prevMeta.createdAt : now;
+
+      const metaStmt = this.db.prepare(
+        `INSERT INTO ${quoteIdent(TABLES_TABLE)} ` +
+          `(table_name, display_name, source_files, columns_json, row_count, approx_bytes, created_at, updated_at) ` +
+          `VALUES (?, ?, ?, ?, ?, ?, ?, ?) ` +
+          `ON CONFLICT(table_name) DO UPDATE SET ` +
+          `display_name = excluded.display_name, ` +
+          `source_files = excluded.source_files, ` +
+          `columns_json = excluded.columns_json, ` +
+          `row_count = excluded.row_count, ` +
+          `approx_bytes = excluded.approx_bytes, ` +
+          `updated_at = excluded.updated_at`
+      );
+      try {
+        metaStmt.run([
+          targetTable,
+          displayName,
+          JSON.stringify(sourceFiles || []),
+          JSON.stringify(sortColumnsByOrder(colsConfig)),
+          finalRowCount,
+          approxBytes,
+          createdAt,
+          now
+        ]);
+      } finally {
+        metaStmt.free();
+      }
+
+      let recipeCreatedAt = createdAt;
+      if (isOverwrite) {
+        const existingRecipe = this._queryOne(
+          `SELECT created_at FROM ${quoteIdent(RECIPES_TABLE)} WHERE table_name = ?`,
+          [targetTable]
+        );
+        if (existingRecipe && existingRecipe.created_at) {
+          recipeCreatedAt = existingRecipe.created_at;
+        }
+      }
+
+      const recipeStmt = this.db.prepare(
+        `INSERT INTO ${quoteIdent(RECIPES_TABLE)} ` +
+          `(table_name, recipe_type, config_json, source_tables_json, last_refreshed_at, created_at, updated_at) ` +
+          `VALUES (?, ?, ?, ?, ?, ?, ?) ` +
+          `ON CONFLICT(table_name) DO UPDATE SET ` +
+          `recipe_type = excluded.recipe_type, ` +
+          `config_json = excluded.config_json, ` +
+          `source_tables_json = excluded.source_tables_json, ` +
+          `last_refreshed_at = excluded.last_refreshed_at, ` +
+          `updated_at = excluded.updated_at`
+      );
+      try {
+        recipeStmt.run([
+          targetTable,
+          recipeType,
+          JSON.stringify(recipeConfig || {}),
+          JSON.stringify(sourceTables || []),
+          now,
+          recipeCreatedAt,
+          now
+        ]);
+      } finally {
+        recipeStmt.free();
+      }
+
+      return {
+        table: this.getTableMeta(targetTable),
+        tables: this.listTables(),
+        stats: this.getStats(),
+        rowCount: finalRowCount
+      };
+    }
+
+    executeJoin({ joinConfig, displayName, targetTableName, maxRows }) {
+      this._requireDb();
+      const plan = this.buildJoinPlan(joinConfig);
+      const isOverwrite = Boolean(targetTableName);
+      let prevMeta = null;
+      let targetTable = targetTableName || '';
+      let targetDisplay = String(displayName || '').trim();
+
+      if (isOverwrite) {
+        prevMeta = this.getTableMeta(targetTable);
+        if (plan.sourceTables.includes(targetTable)) {
+          throw createEngineError('INVALID_JOIN', 'Tabel hasil tidak boleh mereferensikan dirinya sendiri sebagai sumber.');
+        }
+        if (!targetDisplay) targetDisplay = prevMeta.displayName;
+      } else {
+        const existingTables = this.listTables().map((t) => t.tableName);
+        if (!targetDisplay) {
+          targetDisplay = plan.sources.map((s) => s.meta.displayName).join(' + ');
+        }
+        targetTable = slugifyTableName(targetDisplay || 'join_result', existingTables);
+      }
+
+      const rowLimit = Math.max(1, Number(maxRows) || JOIN_PREVIEW_COUNT_CAP);
+      const stagingTable = `_lsql_tmp_mat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const colDefs = [
+        `${quoteIdent(ROWID_COL)} INTEGER PRIMARY KEY AUTOINCREMENT`,
+        ...plan.outputColumns.map((c) => `${quoteIdent(c)} TEXT`)
+      ].join(', ');
+
+      this._withTransientIndexes(plan.transientIndexes, () => {
+        const cntRow = this._queryOne(
+          `SELECT COUNT(*) AS cnt FROM (SELECT 1 ${plan.fromSql} LIMIT ${rowLimit + 1})`
+        );
+        const rawCount = cntRow ? Number(cntRow.cnt) : 0;
+        if (rawCount > rowLimit) {
+          throw createEngineError(
+            'JOIN_ROW_LIMIT',
+            `Hasil join melebihi batas ${rowLimit.toLocaleString('id-ID')} baris.`
+          );
+        }
+
+        let inTx = false;
+        try {
+          this.db.run('BEGIN TRANSACTION');
+          inTx = true;
+          this.db.run(`CREATE TABLE ${quoteIdent(stagingTable)} (${colDefs})`);
+          this.db.run(
+            `INSERT INTO ${quoteIdent(stagingTable)} (${plan.outputColumns.map(quoteIdent).join(', ')}) ${plan.materializeSelectSql}`
+          );
+          this.db.run('COMMIT');
+          inTx = false;
+        } catch (err) {
+          if (inTx) {
+            try {
+              this.db.run('ROLLBACK');
+            } catch (_e) {}
+          }
+          try {
+            this.db.run(`DROP TABLE IF EXISTS ${quoteIdent(stagingTable)}`);
+          } catch (_e) {}
+          throw err;
+        }
+      });
+
+      const sourceDisplayNames = plan.sources.map((s) => s.meta.displayName);
+      return this._finalizeMaterializedTable({
+        targetTable,
+        displayName: targetDisplay,
+        isOverwrite,
+        prevMeta,
+        stagingTable,
+        finalCols: plan.outputColumns,
+        sourceFiles: ['[JOIN] ' + sourceDisplayNames.join(' + ')],
+        recipeType: 'join',
+        recipeConfig: joinConfig,
+        sourceTables: plan.sourceTables
+      });
+    }
+
+    _detectReferencedTables(sqlText, excludeTableName) {
+      const stripped = String(sqlText || '')
+        .replace(/\/\*[\s\S]*?\*\//g, ' ')
+        .replace(/--[^\r\n]*/g, ' ')
+        .replace(/'(?:''|[^'])*'/g, "''");
+      const allTables = this.listTables();
+      const refs = [];
+      for (const tbl of allTables) {
+        if (excludeTableName && tbl.tableName === excludeTableName) continue;
+        const re = new RegExp(`(?:"${escapeRegex(tbl.tableName)}"|\\b${escapeRegex(tbl.tableName)}\\b)`, 'i');
+        if (re.test(stripped)) {
+          refs.push(tbl.tableName);
+        }
+      }
+      return refs;
+    }
+
+    materializeSqlQuery({ sql, displayName, targetTableName, maxRows }) {
+      this._requireDb();
+      const cleanSql = this._validateReadOnlySql(sql);
+      const isOverwrite = Boolean(targetTableName);
+      let prevMeta = null;
+      let targetTable = targetTableName || '';
+      let targetDisplay = String(displayName || '').trim();
+
+      if (isOverwrite) {
+        prevMeta = this.getTableMeta(targetTable);
+        if (!targetDisplay) targetDisplay = prevMeta.displayName;
+      } else {
+        const existingTables = this.listTables().map((t) => t.tableName);
+        if (!targetDisplay) targetDisplay = 'SQL Result';
+        targetTable = slugifyTableName(targetDisplay, existingTables);
+      }
+
+      const sourceTables = this._detectReferencedTables(cleanSql, isOverwrite ? targetTable : '');
+      const rowLimit = Math.max(1, Number(maxRows) || JOIN_PREVIEW_COUNT_CAP);
+      const stagingTable = `_lsql_tmp_mat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+      const selectStmt = this.db.prepare(cleanSql);
+      let insertStmt = null;
+      let finalCols = [];
+      let inTx = false;
+      try {
+        const rawCols = selectStmt.getColumnNames();
+        if (!rawCols || rawCols.length === 0) {
+          throw createEngineError('INVALID_SQL', 'Query SQL tidak menghasilkan kolom.');
+        }
+        finalCols = normalizeHeaders(rawCols);
+        const colDefs = [
+          `${quoteIdent(ROWID_COL)} INTEGER PRIMARY KEY AUTOINCREMENT`,
+          ...finalCols.map((c) => `${quoteIdent(c)} TEXT`)
+        ].join(', ');
+        const placeholders = finalCols.map(() => '?').join(', ');
+
+        this.db.run('BEGIN TRANSACTION');
+        inTx = true;
+        this.db.run(`CREATE TABLE ${quoteIdent(stagingTable)} (${colDefs})`);
+        insertStmt = this.db.prepare(
+          `INSERT INTO ${quoteIdent(stagingTable)} (${finalCols.map(quoteIdent).join(', ')}) VALUES (${placeholders})`
+        );
+
+        let count = 0;
+        const rowBuf = new Array(finalCols.length);
+        while (selectStmt.step()) {
+          count++;
+          if (count > rowLimit) {
+            throw createEngineError(
+              'JOIN_ROW_LIMIT',
+              `Hasil query melebihi batas ${rowLimit.toLocaleString('id-ID')} baris.`
+            );
+          }
+          const raw = selectStmt.get();
+          for (let i = 0; i < finalCols.length; i++) {
+            rowBuf[i] = raw[i] == null ? '' : String(raw[i]);
+          }
+          insertStmt.run(rowBuf);
+        }
+        this.db.run('COMMIT');
+        inTx = false;
+      } catch (err) {
+        if (inTx) {
+          try {
+            this.db.run('ROLLBACK');
+          } catch (_e) {}
+        }
+        try {
+          this.db.run(`DROP TABLE IF EXISTS ${quoteIdent(stagingTable)}`);
+        } catch (_e) {}
+        throw err;
+      } finally {
+        if (insertStmt) insertStmt.free();
+        selectStmt.free();
+      }
+
+      return this._finalizeMaterializedTable({
+        targetTable,
+        displayName: targetDisplay,
+        isOverwrite,
+        prevMeta,
+        stagingTable,
+        finalCols,
+        sourceFiles: ['[SQL]'],
+        recipeType: 'sql',
+        recipeConfig: { sql: cleanSql },
+        sourceTables
+      });
+    }
+
+    refreshDerivedTable({ tableName }) {
+      this._requireDb();
+      const meta = this.getTableMeta(tableName);
+      if (!meta.recipe) {
+        throw createEngineError('NO_RECIPE', `Tabel "${meta.displayName}" bukan tabel hasil join atau query SQL.`);
+      }
+      if (meta.recipe.missingSources && meta.recipe.missingSources.length > 0) {
+        throw createEngineError(
+          'MISSING_SOURCE',
+          `Tabel sumber tidak ditemukan: ${meta.recipe.missingSources.join(', ')}.`
+        );
+      }
+      if (meta.recipe.recipeType === 'join') {
+        return this.executeJoin({
+          joinConfig: meta.recipe.config,
+          displayName: meta.displayName,
+          targetTableName: tableName
+        });
+      }
+      if (meta.recipe.recipeType === 'sql') {
+        return this.materializeSqlQuery({
+          sql: meta.recipe.config.sql,
+          displayName: meta.displayName,
+          targetTableName: tableName
+        });
+      }
+      throw createEngineError('INVALID_RECIPE', `Tipe resep tidak dikenal: ${meta.recipe.recipeType}`);
+    }
+
     exportSqliteBytes() {
       this._requireDb();
       return this.db.export();
@@ -2248,8 +2982,10 @@
     VIEWS_TABLE,
     PIVOTS_TABLE,
     QUERIES_TABLE,
+    RECIPES_TABLE,
     ROWID_COL,
     VALID_COLUMN_TYPES,
+    VALID_JOIN_TYPES,
     quoteIdent,
     stripBom,
     normalizeHeaders,

@@ -156,6 +156,18 @@
         case 'exportQueryCsv':
           result = eng.exportQueryCsv(payload);
           break;
+        case 'previewJoin':
+          result = eng.previewJoin(payload);
+          break;
+        case 'executeJoin':
+          result = eng.executeJoin(payload);
+          break;
+        case 'materializeSqlQuery':
+          result = eng.materializeSqlQuery(payload);
+          break;
+        case 'refreshDerivedTable':
+          result = eng.refreshDerivedTable(payload);
+          break;
         default:
           throw new Error(`Aksi worker tidak dikenal: ${action}`);
       }

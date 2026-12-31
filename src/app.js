@@ -292,10 +292,13 @@
     savedQueries: [],
     lastSqlText: '',
     colSearchQuery: '',
-    filterIdCounter: 1
+    filterIdCounter: 1,
+    joinDraft: null,
+    joinPreviewSeq: 0
   };
 
   let searchDebounceTimer = null;
+  let joinPreviewTimer = null;
   let pivotCopyLabelTimer = null;
   let pivotResizeTimer = null;
 
@@ -447,6 +450,9 @@
     const list = $('table-list');
     list.textContent = '';
 
+    const joinBtn = $('btn-sidebar-join');
+    if (joinBtn) joinBtn.disabled = state.tables.length === 0;
+
     if (state.tables.length === 0) {
       const p = el('p', { className: 'sidebar-empty' });
       I18N.setRichText(p, t('sidebar.empty'));
@@ -454,6 +460,22 @@
     } else {
       for (const tbl of state.tables) {
         const isActive = tbl.tableName === state.activeTable;
+        const badges = [];
+        if (tbl.recipe) {
+          if (tbl.recipe.missingSources && tbl.recipe.missingSources.length > 0) {
+            badges.push(el('span', { className: 'table-missing-dot', title: t('sidebar.missing_dot_title') }));
+          } else if (tbl.recipe.isStale) {
+            badges.push(el('span', { className: 'table-stale-dot', title: t('sidebar.stale_dot_title') }));
+          }
+          const isSql = tbl.recipe.recipeType === 'sql';
+          badges.push(
+            el('span', {
+              className: 'table-origin-badge' + (isSql ? ' is-sql' : ''),
+              textContent: isSql ? 'SQL' : 'JOIN',
+              title: isSql ? t('sidebar.origin_sql_title') : t('sidebar.origin_join_title')
+            })
+          );
+        }
         const btn = el(
           'button',
           {
@@ -464,7 +486,10 @@
           },
           [
             el('div', { className: 'table-item-main' }, [
-              el('span', { className: 'table-item-name', textContent: tbl.displayName, title: tbl.displayName }),
+              el('div', { className: 'table-item-top' }, [
+                el('span', { className: 'table-item-name', textContent: tbl.displayName, title: tbl.displayName }),
+                badges.length ? el('span', { className: 'table-item-badges' }, badges) : null
+              ]),
               el('span', {
                 className: 'table-item-meta',
                 textContent: t('sidebar.table_meta', { rows: formatNumber(tbl.rowCount), cols: tbl.columns.length })
@@ -496,10 +521,53 @@
       st.health === 'high' ? t('sidebar.health_high') : st.health === 'warn' ? t('sidebar.health_warn') : t('sidebar.health_ok');
   }
 
+  function syncRecipeUI(meta) {
+    const refreshBtn = $('btn-refresh-recipe');
+    const editBtn = $('btn-edit-recipe');
+    const banner = $('recipe-status-banner');
+    const bannerText = $('recipe-status-text');
+    const bannerRefresh = $('btn-banner-refresh');
+    if (!refreshBtn || !editBtn || !banner) return;
+
+    const recipe = meta && meta.recipe;
+    if (!recipe) {
+      refreshBtn.hidden = true;
+      editBtn.hidden = true;
+      banner.hidden = true;
+      return;
+    }
+
+    const hasMissing = Array.isArray(recipe.missingSources) && recipe.missingSources.length > 0;
+    const isStale = Boolean(recipe.isStale);
+    const isSql = recipe.recipeType === 'sql';
+
+    refreshBtn.hidden = false;
+    refreshBtn.disabled = hasMissing;
+    refreshBtn.classList.toggle('btn-warn-soft', !hasMissing && isStale);
+
+    editBtn.hidden = false;
+    editBtn.textContent = isSql ? t('recipe.edit_sql_btn') : t('recipe.edit_join_btn');
+
+    if (hasMissing) {
+      banner.hidden = false;
+      banner.className = 'recipe-banner recipe-danger';
+      bannerText.textContent = t('recipe.banner_missing', { sources: recipe.missingSources.join(', ') });
+      bannerRefresh.hidden = true;
+    } else if (isStale) {
+      banner.hidden = false;
+      banner.className = 'recipe-banner';
+      bannerText.textContent = t('recipe.banner_stale');
+      bannerRefresh.hidden = false;
+    } else {
+      banner.hidden = true;
+    }
+  }
+
   function updateVisibility() {
     const hasActive = Boolean(getActiveTableMeta());
     $('empty-state').hidden = hasActive;
     $('table-workspace').hidden = !hasActive;
+    syncRecipeUI(getActiveTableMeta());
     updateDbIndicator();
   }
 
@@ -2472,6 +2540,21 @@
     });
 
     // Workspace head actions
+    $('btn-sidebar-join').addEventListener('click', () => openJoinDialog({ baseTable: state.activeTable }));
+    $('btn-join-active').addEventListener('click', () => openJoinDialog({ baseTable: state.activeTable }));
+    $('btn-refresh-recipe').addEventListener('click', refreshActiveDerivedTable);
+    $('btn-banner-refresh').addEventListener('click', refreshActiveDerivedTable);
+    $('btn-edit-recipe').addEventListener('click', () => {
+      const meta = getActiveTableMeta();
+      if (!meta || !meta.recipe) return;
+      if (meta.recipe.recipeType === 'join') {
+        openJoinDialog({ editMeta: meta });
+      } else if (meta.recipe.recipeType === 'sql') {
+        switchWorkspaceTab('tab-sql');
+        $('sql-editor').value = (meta.recipe.config && meta.recipe.config.sql) || '';
+        runSqlConsole();
+      }
+    });
     $('btn-append-active').addEventListener('click', () => openImportDialog(null, 'append'));
     $('btn-rename-active').addEventListener('click', () => {
       const meta = getActiveTableMeta();
@@ -2961,6 +3044,67 @@
       }
     });
     $('btn-sql-export').addEventListener('click', exportSqlConsoleCsv);
+    $('btn-sql-save-table').addEventListener('click', openSqlToTableDialog);
+    $('form-sql-to-table').addEventListener('submit', (e) => {
+      $('dialog-sql-to-table').returnValue = e.submitter ? e.submitter.value : '';
+    });
+    $('dialog-sql-to-table').addEventListener('close', () => {
+      const dlg = $('dialog-sql-to-table');
+      const action = dlg.returnValue;
+      dlg.returnValue = '';
+      if (action === 'save') {
+        submitSqlToTable();
+      }
+    });
+
+    // Visual Join Builder events
+    $('join-output-name').addEventListener('input', () => {
+      if (state.joinDraft) state.joinDraft.customNameEdited = true;
+    });
+    $('join-base-table').addEventListener('change', (e) => {
+      if (!state.joinDraft) return;
+      const nextBase = e.target.value;
+      state.joinDraft.baseTable = nextBase;
+      const baseMeta = getTableByName(nextBase);
+      if (baseMeta) {
+        const colSet = new Set(baseMeta.columns.map((c) => c.name));
+        state.joinDraft.joins.forEach((step) => {
+          step.keys.forEach((k) => {
+            if (k.leftSourceIndex === 0 && !colSet.has(k.leftColumn)) {
+              const rMeta = getTableByName(step.rightTable);
+              const sugg = rMeta ? suggestJoinKeyPair(baseMeta, rMeta) : null;
+              k.leftColumn = sugg ? sugg.leftColumn : (baseMeta.columns[0] ? baseMeta.columns[0].name : '');
+            }
+          });
+        });
+      }
+      cleanJoinExcludedCols();
+      updateDefaultJoinOutputName();
+      renderJoinSteps();
+      renderJoinColumnPicker();
+      scheduleJoinPreview(80);
+    });
+    $('join-base-prefix').addEventListener('input', (e) => {
+      if (!state.joinDraft) return;
+      state.joinDraft.basePrefix = e.target.value;
+      renderJoinColumnPicker();
+      scheduleJoinPreview(250);
+    });
+    $('btn-join-add-step').addEventListener('click', addJoinStep);
+    $('btn-join-refresh-preview').addEventListener('click', () => runJoinPreview());
+    $('btn-join-open-sql').addEventListener('click', openGeneratedJoinInSql);
+    $('btn-join-submit').addEventListener('click', submitJoinDialog);
+    $('btn-join-cancel').addEventListener('click', () => {
+      if (!state.joinDraft || !state.joinDraft.submitting) $('dialog-join').close();
+    });
+    $('btn-join-close-x').addEventListener('click', () => {
+      if (!state.joinDraft || !state.joinDraft.submitting) $('dialog-join').close();
+    });
+    $('dialog-join').addEventListener('close', () => {
+      $('dialog-join').returnValue = '';
+      clearTimeout(joinPreviewTimer);
+    });
+
     $('btn-sql-save').addEventListener('click', saveCurrentQuery);
     $('sql-save-name').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); saveCurrentQuery(); }
@@ -3511,10 +3655,821 @@
     }
   }
 
+  // --- Visual Join Builder & Materialized Recipes ---
+  function getTableByName(tableName) {
+    return state.tables.find((t) => t.tableName === tableName) || null;
+  }
+
+  function suggestJoinKeyPair(leftMeta, rightMeta) {
+    const lCols = (leftMeta && leftMeta.columns) || [];
+    const rCols = (rightMeta && rightMeta.columns) || [];
+    if (!lCols.length || !rCols.length) return { leftColumn: '', rightColumn: '' };
+
+    const rByLower = new Map();
+    rCols.forEach((c) => rByLower.set(c.name.toLowerCase(), c.name));
+
+    // 1. Exact case-insensitive column name match (preferring id / *_id / key / code)
+    const exactMatches = [];
+    for (const lc of lCols) {
+      const lower = lc.name.toLowerCase();
+      if (rByLower.has(lower)) {
+        exactMatches.push({ leftColumn: lc.name, rightColumn: rByLower.get(lower), lower });
+      }
+    }
+    if (exactMatches.length > 0) {
+      const keyLike = exactMatches.find((m) => /(^id$|_id$|_key$|_code$|nomor|kode|ticket|tiket)/i.test(m.lower));
+      if (keyLike) return { leftColumn: keyLike.leftColumn, rightColumn: keyLike.rightColumn };
+      return { leftColumn: exactMatches[0].leftColumn, rightColumn: exactMatches[0].rightColumn };
+    }
+
+    return { leftColumn: lCols[0].name, rightColumn: rCols[0].name };
+  }
+
+  function joinColExclusionKey(sourceIndex, colName) {
+    return `${sourceIndex}\0${colName}`;
+  }
+
+  function getJoinSourcesFromDraft(draft) {
+    if (!draft) return [];
+    const baseMeta = getTableByName(draft.baseTable);
+    const sources = [];
+    if (baseMeta) {
+      sources.push({ index: 0, alias: 't0', meta: baseMeta, prefix: draft.basePrefix || '' });
+    }
+    draft.joins.forEach((step, idx) => {
+      const rMeta = getTableByName(step.rightTable);
+      if (rMeta) {
+        sources.push({ index: idx + 1, alias: `t${idx + 1}`, meta: rMeta, prefix: step.prefix || '' });
+      }
+    });
+    return sources;
+  }
+
+  function cleanJoinExcludedCols() {
+    const draft = state.joinDraft;
+    if (!draft) return;
+    const sources = getJoinSourcesFromDraft(draft);
+    const valid = new Set();
+    for (const s of sources) {
+      for (const c of s.meta.columns) {
+        valid.add(joinColExclusionKey(s.index, c.name));
+      }
+    }
+    for (const key of Array.from(draft.excludedCols)) {
+      if (!valid.has(key)) draft.excludedCols.delete(key);
+    }
+  }
+
+  function updateDefaultJoinOutputName() {
+    const draft = state.joinDraft;
+    if (!draft || draft.editingTableName || draft.customNameEdited) return;
+    const sources = getJoinSourcesFromDraft(draft);
+    $('join-output-name').value = sources.map((s) => s.meta.displayName).join(' + ');
+  }
+
+  function openJoinDialog({ baseTable, editMeta } = {}) {
+    if (state.tables.length === 0) {
+      showToast(t('join.need_table'), 'error');
+      return;
+    }
+
+    let draft;
+    if (editMeta && editMeta.recipe && editMeta.recipe.recipeType === 'join') {
+      const cfg = editMeta.recipe.config || {};
+      const joins = Array.isArray(cfg.joins) && cfg.joins.length
+        ? cfg.joins.map((j) => ({
+            joinType: j.joinType || 'LEFT',
+            rightTable: j.rightTable,
+            prefix: j.prefix || '',
+            trimKeys: j.trimKeys !== false,
+            ignoreCase: Boolean(j.ignoreCase),
+            ignoreEmptyKeys: j.ignoreEmptyKeys !== false,
+            keys: Array.isArray(j.keys) && j.keys.length
+              ? j.keys.map((k) => ({
+                  leftSourceIndex: Number.isInteger(k.leftSourceIndex) ? k.leftSourceIndex : 0,
+                  leftColumn: k.leftColumn || '',
+                  rightColumn: k.rightColumn || ''
+                }))
+              : [{ leftSourceIndex: 0, leftColumn: '', rightColumn: '' }]
+          }))
+        : [];
+      draft = {
+        editingTableName: editMeta.tableName,
+        baseTable: cfg.baseTable || state.tables[0].tableName,
+        basePrefix: cfg.basePrefix || '',
+        joins,
+        excludedCols: new Set(),
+        customNameEdited: true,
+        lastPreview: null,
+        submitting: false
+      };
+
+      if (Array.isArray(cfg.selectedColumns) && cfg.selectedColumns.length > 0) {
+        const included = new Set(
+          cfg.selectedColumns.map((sc) => joinColExclusionKey(sc.sourceIndex, sc.column))
+        );
+        const sources = getJoinSourcesFromDraft(draft);
+        for (const s of sources) {
+          for (const c of s.meta.columns) {
+            const k = joinColExclusionKey(s.index, c.name);
+            if (!included.has(k)) draft.excludedCols.add(k);
+          }
+        }
+      }
+      $('join-output-name').value = editMeta.displayName;
+      $('dialog-join-title').textContent = t('join.title_edit');
+      $('btn-join-submit').textContent = t('join.submit_update');
+    } else {
+      const startBase = (baseTable && getTableByName(baseTable))
+        ? baseTable
+        : (state.activeTable && getTableByName(state.activeTable))
+          ? state.activeTable
+          : state.tables[0].tableName;
+      const other = state.tables.find((tbl) => tbl.tableName !== startBase);
+      const rightTable = other ? other.tableName : startBase;
+      const pair = suggestJoinKeyPair(getTableByName(startBase), getTableByName(rightTable));
+
+      draft = {
+        editingTableName: '',
+        baseTable: startBase,
+        basePrefix: '',
+        joins: [
+          {
+            joinType: 'LEFT',
+            rightTable,
+            prefix: '',
+            trimKeys: true,
+            ignoreCase: false,
+            ignoreEmptyKeys: true,
+            keys: [{ leftSourceIndex: 0, leftColumn: pair.leftColumn, rightColumn: pair.rightColumn }]
+          }
+        ],
+        excludedCols: new Set(),
+        customNameEdited: false,
+        lastPreview: null,
+        submitting: false
+      };
+      $('dialog-join-title').textContent = t('join.title');
+      $('btn-join-submit').textContent = t('join.submit_create');
+    }
+
+    state.joinDraft = draft;
+    populateJoinBaseSelect();
+    $('join-base-prefix').value = draft.basePrefix;
+    updateDefaultJoinOutputName();
+    renderJoinSteps();
+    renderJoinColumnPicker();
+
+    $('join-preview-warning').hidden = true;
+    $('join-preview-error').hidden = true;
+    $('join-preview-table').textContent = '';
+    $('join-sql-preview').textContent = '';
+    $('btn-join-submit').disabled = true;
+
+    const dlg = $('dialog-join');
+    if (!dlg.open) dlg.showModal();
+    scheduleJoinPreview(0);
+  }
+
+  function populateJoinBaseSelect() {
+    const draft = state.joinDraft;
+    const sel = $('join-base-table');
+    sel.textContent = '';
+    for (const tbl of state.tables) {
+      if (draft && draft.editingTableName && tbl.tableName === draft.editingTableName) continue;
+      sel.appendChild(
+        el('option', {
+          value: tbl.tableName,
+          textContent: `${tbl.displayName} (${formatNumber(tbl.rowCount)})`
+        })
+      );
+    }
+    if (draft) sel.value = draft.baseTable;
+  }
+
+  function addJoinStep() {
+    const draft = state.joinDraft;
+    if (!draft) return;
+    const allowedTables = state.tables.filter(
+      (tbl) => !draft.editingTableName || tbl.tableName !== draft.editingTableName
+    );
+    const used = new Set([draft.baseTable, ...draft.joins.map((j) => j.rightTable)]);
+    const nextTbl = allowedTables.find((tbl) => !used.has(tbl.tableName)) || allowedTables[0];
+    if (!nextTbl) return;
+    const baseMeta = getTableByName(draft.baseTable);
+    const pair = suggestJoinKeyPair(baseMeta, nextTbl);
+
+    draft.joins.push({
+      joinType: 'LEFT',
+      rightTable: nextTbl.tableName,
+      prefix: '',
+      trimKeys: true,
+      ignoreCase: false,
+      ignoreEmptyKeys: true,
+      keys: [{ leftSourceIndex: 0, leftColumn: pair.leftColumn, rightColumn: pair.rightColumn }]
+    });
+    updateDefaultJoinOutputName();
+    renderJoinSteps();
+    renderJoinColumnPicker();
+    scheduleJoinPreview(80);
+  }
+
+  function renderJoinSteps() {
+    const draft = state.joinDraft;
+    const container = $('join-steps-list');
+    container.textContent = '';
+    if (!draft) return;
+
+    const allowedTables = state.tables.filter(
+      (tbl) => !draft.editingTableName || tbl.tableName !== draft.editingTableName
+    );
+
+    draft.joins.forEach((step, stepIdx) => {
+      const rightMeta = getTableByName(step.rightTable);
+      const rightCols = (rightMeta && rightMeta.columns) || [];
+
+      const typeSel = el(
+        'select',
+        {
+          className: 'field-input field-input-sm',
+          onChange: () => {
+            step.joinType = typeSel.value;
+            scheduleJoinPreview(60);
+          }
+        },
+        [
+          el('option', { value: 'LEFT', textContent: t('join.type_left') }),
+          el('option', { value: 'INNER', textContent: t('join.type_inner') }),
+          el('option', { value: 'RIGHT', textContent: t('join.type_right') }),
+          el('option', { value: 'FULL', textContent: t('join.type_full') })
+        ]
+      );
+      typeSel.value = step.joinType || 'LEFT';
+
+      const rightSel = el(
+        'select',
+        {
+          className: 'field-input field-input-sm',
+          'aria-label': t('join.right_table_label'),
+          onChange: () => {
+            step.rightTable = rightSel.value;
+            const newRightMeta = getTableByName(step.rightTable);
+            const firstLeftSrc = step.keys[0] ? step.keys[0].leftSourceIndex : 0;
+            const leftMeta = firstLeftSrc === 0
+              ? getTableByName(draft.baseTable)
+              : getTableByName(draft.joins[firstLeftSrc - 1] && draft.joins[firstLeftSrc - 1].rightTable);
+            const pair = suggestJoinKeyPair(leftMeta, newRightMeta);
+            step.keys = [{ leftSourceIndex: firstLeftSrc, leftColumn: pair.leftColumn, rightColumn: pair.rightColumn }];
+            cleanJoinExcludedCols();
+            updateDefaultJoinOutputName();
+            renderJoinSteps();
+            renderJoinColumnPicker();
+            scheduleJoinPreview(80);
+          }
+        },
+        allowedTables.map((tbl) =>
+          el('option', { value: tbl.tableName, textContent: `${tbl.displayName} (${formatNumber(tbl.rowCount)})` })
+        )
+      );
+      rightSel.value = step.rightTable;
+
+      const prefixInp = el('input', {
+        type: 'text',
+        className: 'field-input field-input-sm mono',
+        placeholder: t('join.prefix_placeholder'),
+        value: step.prefix || '',
+        onInput: () => {
+          step.prefix = prefixInp.value;
+          renderJoinColumnPicker();
+          scheduleJoinPreview(250);
+        }
+      });
+
+      const removeStepBtn = el('button', {
+        type: 'button',
+        className: 'icon-btn icon-btn-sm icon-btn-close',
+        textContent: '×',
+        'aria-label': t('join.remove_step_aria', { num: stepIdx + 1 }),
+        disabled: draft.joins.length <= 1,
+        onClick: () => {
+          if (draft.joins.length <= 1) return;
+          draft.joins.splice(stepIdx, 1);
+          // Fix any leftSourceIndex references pointing beyond available previous tables
+          draft.joins.forEach((laterStep, li) => {
+            laterStep.keys.forEach((k) => {
+              if (k.leftSourceIndex > li) {
+                k.leftSourceIndex = 0;
+                const bm = getTableByName(draft.baseTable);
+                k.leftColumn = bm && bm.columns[0] ? bm.columns[0].name : '';
+              }
+            });
+          });
+          cleanJoinExcludedCols();
+          updateDefaultJoinOutputName();
+          renderJoinSteps();
+          renderJoinColumnPicker();
+          scheduleJoinPreview(80);
+        }
+      });
+
+      // Key rows
+      const keysList = el('div', { className: 'join-keys-list' });
+      const prevSources = [];
+      const baseMeta = getTableByName(draft.baseTable);
+      if (baseMeta) prevSources.push({ index: 0, alias: 't0', meta: baseMeta });
+      for (let pi = 0; pi < stepIdx; pi++) {
+        const pm = getTableByName(draft.joins[pi].rightTable);
+        if (pm) prevSources.push({ index: pi + 1, alias: `t${pi + 1}`, meta: pm });
+      }
+
+      step.keys.forEach((keyPair, keyIdx) => {
+        if (keyPair.leftSourceIndex > stepIdx) keyPair.leftSourceIndex = 0;
+        const leftSrc = prevSources.find((s) => s.index === keyPair.leftSourceIndex) || prevSources[0];
+        const leftCols = (leftSrc && leftSrc.meta && leftSrc.meta.columns) || [];
+
+        const leftSrcControl = stepIdx > 0
+          ? (() => {
+              const sel = el(
+                'select',
+                {
+                  className: 'field-input field-input-sm',
+                  'aria-label': t('join.left_source_aria'),
+                  onChange: () => {
+                    keyPair.leftSourceIndex = parseInt(sel.value, 10) || 0;
+                    const newLSrc = prevSources.find((s) => s.index === keyPair.leftSourceIndex);
+                    const pair = suggestJoinKeyPair(newLSrc && newLSrc.meta, rightMeta);
+                    keyPair.leftColumn = pair.leftColumn;
+                    renderJoinSteps();
+                    renderJoinColumnPicker();
+                    scheduleJoinPreview(80);
+                  }
+                },
+                prevSources.map((s) =>
+                  el('option', { value: String(s.index), textContent: `${s.alias}: ${s.meta.displayName}` })
+                )
+              );
+              sel.value = String(keyPair.leftSourceIndex);
+              return sel;
+            })()
+          : el('span', { className: 'muted mono', style: { fontSize: '11.5px' }, textContent: t('join.left_base_tag') });
+
+        const leftColSel = el(
+          'select',
+          {
+            className: 'field-input field-input-sm mono',
+            'aria-label': t('join.left_col_aria'),
+            onChange: () => {
+              keyPair.leftColumn = leftColSel.value;
+              renderJoinColumnPicker();
+              scheduleJoinPreview(80);
+            }
+          },
+          leftCols.map((c) => el('option', { value: c.name, textContent: c.name }))
+        );
+        if (leftCols.some((c) => c.name === keyPair.leftColumn)) {
+          leftColSel.value = keyPair.leftColumn;
+        } else if (leftCols[0]) {
+          keyPair.leftColumn = leftCols[0].name;
+          leftColSel.value = keyPair.leftColumn;
+        }
+
+        const rightColSel = el(
+          'select',
+          {
+            className: 'field-input field-input-sm mono',
+            'aria-label': t('join.right_col_aria'),
+            onChange: () => {
+              keyPair.rightColumn = rightColSel.value;
+              renderJoinColumnPicker();
+              scheduleJoinPreview(80);
+            }
+          },
+          rightCols.map((c) => el('option', { value: c.name, textContent: c.name }))
+        );
+        if (rightCols.some((c) => c.name === keyPair.rightColumn)) {
+          rightColSel.value = keyPair.rightColumn;
+        } else if (rightCols[0]) {
+          keyPair.rightColumn = rightCols[0].name;
+          rightColSel.value = keyPair.rightColumn;
+        }
+
+        const rmKeyBtn = el('button', {
+          type: 'button',
+          className: 'icon-btn icon-btn-sm icon-btn-close',
+          textContent: '×',
+          'aria-label': t('join.remove_key_aria'),
+          disabled: step.keys.length <= 1,
+          onClick: () => {
+            if (step.keys.length <= 1) return;
+            step.keys.splice(keyIdx, 1);
+            renderJoinSteps();
+            renderJoinColumnPicker();
+            scheduleJoinPreview(80);
+          }
+        });
+
+        keysList.appendChild(
+          el('div', { className: 'join-key-row' + (stepIdx > 0 ? ' has-left-source' : '') }, [
+            leftSrcControl,
+            leftColSel,
+            el('span', { className: 'join-key-eq', textContent: '=' }),
+            rightColSel,
+            rmKeyBtn
+          ])
+        );
+      });
+
+      const mkOptCheckbox = (checked, labelText, onToggle) => {
+        const cb = el('input', { type: 'checkbox', onChange: () => onToggle(cb.checked) });
+        cb.checked = Boolean(checked);
+        return el('label', { className: 'checkbox-row' }, [cb, el('span', { textContent: labelText })]);
+      };
+
+      container.appendChild(
+        el('div', { className: 'join-step-card' }, [
+          el('div', { className: 'join-step-head' }, [
+            el('div', { className: 'join-step-head-left' }, [
+              el('span', { className: 'join-card-label', textContent: t('join.step_title', { num: stepIdx + 1, alias: `t${stepIdx + 1}` }) }),
+              typeSel
+            ]),
+            removeStepBtn
+          ]),
+          el('div', { className: 'form-grid' }, [
+            el('label', { className: 'field' }, [
+              el('span', { className: 'field-label', textContent: t('join.right_table_label') }),
+              rightSel
+            ]),
+            el('label', { className: 'field' }, [
+              el('span', { className: 'field-label', textContent: t('join.prefix_label') }),
+              prefixInp
+            ])
+          ]),
+          el('div', { className: 'join-step-head' }, [
+            el('span', { className: 'field-label', textContent: t('join.keys_label') }),
+            el('button', {
+              type: 'button',
+              className: 'btn btn-xs',
+              textContent: t('join.add_key_btn'),
+              onClick: () => {
+                step.keys.push({
+                  leftSourceIndex: 0,
+                  leftColumn: baseMeta && baseMeta.columns[0] ? baseMeta.columns[0].name : '',
+                  rightColumn: rightCols[0] ? rightCols[0].name : ''
+                });
+                renderJoinSteps();
+                renderJoinColumnPicker();
+                scheduleJoinPreview(80);
+              }
+            })
+          ]),
+          keysList,
+          el('div', { className: 'join-step-options' }, [
+            mkOptCheckbox(step.trimKeys !== false, t('join.opt_trim'), (v) => { step.trimKeys = v; scheduleJoinPreview(80); }),
+            mkOptCheckbox(Boolean(step.ignoreCase), t('join.opt_ignore_case'), (v) => { step.ignoreCase = v; scheduleJoinPreview(80); }),
+            mkOptCheckbox(step.ignoreEmptyKeys !== false, t('join.opt_ignore_empty'), (v) => { step.ignoreEmptyKeys = v; scheduleJoinPreview(80); })
+          ])
+        ])
+      );
+    });
+  }
+
+  function renderJoinColumnPicker() {
+    const draft = state.joinDraft;
+    const picker = $('join-cols-picker');
+    const summary = $('join-cols-summary');
+    picker.textContent = '';
+    if (!draft) return;
+
+    const sources = getJoinSourcesFromDraft(draft);
+    const keyColSet = new Set();
+    draft.joins.forEach((step, si) => {
+      step.keys.forEach((k) => {
+        keyColSet.add(joinColExclusionKey(k.leftSourceIndex, k.leftColumn));
+        keyColSet.add(joinColExclusionKey(si + 1, k.rightColumn));
+      });
+    });
+
+    let totalCols = 0;
+    let selectedCols = 0;
+
+    for (const s of sources) {
+      const chipsWrap = el('div', { className: 'join-col-chips' });
+      for (const col of s.meta.columns) {
+        totalCols++;
+        const exKey = joinColExclusionKey(s.index, col.name);
+        const isChecked = !draft.excludedCols.has(exKey);
+        if (isChecked) selectedCols++;
+
+        const cb = el('input', {
+          type: 'checkbox',
+          onChange: () => {
+            if (cb.checked) draft.excludedCols.delete(exKey);
+            else draft.excludedCols.add(exKey);
+            renderJoinColumnPicker();
+            scheduleJoinPreview(120);
+          }
+        });
+        cb.checked = isChecked;
+
+        const outPreview = s.prefix ? `${s.prefix}${col.name}` : col.name;
+        chipsWrap.appendChild(
+          el('label', { className: 'join-col-chip', title: outPreview }, [
+            cb,
+            el('span', { className: 'mono', textContent: outPreview }),
+            keyColSet.has(exKey) ? el('span', { className: 'join-key-tag', textContent: t('join.key_tag') }) : null
+          ])
+        );
+      }
+
+      picker.appendChild(
+        el('div', { className: 'join-col-group' }, [
+          el('div', { className: 'join-col-group-head' }, [
+            el('span', { textContent: `${s.alias}: ${s.meta.displayName}` }),
+            el('div', { className: 'join-col-group-actions' }, [
+              el('button', {
+                type: 'button',
+                className: 'btn btn-xs',
+                textContent: t('join.cols_all'),
+                onClick: () => {
+                  s.meta.columns.forEach((c) => draft.excludedCols.delete(joinColExclusionKey(s.index, c.name)));
+                  renderJoinColumnPicker();
+                  scheduleJoinPreview(120);
+                }
+              }),
+              el('button', {
+                type: 'button',
+                className: 'btn btn-xs',
+                textContent: t('join.cols_none'),
+                onClick: () => {
+                  s.meta.columns.forEach((c) => draft.excludedCols.add(joinColExclusionKey(s.index, c.name)));
+                  renderJoinColumnPicker();
+                  scheduleJoinPreview(120);
+                }
+              })
+            ])
+          ]),
+          chipsWrap
+        ])
+      );
+    }
+
+    summary.textContent = t('join.cols_summary', { selected: selectedCols, total: totalCols });
+  }
+
+  function buildJoinConfigFromDraft() {
+    const draft = state.joinDraft;
+    if (!draft) return null;
+    const sources = getJoinSourcesFromDraft(draft);
+    let selectedColumns = null;
+    if (draft.excludedCols.size > 0) {
+      selectedColumns = [];
+      for (const s of sources) {
+        for (const c of s.meta.columns) {
+          if (!draft.excludedCols.has(joinColExclusionKey(s.index, c.name))) {
+            selectedColumns.push({ sourceIndex: s.index, column: c.name });
+          }
+        }
+      }
+    }
+    return {
+      baseTable: draft.baseTable,
+      basePrefix: draft.basePrefix || '',
+      joins: draft.joins.map((j) => ({
+        joinType: j.joinType,
+        rightTable: j.rightTable,
+        prefix: j.prefix || '',
+        trimKeys: j.trimKeys !== false,
+        ignoreCase: Boolean(j.ignoreCase),
+        ignoreEmptyKeys: j.ignoreEmptyKeys !== false,
+        keys: j.keys.map((k) => ({
+          leftSourceIndex: k.leftSourceIndex,
+          leftColumn: k.leftColumn,
+          rightColumn: k.rightColumn
+        }))
+      })),
+      selectedColumns
+    };
+  }
+
+  function scheduleJoinPreview(delay = 220) {
+    clearTimeout(joinPreviewTimer);
+    joinPreviewTimer = setTimeout(() => runJoinPreview(), delay);
+  }
+
+  async function runJoinPreview() {
+    const draft = state.joinDraft;
+    if (!draft) return;
+    const config = buildJoinConfigFromDraft();
+    const seq = ++state.joinPreviewSeq;
+
+    const metaEl = $('join-preview-meta');
+    const warnEl = $('join-preview-warning');
+    const errEl = $('join-preview-error');
+    const tableEl = $('join-preview-table');
+    const submitBtn = $('btn-join-submit');
+
+    errEl.hidden = true;
+    errEl.textContent = '';
+    warnEl.hidden = true;
+    metaEl.textContent = t('join.preview_loading');
+    submitBtn.disabled = true;
+
+    try {
+      const res = await state.worker.call('previewJoin', config);
+      if (seq !== state.joinPreviewSeq || !state.joinDraft) return;
+      draft.lastPreview = res;
+
+      metaEl.textContent = res.outputCountCapped
+        ? t('join.preview_meta_capped', {
+            rows: formatNumber(res.outputRowCount),
+            cols: res.columns.length,
+            ms: res.elapsedMs
+          })
+        : t('join.preview_meta', {
+            rows: formatNumber(res.outputRowCount),
+            cols: res.columns.length,
+            size: formatBytes(res.estimatedBytes),
+            ms: res.elapsedMs
+          });
+
+      const warnings = [];
+      let isDanger = false;
+      if (res.outputCountCapped) {
+        warnings.push(t('join.warn_capped', { rows: formatNumber(res.outputRowCount) }));
+        isDanger = true;
+      } else {
+        if (res.fanoutWarning) {
+          warnings.push(t('join.warn_fanout', {
+            out: formatNumber(res.outputRowCount),
+            base: formatNumber(res.baseRowCount)
+          }));
+        }
+        if (res.estimatedBytes >= HIGH_DB_BYTES) {
+          warnings.push(t('join.warn_ram_high', { size: formatBytes(res.estimatedBytes) }));
+          isDanger = true;
+        } else if (res.estimatedBytes >= WARN_BYTES) {
+          warnings.push(t('join.warn_ram_warn', { size: formatBytes(res.estimatedBytes) }));
+        }
+        if (res.outputRowCount === 0) {
+          warnings.push(t('join.warn_empty'));
+        }
+      }
+      if (warnings.length > 0) {
+        warnEl.hidden = false;
+        warnEl.className = 'alert-box' + (isDanger ? ' alert-danger' : '');
+        warnEl.textContent = warnings.join(' ');
+      }
+
+      tableEl.textContent = '';
+      const thead = el('thead');
+      thead.appendChild(el('tr', null, res.columns.map((h) => el('th', { textContent: h }))));
+      const tbody = el('tbody');
+      res.previewRows.forEach((row) => {
+        tbody.appendChild(el('tr', null, row.map((v) => el('td', { textContent: v == null ? '' : String(v) }))));
+      });
+      tableEl.appendChild(thead);
+      tableEl.appendChild(tbody);
+
+      $('join-sql-preview').textContent = res.sql || '';
+      submitBtn.disabled = res.outputCountCapped || res.columns.length === 0;
+    } catch (err) {
+      if (seq !== state.joinPreviewSeq) return;
+      metaEl.textContent = t('common.error');
+      errEl.hidden = false;
+      errEl.textContent = err.message || String(err);
+      tableEl.textContent = '';
+      $('join-sql-preview').textContent = '';
+    }
+  }
+
+  async function submitJoinDialog() {
+    const draft = state.joinDraft;
+    if (!draft || draft.submitting) return;
+    const joinConfig = buildJoinConfigFromDraft();
+    const displayName = $('join-output-name').value.trim();
+    const submitBtn = $('btn-join-submit');
+    const cancelBtn = $('btn-join-cancel');
+
+    draft.submitting = true;
+    submitBtn.disabled = true;
+    cancelBtn.disabled = true;
+    submitBtn.textContent = t('join.submitting');
+
+    try {
+      const res = await state.worker.call('executeJoin', {
+        joinConfig,
+        displayName,
+        targetTableName: draft.editingTableName || undefined
+      });
+      state.tables = res.tables;
+      state.stats = res.stats;
+      markDirty(true);
+      $('dialog-join').close();
+      await selectTable(res.table.tableName, Boolean(draft.editingTableName));
+      showToast(
+        t(draft.editingTableName ? 'join.updated_toast' : 'join.done_toast', {
+          table: res.table.displayName,
+          rows: formatNumber(res.rowCount)
+        }),
+        'ok'
+      );
+    } catch (err) {
+      showToast(t('join.failed_toast', { msg: err.message }), 'error');
+    } finally {
+      if (state.joinDraft) state.joinDraft.submitting = false;
+      cancelBtn.disabled = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = draft.editingTableName ? t('join.submit_update') : t('join.submit_create');
+    }
+  }
+
+  function openGeneratedJoinInSql() {
+    const preview = state.joinDraft && state.joinDraft.lastPreview;
+    if (!preview || !preview.sql) return;
+    $('dialog-join').close();
+    switchWorkspaceTab('tab-sql');
+    $('sql-editor').value = preview.sql;
+    runSqlConsole();
+  }
+
+  async function refreshActiveDerivedTable() {
+    const meta = getActiveTableMeta();
+    if (!meta || !meta.recipe) return;
+    const btn = $('btn-refresh-recipe');
+    const bannerBtn = $('btn-banner-refresh');
+    const prevLabel = btn.textContent;
+    btn.disabled = true;
+    bannerBtn.disabled = true;
+    btn.textContent = t('recipe.refreshing');
+
+    try {
+      const res = await state.worker.call('refreshDerivedTable', { tableName: meta.tableName });
+      state.tables = res.tables;
+      state.stats = res.stats;
+      markDirty(true);
+      await selectTable(res.table.tableName, true);
+      showToast(t('recipe.refreshed_toast', {
+        table: res.table.displayName,
+        rows: formatNumber(res.rowCount)
+      }), 'ok');
+    } catch (err) {
+      showToast(t('recipe.refresh_err', { msg: err.message }), 'error');
+    } finally {
+      btn.textContent = prevLabel;
+      bannerBtn.disabled = false;
+      syncRecipeUI(getActiveTableMeta());
+    }
+  }
+
+  function openSqlToTableDialog() {
+    const sql = state.lastSqlText || $('sql-editor').value.trim();
+    if (!sql) return;
+    $('sql-to-table-name').value = '';
+    $('sql-to-table-limit-note').hidden = !/\bLIMIT\b/i.test(sql);
+    $('dialog-sql-to-table').showModal();
+  }
+
+  async function submitSqlToTable() {
+    const sql = state.lastSqlText || $('sql-editor').value.trim();
+    const displayName = $('sql-to-table-name').value.trim();
+    if (!sql || !displayName) return;
+
+    try {
+      const res = await state.worker.call('materializeSqlQuery', { sql, displayName });
+      state.tables = res.tables;
+      state.stats = res.stats;
+      markDirty(true);
+      await selectTable(res.table.tableName, false);
+      switchWorkspaceTab('tab-data');
+      showToast(t('sql.save_table_done_toast', {
+        table: res.table.displayName,
+        rows: formatNumber(res.rowCount)
+      }), 'ok');
+    } catch (err) {
+      showToast(t('sql.save_table_err', { msg: err.message }), 'error');
+    }
+  }
+
   // --- SQL Console ---
   function populateSqlHelper(meta) {
     const chips = $('sql-col-chips');
     chips.textContent = '';
+    if (state.tables.length > 1) {
+      chips.appendChild(
+        el('span', { className: 'muted', style: { fontSize: '11px', alignSelf: 'center', flex: 'none' }, textContent: t('sql.tables_label') })
+      );
+      state.tables.forEach((tbl) => {
+        chips.appendChild(
+          el('button', {
+            type: 'button',
+            className: 'sql-table-chip',
+            textContent: tbl.displayName,
+            title: t('sql.insert_table_title', { table: tbl.tableName }),
+            onClick: () => insertIntoSqlEditor(`"${tbl.tableName.replace(/"/g, '""')}"`)
+          })
+        );
+      });
+    }
     meta.columns.forEach((c) => {
       chips.appendChild(
         el('button', {
@@ -3553,6 +4508,13 @@
       $('sql-editor').value = `SELECT ${qc}, COUNT(*) AS jumlah\nFROM ${qt}\nGROUP BY ${qc}\nORDER BY jumlah DESC\nLIMIT 50;`;
     } else if (tpl === 'dupes') {
       $('sql-editor').value = `SELECT ${qc}, COUNT(*) AS duplikat\nFROM ${qt}\nWHERE TRIM(COALESCE(${qc}, '')) <> ''\nGROUP BY ${qc}\nHAVING duplikat > 1\nORDER BY duplikat DESC;`;
+    } else if (tpl === 'join') {
+      const other = state.tables.find((tbl) => tbl.tableName !== meta.tableName) || meta;
+      const pair = suggestJoinKeyPair(meta, other);
+      const lk = `"${(pair.leftColumn || firstCol).replace(/"/g, '""')}"`;
+      const rk = `"${(pair.rightColumn || firstCol).replace(/"/g, '""')}"`;
+      $('sql-editor').value =
+        `SELECT a.*, b.*\nFROM ${qt} AS a\nLEFT JOIN "${other.tableName}" AS b\n  ON NULLIF(TRIM(COALESCE(a.${lk}, '')), '') = NULLIF(TRIM(COALESCE(b.${rk}, '')), '')\nLIMIT 100;`;
     } else if (tpl === 'tables') {
       $('sql-editor').value = `SELECT table_name, display_name, row_count\nFROM "_lsql_tables"\nORDER BY updated_at DESC;`;
     }
@@ -3569,6 +4531,7 @@
       const res = await state.worker.call('runReadOnlySql', { sql, maxRows: 1000 });
       state.lastSqlText = sql;
       $('btn-sql-export').disabled = res.columns.length === 0;
+      $('btn-sql-save-table').disabled = res.columns.length === 0;
       $('sql-meta').textContent = t('sql.meta_rows', {
         rows: formatNumber(res.rowCount),
         truncated: res.truncated ? t('sql.truncated') : '',
@@ -3578,6 +4541,7 @@
     } catch (err) {
       errEl.hidden = false;
       errEl.textContent = err.message || t('sql.run_err');
+      $('btn-sql-save-table').disabled = true;
       $('sql-meta').textContent = t('common.error');
     }
   }

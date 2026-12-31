@@ -796,6 +796,95 @@ code {
 .workspace-head-actions {
   display: flex;
   gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sidebar-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.table-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-inline-size: 0;
+}
+
+.table-item-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.table-origin-badge {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 0 5px;
+  line-height: 15px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid light-dark(#c3d7f7, #2b456b);
+}
+
+.table-origin-badge.is-sql {
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  border-color: var(--border);
+}
+
+.table-stale-dot,
+.table-missing-dot {
+  display: inline-block;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.table-stale-dot {
+  background: #e09112;
+}
+
+.table-missing-dot {
+  background: var(--danger);
+}
+
+.btn-warn-soft {
+  background: var(--warn-bg);
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.btn-warn-soft:hover:not(:disabled) {
+  filter: brightness(0.96);
+  background: var(--warn-bg);
+}
+
+.recipe-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--warn);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+
+.recipe-banner.recipe-danger {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 
 /* Search Toolbar (VS Code style, dominant primary control) */
@@ -1450,6 +1539,10 @@ dialog::backdrop {
   inline-size: min(720px, calc(100vw - 24px));
 }
 
+.modal-xl {
+  inline-size: min(920px, calc(100vw - 24px));
+}
+
 .modal-sm {
   inline-size: min(400px, calc(100vw - 24px));
 }
@@ -1916,6 +2009,9 @@ dialog::backdrop {
   .row-detail-key {
     grid-column: 1 / -1;
   }
+  .join-key-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Custom Scrollbars */
@@ -1925,6 +2021,7 @@ dialog::backdrop {
 .col-manager-list,
 .custom-headers-grid,
 .preview-table-scroll,
+.join-cols-picker,
 .empty-state {
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -1944,6 +2041,7 @@ dialog::backdrop {
   .col-manager-list,
   .custom-headers-grid,
   .preview-table-scroll,
+  .join-cols-picker,
   .empty-state {
     scrollbar-width: auto;
   }
@@ -1954,6 +2052,7 @@ dialog::backdrop {
   .col-manager-list::-webkit-scrollbar,
   .custom-headers-grid::-webkit-scrollbar,
   .preview-table-scroll::-webkit-scrollbar,
+  .join-cols-picker::-webkit-scrollbar,
   .empty-state::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -1965,6 +2064,7 @@ dialog::backdrop {
   .col-manager-list::-webkit-scrollbar-thumb,
   .custom-headers-grid::-webkit-scrollbar-thumb,
   .preview-table-scroll::-webkit-scrollbar-thumb,
+  .join-cols-picker::-webkit-scrollbar-thumb,
   .empty-state::-webkit-scrollbar-thumb {
     background: var(--scrollbar-thumb);
     border-radius: 999px;
@@ -1976,6 +2076,7 @@ dialog::backdrop {
   .col-manager-list::-webkit-scrollbar-track,
   .custom-headers-grid::-webkit-scrollbar-track,
   .preview-table-scroll::-webkit-scrollbar-track,
+  .join-cols-picker::-webkit-scrollbar-track,
   .empty-state::-webkit-scrollbar-track {
     background: var(--scrollbar-track);
   }
@@ -2452,6 +2553,207 @@ dialog::backdrop {
   color: var(--accent);
 }
 
+.sql-table-chip {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid light-dark(#c3d7f7, #2b456b);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sql-table-chip:hover {
+  border-color: var(--accent);
+  filter: brightness(0.96);
+}
+
+/* Visual Join Builder */
+.join-base-card,
+.join-step-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+}
+
+.join-card-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.join-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.join-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.join-step-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.join-keys-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.join-key-row {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 1fr) auto minmax(120px, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.join-key-row.has-left-source {
+  grid-template-columns: minmax(120px, 0.9fr) minmax(110px, 1fr) auto minmax(110px, 1fr) auto;
+}
+
+.join-key-eq {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.join-step-options {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-block-start: 4px;
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.join-cols-details,
+.join-sql-details {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  padding: 8px 10px;
+}
+
+.join-cols-details summary,
+.join-sql-details summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  user-select: none;
+}
+
+.join-cols-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-block-size: 220px;
+  overflow-y: auto;
+  margin-block-start: 8px;
+  padding-inline-end: 2px;
+}
+
+.join-col-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.join-col-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.join-col-group-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.join-col-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.join-col-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.join-col-chip:has(input:checked) {
+  border-color: light-dark(#93b7f2, #385e96);
+  background: var(--accent-soft);
+}
+
+.join-key-tag {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.join-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+.join-sql-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-block-start: 8px;
+  align-items: flex-start;
+}
+
+.join-sql-code {
+  inline-size: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 11.5px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .sql-editor-grid {
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -2685,7 +2987,10 @@ dialog::backdrop {
         <div class="sidebar-section">
           <div class="sidebar-section-head">
             <h2 class="sidebar-title" data-i18n="sidebar.datasets_title">Dataset / Tabel</h2>
-            <button type="button" id="btn-sidebar-add-csv" class="icon-btn icon-btn-sm" data-i18n-title="sidebar.add_csv_title" data-i18n-aria="sidebar.add_csv_title" title="Tambah tabel dari CSV" aria-label="Tambah tabel dari CSV">+</button>
+            <div class="sidebar-head-actions">
+              <button type="button" id="btn-sidebar-join" class="btn btn-xs" data-i18n="sidebar.join_btn" data-i18n-title="sidebar.join_title" title="Gabungkan (JOIN) tabel" disabled>Join</button>
+              <button type="button" id="btn-sidebar-add-csv" class="icon-btn icon-btn-sm" data-i18n-title="sidebar.add_csv_title" data-i18n-aria="sidebar.add_csv_title" title="Tambah tabel dari CSV" aria-label="Tambah tabel dari CSV">+</button>
+            </div>
           </div>
           <div id="table-list" class="table-list">
             <p class="sidebar-empty" data-i18n-rich="sidebar.empty">Belum ada tabel. Import file CSV atau buka file <code>.sqlite</code>.</p>
@@ -2781,6 +3086,9 @@ dialog::backdrop {
               <span id="active-table-meta" class="workspace-meta muted"></span>
             </div>
             <div class="workspace-head-actions">
+              <button type="button" id="btn-join-active" class="btn btn-sm" data-i18n="workspace.join_btn">Join Tabel</button>
+              <button type="button" id="btn-refresh-recipe" class="btn btn-sm" data-i18n="recipe.refresh_btn" hidden>Refresh</button>
+              <button type="button" id="btn-edit-recipe" class="btn btn-sm" data-i18n="recipe.edit_join_btn" hidden>Edit Join</button>
               <button type="button" id="btn-saved-views" class="btn btn-sm" popovertarget="views-popover">
                 <span data-i18n="workspace.views_btn">Views</span>
                 <span id="views-count-badge" class="count-badge count-badge-muted" hidden>0</span>
@@ -2789,6 +3097,11 @@ dialog::backdrop {
               <button type="button" id="btn-rename-active" class="btn btn-sm" data-i18n="workspace.rename_btn">Ubah Nama</button>
               <button type="button" id="btn-delete-active" class="btn btn-sm btn-danger-ghost" data-i18n="workspace.delete_btn">Hapus</button>
             </div>
+          </div>
+
+          <div id="recipe-status-banner" class="recipe-banner" role="status" hidden>
+            <span id="recipe-status-text"></span>
+            <button type="button" id="btn-banner-refresh" class="btn btn-xs btn-primary" data-i18n="recipe.refresh_now_btn">Refresh Sekarang</button>
           </div>
 
           <!-- Workspace Tabs -->
@@ -3058,10 +3371,12 @@ dialog::backdrop {
                 <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="sample" data-i18n="sql.tpl_sample">100 Baris</button>
                 <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="group" data-i18n="sql.tpl_group">Rekap Grup</button>
                 <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="dupes" data-i18n="sql.tpl_dupes">Cek Duplikat</button>
+                <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="join" data-i18n="sql.tpl_join">JOIN Tabel</button>
                 <button type="button" class="btn btn-xs sql-tpl-btn" data-tpl="tables" data-i18n="sql.tpl_tables">Daftar Tabel</button>
               </div>
               <div class="sql-actions">
                 <span id="sql-meta" class="muted mono"></span>
+                <button type="button" id="btn-sql-save-table" class="btn btn-sm" disabled data-i18n="sql.save_table_btn">Simpan jadi Tabel</button>
                 <button type="button" id="btn-sql-export" class="btn btn-sm" disabled data-i18n="sql.export_btn">Export Hasil CSV</button>
                 <button type="button" id="btn-sql-run" class="btn btn-primary btn-sm" data-i18n="sql.run_btn">Jalankan (Ctrl+Enter)</button>
               </div>
@@ -3468,6 +3783,99 @@ dialog::backdrop {
     </form>
   </dialog>
 
+  <!-- Dialog: Visual Join Builder -->
+  <dialog id="dialog-join" closedby="closerequest" aria-labelledby="dialog-join-title" class="modal modal-xl">
+    <div class="modal-head">
+      <div>
+        <h1 id="dialog-join-title" class="modal-title" data-i18n="join.title">Join Multi-Tabel</h1>
+        <p id="dialog-join-subtitle" class="modal-subtitle" data-i18n="join.subtitle">Gabungkan dua atau lebih tabel menjadi dataset baru yang dapat di-refresh kapan saja.</p>
+      </div>
+      <button type="button" id="btn-join-close-x" class="icon-btn icon-btn-close" data-i18n-aria="common.close_dialog" aria-label="Tutup dialog">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <label class="field">
+          <span class="field-label" data-i18n="join.output_name_label">Nama Tabel Hasil</span>
+          <input type="text" id="join-output-name" class="field-input" data-i18n-placeholder="join.output_name_placeholder" placeholder="contoh: tiket_lengkap">
+        </label>
+      </div>
+
+      <div class="join-base-card">
+        <div class="join-card-label" data-i18n="join.base_label">Tabel Utama (t0)</div>
+        <div class="form-grid">
+          <label class="field">
+            <span class="field-label" data-i18n="join.base_table_field">Sumber Tabel</span>
+            <select id="join-base-table" class="field-input field-input-sm"></select>
+          </label>
+          <label class="field">
+            <span class="field-label" data-i18n="join.prefix_label">Prefix Kolom (Opsional)</span>
+            <input type="text" id="join-base-prefix" class="field-input field-input-sm mono" data-i18n-placeholder="join.prefix_placeholder" placeholder="contoh: base_">
+          </label>
+        </div>
+      </div>
+
+      <div id="join-steps-list" class="join-steps-list"></div>
+
+      <div>
+        <button type="button" id="btn-join-add-step" class="btn btn-sm" data-i18n="join.add_step_btn">+ Tambah Tabel Join</button>
+      </div>
+
+      <details id="join-cols-details" class="join-cols-details">
+        <summary id="join-cols-summary" data-i18n="join.cols_summary_default">Pilih Kolom Output</summary>
+        <div id="join-cols-picker" class="join-cols-picker"></div>
+      </details>
+
+      <div id="join-preview-section" class="preview-wrap">
+        <div class="join-preview-head">
+          <span id="join-preview-meta" class="muted mono" data-i18n="join.preview_idle">Menyiapkan preview...</span>
+          <button type="button" id="btn-join-refresh-preview" class="btn btn-xs" data-i18n="join.preview_refresh_btn">Perbarui Preview</button>
+        </div>
+        <div id="join-preview-warning" class="alert-box" hidden></div>
+        <div id="join-preview-error" class="inline-error" role="alert" hidden></div>
+        <div class="preview-table-scroll">
+          <table id="join-preview-table" class="preview-table"></table>
+        </div>
+        <details class="join-sql-details">
+          <summary data-i18n="join.sql_summary">Lihat SQL yang dihasilkan</summary>
+          <div class="join-sql-wrap">
+            <pre id="join-sql-preview" class="join-sql-code mono"></pre>
+            <button type="button" id="btn-join-open-sql" class="btn btn-xs" data-i18n="join.open_in_sql_btn">Buka di SQL Console</button>
+          </div>
+        </details>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="btn-join-cancel" class="btn" data-i18n="common.cancel">Batal</button>
+      <button type="button" id="btn-join-submit" class="btn btn-primary" disabled data-i18n="join.submit_create">Buat Tabel Hasil Join</button>
+    </div>
+  </dialog>
+
+  <!-- Dialog: Save SQL Result as Table -->
+  <dialog id="dialog-sql-to-table" closedby="any" aria-labelledby="dialog-sql-to-table-title" class="modal modal-sm">
+    <div class="modal-head">
+      <h1 id="dialog-sql-to-table-title" class="modal-title" data-i18n="sql.save_table_title">Simpan Hasil SQL sebagai Tabel</h1>
+      <button type="button" command="close" commandfor="dialog-sql-to-table" class="icon-btn icon-btn-close" data-i18n-aria="common.close_dialog" aria-label="Tutup dialog">&times;</button>
+    </div>
+    <form method="dialog" id="form-sql-to-table">
+      <div class="modal-body">
+        <label class="field">
+          <span class="field-label" data-i18n="sql.save_table_name_label">Nama Tabel Baru</span>
+          <input type="text" id="sql-to-table-name" class="field-input" data-i18n-placeholder="sql.save_table_name_placeholder" placeholder="contoh: rekap_gabungan" required autofocus>
+        </label>
+        <div id="sql-to-table-limit-note" class="alert-box" data-i18n="sql.save_table_limit_note" hidden>
+          Query ini mengandung klausa LIMIT sehingga tabel hasil hanya akan menyimpan baris sesuai batas tersebut.
+        </div>
+        <p class="muted" style="margin: 0; font-size: 12px;" data-i18n="sql.save_table_hint">
+          Query akan disimpan sebagai resep sehingga Anda dapat me-refresh tabel kapan saja saat sumber berubah.
+        </p>
+      </div>
+      <div class="modal-foot">
+        <button type="submit" value="cancel" class="btn" data-i18n="common.cancel">Batal</button>
+        <button type="submit" value="save" class="btn btn-primary" data-i18n="sql.save_table_confirm">Simpan Tabel</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Dialog: Rename Table -->
   <dialog id="dialog-rename" closedby="any" aria-labelledby="dialog-rename-title" class="modal modal-sm">
     <div class="modal-head">
@@ -3745,8 +4153,17 @@ License: MIT
   const VIEWS_TABLE = '_lsql_views';
   const PIVOTS_TABLE = '_lsql_pivots';
   const QUERIES_TABLE = '_lsql_queries';
+  const RECIPES_TABLE = '_lsql_recipes';
   const ROWID_COL = '_lsql_rowid';
   const VALID_COLUMN_TYPES = new Set(['text', 'number', 'date', 'url', 'boolean']);
+  const VALID_JOIN_TYPES = new Set(['LEFT', 'INNER', 'RIGHT', 'FULL']);
+  const JOIN_SQL_KEYWORDS = {
+    LEFT: 'LEFT JOIN',
+    INNER: 'INNER JOIN',
+    RIGHT: 'RIGHT JOIN',
+    FULL: 'FULL OUTER JOIN'
+  };
+  const JOIN_PREVIEW_COUNT_CAP = 500000;
   const WARN_BYTES = 50 * 1024 * 1024;
   const HIGH_BYTES = 120 * 1024 * 1024;
   const DEFAULT_COL_WIDTH = 180;
@@ -4189,6 +4606,17 @@ License: MIT
           `updated_at TEXT NOT NULL` +
           `);`
       );
+      this.db.run(
+        `CREATE TABLE IF NOT EXISTS ${quoteIdent(RECIPES_TABLE)} (` +
+          `table_name TEXT PRIMARY KEY, ` +
+          `recipe_type TEXT NOT NULL, ` +
+          `config_json TEXT NOT NULL, ` +
+          `source_tables_json TEXT NOT NULL, ` +
+          `last_refreshed_at TEXT NOT NULL, ` +
+          `created_at TEXT NOT NULL, ` +
+          `updated_at TEXT NOT NULL` +
+          `);`
+      );
 
       const now = new Date().toISOString();
       const stmt = this.db.prepare(
@@ -4253,6 +4681,17 @@ License: MIT
             delStmt.run([known]);
           } finally {
             delStmt.free();
+          }
+        }
+      }
+      const recipeTableRows = this._queryAll(`SELECT table_name FROM ${quoteIdent(RECIPES_TABLE)}`);
+      for (const r of recipeTableRows) {
+        if (!existingSet.has(r.table_name)) {
+          const delRStmt = this.db.prepare(`DELETE FROM ${quoteIdent(RECIPES_TABLE)} WHERE table_name = ?`);
+          try {
+            delRStmt.run([r.table_name]);
+          } finally {
+            delRStmt.free();
           }
         }
       }
@@ -4364,12 +4803,80 @@ License: MIT
       return this._getSummary();
     }
 
+    _nextIsoTimestamp(minIso) {
+      let ms = Date.now();
+      if (minIso) {
+        const minMs = Date.parse(minIso);
+        if (Number.isFinite(minMs) && ms <= minMs) {
+          ms = minMs + 1;
+        }
+      }
+      return new Date(ms).toISOString();
+    }
+
+    _getRecipesMap() {
+      const rows = this._queryAll(
+        `SELECT table_name, recipe_type, config_json, source_tables_json, last_refreshed_at, created_at, updated_at ` +
+          `FROM ${quoteIdent(RECIPES_TABLE)}`
+      );
+      const map = new Map();
+      for (const r of rows) {
+        map.set(r.table_name, r);
+      }
+      return map;
+    }
+
+    _getTableUpdatedAtMap() {
+      const rows = this._queryAll(`SELECT table_name, updated_at FROM ${quoteIdent(TABLES_TABLE)}`);
+      const map = new Map();
+      for (const r of rows) {
+        map.set(r.table_name, r.updated_at);
+      }
+      return map;
+    }
+
+    _formatRecipeMeta(recipeRow, updatedAtMap) {
+      if (!recipeRow) return null;
+      let config = {};
+      let sourceTables = [];
+      try {
+        config = JSON.parse(recipeRow.config_json || '{}');
+      } catch (_e) {
+        config = {};
+      }
+      try {
+        const parsed = JSON.parse(recipeRow.source_tables_json || '[]');
+        sourceTables = Array.isArray(parsed) ? parsed : [];
+      } catch (_e) {
+        sourceTables = [];
+      }
+      const lastRefreshedAt = recipeRow.last_refreshed_at || '';
+      const isStale = sourceTables.some((src) => {
+        const u = updatedAtMap.get(src);
+        return Boolean(u && lastRefreshedAt && u > lastRefreshedAt);
+      });
+      const missingSources = sourceTables.filter((src) => !updatedAtMap.has(src));
+      return {
+        recipeType: recipeRow.recipe_type,
+        config,
+        sourceTables,
+        lastRefreshedAt,
+        isStale,
+        missingSources
+      };
+    }
+
     listTables() {
       this._requireDb();
       const rows = this._queryAll(
         `SELECT table_name, display_name, source_files, columns_json, row_count, approx_bytes, created_at, updated_at ` +
           `FROM ${quoteIdent(TABLES_TABLE)} ORDER BY updated_at DESC, display_name ASC`
       );
+      const recipesMap = this._getRecipesMap();
+      const updatedAtMap = new Map();
+      for (const row of rows) {
+        updatedAtMap.set(row.table_name, row.updated_at);
+      }
       return rows.map((row) => {
         let sourceFiles = [];
         let columns = [];
@@ -4386,6 +4893,7 @@ License: MIT
         } catch (_e) {
           columns = [];
         }
+        const recipeRow = recipesMap.get(row.table_name);
         return {
           tableName: row.table_name,
           displayName: row.display_name,
@@ -4394,7 +4902,8 @@ License: MIT
           rowCount: Number(row.row_count) || 0,
           approxBytes: Number(row.approx_bytes) || 0,
           createdAt: row.created_at,
-          updatedAt: row.updated_at
+          updatedAt: row.updated_at,
+          recipe: recipeRow ? this._formatRecipeMeta(recipeRow, updatedAtMap) : null
         };
       });
     }
@@ -4421,6 +4930,12 @@ License: MIT
       } catch (_e) {
         columns = [];
       }
+      const recipeRow = this._queryOne(
+        `SELECT table_name, recipe_type, config_json, source_tables_json, last_refreshed_at, created_at, updated_at ` +
+          `FROM ${quoteIdent(RECIPES_TABLE)} WHERE table_name = ?`,
+        [tableName]
+      );
+      const recipe = recipeRow ? this._formatRecipeMeta(recipeRow, this._getTableUpdatedAtMap()) : null;
       return {
         tableName: row.table_name,
         displayName: row.display_name,
@@ -4429,7 +4944,8 @@ License: MIT
         rowCount: Number(row.row_count) || 0,
         approxBytes: Number(row.approx_bytes) || 0,
         createdAt: row.created_at,
-        updatedAt: row.updated_at
+        updatedAt: row.updated_at,
+        recipe
       };
     }
 
@@ -4843,7 +5359,7 @@ License: MIT
                 this.db.run('VACUUM');
               }
 
-              const now = new Date().toISOString();
+              const now = this._nextIsoTimestamp(prevMeta ? prevMeta.updatedAt : null);
               const finalRowCount = this._countTableRows(targetTable);
               const finalCols = this._getPhysicalColumns(targetTable);
               const approxBytes = this._estimateTableBytes(targetTable, finalCols, finalRowCount);
@@ -5303,6 +5819,12 @@ License: MIT
         pStmt.run([tableName]);
       } finally {
         pStmt.free();
+      }
+      const rStmt = this.db.prepare(`DELETE FROM ${quoteIdent(RECIPES_TABLE)} WHERE table_name = ?`);
+      try {
+        rStmt.run([tableName]);
+      } finally {
+        rStmt.free();
       }
       this.db.run('VACUUM');
       return this._getSummary();
@@ -5911,6 +6433,626 @@ License: MIT
       return { queries: this.listQueries() };
     }
 
+    // --- Join Builder & Materialized Derived Tables ---
+    _buildJoinKeyExpr(alias, colName, opts) {
+      const ref = alias ? `${alias}.${quoteIdent(colName)}` : quoteIdent(colName);
+      let expr = `COALESCE(${ref}, '')`;
+      if (!opts || opts.trimKeys !== false) {
+        expr = `TRIM(${expr})`;
+      }
+      if (opts && opts.ignoreCase) {
+        expr = `LOWER(${expr})`;
+      }
+      if (!opts || opts.ignoreEmptyKeys !== false) {
+        expr = `NULLIF(${expr}, '')`;
+      }
+      return expr;
+    }
+
+    _shortTablePrefix(meta) {
+      return (
+        String((meta && (meta.displayName || meta.tableName)) || 'tbl')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '_')
+          .replace(/^_+|_+$/g, '')
+          .slice(0, 20) || 'tbl'
+      );
+    }
+
+    _withTransientIndexes(indexSpecs, fn) {
+      const dedup = new Map();
+      for (const spec of indexSpecs || []) {
+        if (!spec || !spec.tableName || !Array.isArray(spec.exprs) || !spec.exprs.length) continue;
+        const key = spec.tableName + '\0' + spec.exprs.join('\0');
+        if (!dedup.has(key)) dedup.set(key, spec);
+      }
+
+      const created = [];
+      let idxNum = 0;
+      try {
+        for (const spec of dedup.values()) {
+          idxNum++;
+          const idxName = `_lsql_tmp_idx_${idxNum}`;
+          this.db.run(
+            `CREATE INDEX ${quoteIdent(idxName)} ON ${quoteIdent(spec.tableName)} (${spec.exprs.join(', ')})`
+          );
+          created.push(idxName);
+        }
+        return fn();
+      } finally {
+        for (const idxName of created) {
+          try {
+            this.db.run(`DROP INDEX IF EXISTS ${quoteIdent(idxName)}`);
+          } catch (_e) {}
+        }
+      }
+    }
+
+    buildJoinPlan(joinConfig) {
+      this._requireDb();
+      if (!joinConfig || typeof joinConfig !== 'object') {
+        throw createEngineError('INVALID_JOIN', 'Konfigurasi join tidak valid.');
+      }
+      const baseTable = joinConfig.baseTable;
+      if (!baseTable) {
+        throw createEngineError('INVALID_JOIN', 'Tabel utama (base table) harus dipilih.');
+      }
+      const baseMeta = this.getTableMeta(baseTable);
+      const basePhysicalCols = this._getPhysicalColumns(baseTable);
+      const baseColSet = new Set(basePhysicalCols);
+      const sources = [
+        {
+          index: 0,
+          alias: 't0',
+          tableName: baseTable,
+          meta: baseMeta,
+          physicalCols: basePhysicalCols,
+          colSet: baseColSet,
+          prefix: joinConfig.basePrefix == null ? '' : String(joinConfig.basePrefix)
+        }
+      ];
+
+      const joins = Array.isArray(joinConfig.joins) ? joinConfig.joins : [];
+      if (joins.length === 0) {
+        throw createEngineError('INVALID_JOIN', 'Tambahkan minimal satu tabel untuk di-join.');
+      }
+
+      const joinClauses = [];
+      const transientIndexes = [];
+      const sourceTablesSet = new Set([baseTable]);
+
+      for (let i = 0; i < joins.length; i++) {
+        const step = joins[i] || {};
+        const joinType = String(step.joinType || 'LEFT').toUpperCase();
+        if (!VALID_JOIN_TYPES.has(joinType)) {
+          throw createEngineError('INVALID_JOIN', `Jenis join tidak valid: ${joinType}`);
+        }
+        const rightTable = step.rightTable;
+        if (!rightTable) {
+          throw createEngineError('INVALID_JOIN', `Tabel join #${i + 1} belum dipilih.`);
+        }
+        const rightMeta = this.getTableMeta(rightTable);
+        const rightPhysicalCols = this._getPhysicalColumns(rightTable);
+        const rightColSet = new Set(rightPhysicalCols);
+        const rightAlias = `t${i + 1}`;
+        const keyOpts = {
+          trimKeys: step.trimKeys !== false,
+          ignoreCase: Boolean(step.ignoreCase),
+          ignoreEmptyKeys: step.ignoreEmptyKeys !== false
+        };
+
+        const keys = Array.isArray(step.keys) ? step.keys : [];
+        if (keys.length === 0) {
+          throw createEngineError('INVALID_JOIN', `Langkah join #${i + 1} membutuhkan minimal satu pasang kolom kunci.`);
+        }
+
+        const onExprs = [];
+        const rightIdxExprs = [];
+        const leftIdxExprsByTable = new Map();
+
+        for (const k of keys) {
+          const leftIdx = Number.isInteger(k && k.leftSourceIndex) ? k.leftSourceIndex : 0;
+          if (leftIdx < 0 || leftIdx > i) {
+            throw createEngineError('INVALID_JOIN', `Sumber tabel kiri tidak valid pada join #${i + 1}.`);
+          }
+          const leftSource = sources[leftIdx];
+          const leftCol = k && k.leftColumn;
+          const rightCol = k && k.rightColumn;
+          if (!leftCol || !leftSource.colSet.has(leftCol)) {
+            throw createEngineError(
+              'JOIN_KEY_MISSING',
+              `Kolom kunci kiri "${leftCol || ''}" tidak ditemukan di tabel "${leftSource.meta.displayName}".`
+            );
+          }
+          if (!rightCol || !rightColSet.has(rightCol)) {
+            throw createEngineError(
+              'JOIN_KEY_MISSING',
+              `Kolom kunci kanan "${rightCol || ''}" tidak ditemukan di tabel "${rightMeta.displayName}".`
+            );
+          }
+
+          const leftExpr = this._buildJoinKeyExpr(leftSource.alias, leftCol, keyOpts);
+          const rightExpr = this._buildJoinKeyExpr(rightAlias, rightCol, keyOpts);
+          onExprs.push(`${leftExpr} = ${rightExpr}`);
+          rightIdxExprs.push(this._buildJoinKeyExpr('', rightCol, keyOpts));
+
+          if (joinType === 'RIGHT' || joinType === 'FULL') {
+            if (!leftIdxExprsByTable.has(leftSource.tableName)) {
+              leftIdxExprsByTable.set(leftSource.tableName, []);
+            }
+            leftIdxExprsByTable.get(leftSource.tableName).push(this._buildJoinKeyExpr('', leftCol, keyOpts));
+          }
+        }
+
+        if (rightIdxExprs.length > 0) {
+          transientIndexes.push({ tableName: rightTable, exprs: rightIdxExprs });
+        }
+        for (const [ltName, exprs] of leftIdxExprsByTable.entries()) {
+          transientIndexes.push({ tableName: ltName, exprs });
+        }
+
+        joinClauses.push(
+          `${JOIN_SQL_KEYWORDS[joinType]} ${quoteIdent(rightTable)} AS ${rightAlias}\n  ON ${onExprs.join(' AND ')}`
+        );
+        sourceTablesSet.add(rightTable);
+        sources.push({
+          index: i + 1,
+          alias: rightAlias,
+          tableName: rightTable,
+          meta: rightMeta,
+          physicalCols: rightPhysicalCols,
+          colSet: rightColSet,
+          prefix: step.prefix == null ? '' : String(step.prefix)
+        });
+      }
+
+      // Resolve output columns
+      let candidateItems = [];
+      if (Array.isArray(joinConfig.selectedColumns) && joinConfig.selectedColumns.length > 0) {
+        for (const entry of joinConfig.selectedColumns) {
+          if (!entry || !Number.isInteger(entry.sourceIndex)) continue;
+          const src = sources[entry.sourceIndex];
+          if (!src || !src.colSet.has(entry.column)) continue;
+          candidateItems.push({
+            source: src,
+            column: entry.column,
+            alias: entry.alias == null ? '' : String(entry.alias).trim()
+          });
+        }
+      } else {
+        for (const src of sources) {
+          for (const col of src.physicalCols) {
+            candidateItems.push({ source: src, column: col, alias: '' });
+          }
+        }
+      }
+
+      if (candidateItems.length === 0) {
+        throw createEngineError('INVALID_JOIN', 'Pilih minimal satu kolom output untuk hasil join.');
+      }
+
+      const usedLower = new Set();
+      const rawOutNames = candidateItems.map((item) => {
+        let name;
+        if (item.alias) {
+          name = item.alias;
+        } else if (item.source.prefix) {
+          name = `${item.source.prefix}${item.column}`;
+        } else if (usedLower.has(item.column.toLowerCase())) {
+          name = `${this._shortTablePrefix(item.source.meta)}_${item.column}`;
+        } else {
+          name = item.column;
+        }
+        usedLower.add(name.toLowerCase());
+        return name;
+      });
+      const outputColumns = normalizeHeaders(rawOutNames);
+
+      const fromSql = `FROM ${quoteIdent(baseTable)} AS t0\n${joinClauses.join('\n')}`;
+      const displaySelectLines = candidateItems.map(
+        (item, idx) => `  ${item.source.alias}.${quoteIdent(item.column)} AS ${quoteIdent(outputColumns[idx])}`
+      );
+      const displaySql = `SELECT\n${displaySelectLines.join(',\n')}\n${fromSql};`;
+      const matSelectExprs = candidateItems.map(
+        (item) => `COALESCE(CAST(${item.source.alias}.${quoteIdent(item.column)} AS TEXT), '')`
+      );
+      const materializeSelectSql = `SELECT ${matSelectExprs.join(', ')} ${fromSql}`;
+
+      return {
+        displaySql,
+        materializeSelectSql,
+        fromSql,
+        outputColumns,
+        transientIndexes,
+        sourceTables: Array.from(sourceTablesSet),
+        sources,
+        baseRowCount: baseMeta.rowCount
+      };
+    }
+
+    previewJoin(joinConfig) {
+      this._requireDb();
+      const startTime = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+      const plan = this.buildJoinPlan(joinConfig);
+
+      let rawCount = 0;
+      let previewRows = [];
+      this._withTransientIndexes(plan.transientIndexes, () => {
+        const cntRow = this._queryOne(
+          `SELECT COUNT(*) AS cnt FROM (SELECT 1 ${plan.fromSql} LIMIT ${JOIN_PREVIEW_COUNT_CAP + 1})`
+        );
+        rawCount = cntRow ? Number(cntRow.cnt) : 0;
+
+        const stmt = this.db.prepare(`${plan.materializeSelectSql} LIMIT 10`);
+        try {
+          while (stmt.step()) {
+            previewRows.push(stmt.get());
+          }
+        } finally {
+          stmt.free();
+        }
+      });
+
+      const outputCountCapped = rawCount > JOIN_PREVIEW_COUNT_CAP;
+      const outputRowCount = Math.min(rawCount, JOIN_PREVIEW_COUNT_CAP);
+
+      let avgRowBytes = 64;
+      if (previewRows.length > 0) {
+        let totalChars = 0;
+        for (const r of previewRows) {
+          for (let c = 0; c < r.length; c++) {
+            totalChars += String(r[c] == null ? '' : r[c]).length;
+          }
+        }
+        avgRowBytes = totalChars / previewRows.length + plan.outputColumns.length * 2 + 12;
+      }
+      const estimatedBytes = Math.round(avgRowBytes * outputRowCount);
+      const joinsArr = Array.isArray(joinConfig.joins) ? joinConfig.joins : [];
+      const onlyLeftOrInner = joinsArr.every((j) => {
+        const jt = String((j && j.joinType) || 'LEFT').toUpperCase();
+        return jt === 'LEFT' || jt === 'INNER';
+      });
+      const fanoutWarning =
+        !outputCountCapped &&
+        plan.baseRowCount > 0 &&
+        ((onlyLeftOrInner && outputRowCount > plan.baseRowCount) || outputRowCount > plan.baseRowCount * 1.5);
+
+      const endTime = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+      return {
+        sql: plan.displaySql,
+        columns: plan.outputColumns,
+        previewRows,
+        outputRowCount,
+        outputCountCapped,
+        baseRowCount: plan.baseRowCount,
+        fanoutWarning,
+        estimatedBytes,
+        elapsedMs: Math.max(0, Math.round((endTime - startTime) * 10) / 10)
+      };
+    }
+
+    _finalizeMaterializedTable({
+      targetTable,
+      displayName,
+      isOverwrite,
+      prevMeta,
+      stagingTable,
+      finalCols,
+      sourceFiles,
+      recipeType,
+      recipeConfig,
+      sourceTables
+    }) {
+      const oldSize = isOverwrite && prevMeta ? prevMeta.approxBytes || 0 : 0;
+      if (isOverwrite) {
+        this.db.run(`DROP TABLE IF EXISTS ${quoteIdent(targetTable)}`);
+      }
+      this.db.run(`ALTER TABLE ${quoteIdent(stagingTable)} RENAME TO ${quoteIdent(targetTable)}`);
+      if (oldSize >= 5 * 1024 * 1024) {
+        this.db.run('VACUUM');
+      }
+
+      const finalRowCount = this._countTableRows(targetTable);
+      const approxBytes = this._estimateTableBytes(targetTable, finalCols, finalRowCount);
+      const detectedTypes = this._detectTableColumnTypes(targetTable, finalCols);
+      const colsConfig = makeColumnsConfig(finalCols, isOverwrite && prevMeta ? prevMeta.columns : null, detectedTypes);
+
+      const updatedAtMap = this._getTableUpdatedAtMap();
+      let maxTs = prevMeta ? prevMeta.updatedAt : '';
+      for (const src of sourceTables || []) {
+        const u = updatedAtMap.get(src);
+        if (u && (!maxTs || u > maxTs)) maxTs = u;
+      }
+      const now = this._nextIsoTimestamp(maxTs || null);
+      const createdAt = isOverwrite && prevMeta && prevMeta.createdAt ? prevMeta.createdAt : now;
+
+      const metaStmt = this.db.prepare(
+        `INSERT INTO ${quoteIdent(TABLES_TABLE)} ` +
+          `(table_name, display_name, source_files, columns_json, row_count, approx_bytes, created_at, updated_at) ` +
+          `VALUES (?, ?, ?, ?, ?, ?, ?, ?) ` +
+          `ON CONFLICT(table_name) DO UPDATE SET ` +
+          `display_name = excluded.display_name, ` +
+          `source_files = excluded.source_files, ` +
+          `columns_json = excluded.columns_json, ` +
+          `row_count = excluded.row_count, ` +
+          `approx_bytes = excluded.approx_bytes, ` +
+          `updated_at = excluded.updated_at`
+      );
+      try {
+        metaStmt.run([
+          targetTable,
+          displayName,
+          JSON.stringify(sourceFiles || []),
+          JSON.stringify(sortColumnsByOrder(colsConfig)),
+          finalRowCount,
+          approxBytes,
+          createdAt,
+          now
+        ]);
+      } finally {
+        metaStmt.free();
+      }
+
+      let recipeCreatedAt = createdAt;
+      if (isOverwrite) {
+        const existingRecipe = this._queryOne(
+          `SELECT created_at FROM ${quoteIdent(RECIPES_TABLE)} WHERE table_name = ?`,
+          [targetTable]
+        );
+        if (existingRecipe && existingRecipe.created_at) {
+          recipeCreatedAt = existingRecipe.created_at;
+        }
+      }
+
+      const recipeStmt = this.db.prepare(
+        `INSERT INTO ${quoteIdent(RECIPES_TABLE)} ` +
+          `(table_name, recipe_type, config_json, source_tables_json, last_refreshed_at, created_at, updated_at) ` +
+          `VALUES (?, ?, ?, ?, ?, ?, ?) ` +
+          `ON CONFLICT(table_name) DO UPDATE SET ` +
+          `recipe_type = excluded.recipe_type, ` +
+          `config_json = excluded.config_json, ` +
+          `source_tables_json = excluded.source_tables_json, ` +
+          `last_refreshed_at = excluded.last_refreshed_at, ` +
+          `updated_at = excluded.updated_at`
+      );
+      try {
+        recipeStmt.run([
+          targetTable,
+          recipeType,
+          JSON.stringify(recipeConfig || {}),
+          JSON.stringify(sourceTables || []),
+          now,
+          recipeCreatedAt,
+          now
+        ]);
+      } finally {
+        recipeStmt.free();
+      }
+
+      return {
+        table: this.getTableMeta(targetTable),
+        tables: this.listTables(),
+        stats: this.getStats(),
+        rowCount: finalRowCount
+      };
+    }
+
+    executeJoin({ joinConfig, displayName, targetTableName, maxRows }) {
+      this._requireDb();
+      const plan = this.buildJoinPlan(joinConfig);
+      const isOverwrite = Boolean(targetTableName);
+      let prevMeta = null;
+      let targetTable = targetTableName || '';
+      let targetDisplay = String(displayName || '').trim();
+
+      if (isOverwrite) {
+        prevMeta = this.getTableMeta(targetTable);
+        if (plan.sourceTables.includes(targetTable)) {
+          throw createEngineError('INVALID_JOIN', 'Tabel hasil tidak boleh mereferensikan dirinya sendiri sebagai sumber.');
+        }
+        if (!targetDisplay) targetDisplay = prevMeta.displayName;
+      } else {
+        const existingTables = this.listTables().map((t) => t.tableName);
+        if (!targetDisplay) {
+          targetDisplay = plan.sources.map((s) => s.meta.displayName).join(' + ');
+        }
+        targetTable = slugifyTableName(targetDisplay || 'join_result', existingTables);
+      }
+
+      const rowLimit = Math.max(1, Number(maxRows) || JOIN_PREVIEW_COUNT_CAP);
+      const stagingTable = `_lsql_tmp_mat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const colDefs = [
+        `${quoteIdent(ROWID_COL)} INTEGER PRIMARY KEY AUTOINCREMENT`,
+        ...plan.outputColumns.map((c) => `${quoteIdent(c)} TEXT`)
+      ].join(', ');
+
+      this._withTransientIndexes(plan.transientIndexes, () => {
+        const cntRow = this._queryOne(
+          `SELECT COUNT(*) AS cnt FROM (SELECT 1 ${plan.fromSql} LIMIT ${rowLimit + 1})`
+        );
+        const rawCount = cntRow ? Number(cntRow.cnt) : 0;
+        if (rawCount > rowLimit) {
+          throw createEngineError(
+            'JOIN_ROW_LIMIT',
+            `Hasil join melebihi batas ${rowLimit.toLocaleString('id-ID')} baris.`
+          );
+        }
+
+        let inTx = false;
+        try {
+          this.db.run('BEGIN TRANSACTION');
+          inTx = true;
+          this.db.run(`CREATE TABLE ${quoteIdent(stagingTable)} (${colDefs})`);
+          this.db.run(
+            `INSERT INTO ${quoteIdent(stagingTable)} (${plan.outputColumns.map(quoteIdent).join(', ')}) ${plan.materializeSelectSql}`
+          );
+          this.db.run('COMMIT');
+          inTx = false;
+        } catch (err) {
+          if (inTx) {
+            try {
+              this.db.run('ROLLBACK');
+            } catch (_e) {}
+          }
+          try {
+            this.db.run(`DROP TABLE IF EXISTS ${quoteIdent(stagingTable)}`);
+          } catch (_e) {}
+          throw err;
+        }
+      });
+
+      const sourceDisplayNames = plan.sources.map((s) => s.meta.displayName);
+      return this._finalizeMaterializedTable({
+        targetTable,
+        displayName: targetDisplay,
+        isOverwrite,
+        prevMeta,
+        stagingTable,
+        finalCols: plan.outputColumns,
+        sourceFiles: ['[JOIN] ' + sourceDisplayNames.join(' + ')],
+        recipeType: 'join',
+        recipeConfig: joinConfig,
+        sourceTables: plan.sourceTables
+      });
+    }
+
+    _detectReferencedTables(sqlText, excludeTableName) {
+      const stripped = String(sqlText || '')
+        .replace(/\/\*[\s\S]*?\*\//g, ' ')
+        .replace(/--[^\r\n]*/g, ' ')
+        .replace(/'(?:''|[^'])*'/g, "''");
+      const allTables = this.listTables();
+      const refs = [];
+      for (const tbl of allTables) {
+        if (excludeTableName && tbl.tableName === excludeTableName) continue;
+        const re = new RegExp(`(?:"${escapeRegex(tbl.tableName)}"|\\b${escapeRegex(tbl.tableName)}\\b)`, 'i');
+        if (re.test(stripped)) {
+          refs.push(tbl.tableName);
+        }
+      }
+      return refs;
+    }
+
+    materializeSqlQuery({ sql, displayName, targetTableName, maxRows }) {
+      this._requireDb();
+      const cleanSql = this._validateReadOnlySql(sql);
+      const isOverwrite = Boolean(targetTableName);
+      let prevMeta = null;
+      let targetTable = targetTableName || '';
+      let targetDisplay = String(displayName || '').trim();
+
+      if (isOverwrite) {
+        prevMeta = this.getTableMeta(targetTable);
+        if (!targetDisplay) targetDisplay = prevMeta.displayName;
+      } else {
+        const existingTables = this.listTables().map((t) => t.tableName);
+        if (!targetDisplay) targetDisplay = 'SQL Result';
+        targetTable = slugifyTableName(targetDisplay, existingTables);
+      }
+
+      const sourceTables = this._detectReferencedTables(cleanSql, isOverwrite ? targetTable : '');
+      const rowLimit = Math.max(1, Number(maxRows) || JOIN_PREVIEW_COUNT_CAP);
+      const stagingTable = `_lsql_tmp_mat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+      const selectStmt = this.db.prepare(cleanSql);
+      let insertStmt = null;
+      let finalCols = [];
+      let inTx = false;
+      try {
+        const rawCols = selectStmt.getColumnNames();
+        if (!rawCols || rawCols.length === 0) {
+          throw createEngineError('INVALID_SQL', 'Query SQL tidak menghasilkan kolom.');
+        }
+        finalCols = normalizeHeaders(rawCols);
+        const colDefs = [
+          `${quoteIdent(ROWID_COL)} INTEGER PRIMARY KEY AUTOINCREMENT`,
+          ...finalCols.map((c) => `${quoteIdent(c)} TEXT`)
+        ].join(', ');
+        const placeholders = finalCols.map(() => '?').join(', ');
+
+        this.db.run('BEGIN TRANSACTION');
+        inTx = true;
+        this.db.run(`CREATE TABLE ${quoteIdent(stagingTable)} (${colDefs})`);
+        insertStmt = this.db.prepare(
+          `INSERT INTO ${quoteIdent(stagingTable)} (${finalCols.map(quoteIdent).join(', ')}) VALUES (${placeholders})`
+        );
+
+        let count = 0;
+        const rowBuf = new Array(finalCols.length);
+        while (selectStmt.step()) {
+          count++;
+          if (count > rowLimit) {
+            throw createEngineError(
+              'JOIN_ROW_LIMIT',
+              `Hasil query melebihi batas ${rowLimit.toLocaleString('id-ID')} baris.`
+            );
+          }
+          const raw = selectStmt.get();
+          for (let i = 0; i < finalCols.length; i++) {
+            rowBuf[i] = raw[i] == null ? '' : String(raw[i]);
+          }
+          insertStmt.run(rowBuf);
+        }
+        this.db.run('COMMIT');
+        inTx = false;
+      } catch (err) {
+        if (inTx) {
+          try {
+            this.db.run('ROLLBACK');
+          } catch (_e) {}
+        }
+        try {
+          this.db.run(`DROP TABLE IF EXISTS ${quoteIdent(stagingTable)}`);
+        } catch (_e) {}
+        throw err;
+      } finally {
+        if (insertStmt) insertStmt.free();
+        selectStmt.free();
+      }
+
+      return this._finalizeMaterializedTable({
+        targetTable,
+        displayName: targetDisplay,
+        isOverwrite,
+        prevMeta,
+        stagingTable,
+        finalCols,
+        sourceFiles: ['[SQL]'],
+        recipeType: 'sql',
+        recipeConfig: { sql: cleanSql },
+        sourceTables
+      });
+    }
+
+    refreshDerivedTable({ tableName }) {
+      this._requireDb();
+      const meta = this.getTableMeta(tableName);
+      if (!meta.recipe) {
+        throw createEngineError('NO_RECIPE', `Tabel "${meta.displayName}" bukan tabel hasil join atau query SQL.`);
+      }
+      if (meta.recipe.missingSources && meta.recipe.missingSources.length > 0) {
+        throw createEngineError(
+          'MISSING_SOURCE',
+          `Tabel sumber tidak ditemukan: ${meta.recipe.missingSources.join(', ')}.`
+        );
+      }
+      if (meta.recipe.recipeType === 'join') {
+        return this.executeJoin({
+          joinConfig: meta.recipe.config,
+          displayName: meta.displayName,
+          targetTableName: tableName
+        });
+      }
+      if (meta.recipe.recipeType === 'sql') {
+        return this.materializeSqlQuery({
+          sql: meta.recipe.config.sql,
+          displayName: meta.displayName,
+          targetTableName: tableName
+        });
+      }
+      throw createEngineError('INVALID_RECIPE', `Tipe resep tidak dikenal: ${meta.recipe.recipeType}`);
+    }
+
     exportSqliteBytes() {
       this._requireDb();
       return this.db.export();
@@ -5979,8 +7121,10 @@ License: MIT
     VIEWS_TABLE,
     PIVOTS_TABLE,
     QUERIES_TABLE,
+    RECIPES_TABLE,
     ROWID_COL,
     VALID_COLUMN_TYPES,
+    VALID_JOIN_TYPES,
     quoteIdent,
     stripBom,
     normalizeHeaders,
@@ -6154,6 +7298,18 @@ License: MIT
         case 'exportQueryCsv':
           result = eng.exportQueryCsv(payload);
           break;
+        case 'previewJoin':
+          result = eng.previewJoin(payload);
+          break;
+        case 'executeJoin':
+          result = eng.executeJoin(payload);
+          break;
+        case 'materializeSqlQuery':
+          result = eng.materializeSqlQuery(payload);
+          break;
+        case 'refreshDerivedTable':
+          result = eng.refreshDerivedTable(payload);
+          break;
         default:
           throw new Error(`Aksi worker tidak dikenal: ${action}`);
       }
@@ -6168,11 +7324,11 @@ License: MIT
 
   <!-- App Version, Language & Main Script (Classic script for file:/// compatibility) -->
   <script>
-    window.__APP_VERSION__ = "1.5.0";
+    window.__APP_VERSION__ = "1.6.0";
     window.__APP_LANG__ = "ja";
     window.__APP_LOCALE__ = "ja-JP";
     window.__APP_ASSET__ = "localsql-ja.html";
-    window.__APP_I18N__ = {"common.all_columns":"すべての列","common.cancel":"キャンセル","common.close":"閉じる","common.close_dialog":"ダイアログを閉じる","common.delete":"削除","common.empty_bucket":"(空)","common.error":"エラー","common.new_memory":"新規メモリDB","common.other_bucket":"(その他)","common.reset":"リセット","common.save":"保存","common.text":"テキスト","header.toggle_sidebar_hide":"サイドバーを隠す","header.toggle_sidebar_show":"サイドバーを表示","header.dirty_title":".sqlite ファイルへの未保存の変更があります","header.import_csv":"CSV インポート","header.open_sqlite":".sqlite を開く","header.save_sqlite":".sqlite を保存","header.save_sqlite_title":".sqlite を保存 (Ctrl+S) • Shift+クリック または Ctrl+Shift+S で名前を付けて保存","header.settings":"設定","header.update_chip":"更新 v{version}","update.available_default":"新しいバージョンがあります","update.available_title":"新バージョン v{version} が利用可能です（現在 v{current}）","update.safe_note":"`.sqlite` ファイルと設定は安全に保持されます。","update.download_btn":"更新をダウンロード (.html)","update.downloading":"ダウンロード中...","update.later_btn":"後で","update.dismiss_aria":"更新通知を閉じる","update.check_now":"今すぐ更新を確認","update.checking":"GitHub を確認中...","update.repo_required":"先に owner/repo 形式で公開リポジトリを入力してください。","update.offline_err":"更新確認に失敗しました（オフラインの可能性があります）: {msg}","update.not_found":"リポジトリにリリースまたは version.json が見つかりません。","update.found_status":"更新が利用可能です: v{version}!","update.up_to_date":"最新バージョンです (v{version})。","update.downloaded_toast":"更新ファイル {file} をダウンロードしました。古い HTML を置き換えて開き直してください。","update.opened_fallback":"最新の HTML をダウンロードするため GitHub リリースページを開いています。","update.download_failed":"更新ファイルの自動ダウンロードに失敗しました。","sidebar.aria":"データセット一覧とメモリ容量","sidebar.datasets_title":"データセット / テーブル","sidebar.add_csv_title":"CSV からテーブルを追加","sidebar.empty":"テーブルがまだありません。CSV をインポートするか `.sqlite` ファイルを開いてください。","sidebar.table_meta":"{rows} 行 • {cols} 列","sidebar.memory_title":"サイズと RAM 上限","sidebar.health_ok":"最適","sidebar.health_warn":"注意","sidebar.health_high":"高負荷","sidebar.db_size":"SQLite サイズ","sidebar.total_rows":"合計行数","sidebar.table_count":"テーブル数","sidebar.memory_meter_aria":"120 MB の快適上限に対する使用率","sidebar.cap_warn":"50 MB (注意)","sidebar.limits_summary":"`file:///` モードの制限について","sidebar.limits_body":"サーバーなしでブラウザの RAM 上で100%動作するため、快適な DB サイズは **\u003c 50 MB**（PC のメモリ次第で最大約 120 MB）です。`file:///` モードではブラウザに自動保存されないため、**.sqlite を保存** しておけば次回 1 秒未満で再開できます。","empty.dropzone_aria":"CSV または SQLite ファイルを選択するかここにドラッグ","empty.title":"`.csv` または `.sqlite` ファイルをここにドロップ","empty.subtitle":"すべて PC 上で100%オフライン処理 — 列構造に依存せず数十 MB でも高速です。","empty.btn_csv":"CSV ファイルを選択","empty.btn_sqlite":".sqlite ファイルを開く","empty.guide1_title":"CSV アップロード（複数テーブル）","empty.guide1_body":"新規テーブル作成、既存テーブルへの追記（新しい列の自動追加も可）、または置換に対応しています。","empty.guide2_title":"コードエディタ風の検索","empty.guide2_body":"全列または指定列を `Aa`、`\\b`、`==`、`.*` 正規表現や `AND/OR` 条件で素早く検索できます。","empty.guide3_title":"保存して 1 秒未満で再開","empty.guide3_body":"すべてのテーブル、設定、列幅・表示状態が 1 つの `.sqlite` ファイルに保存されます。","empty.limit_note":"**サイズの目安:** `file:///` モードはタブのメモリにデータを保持します。**\u003c 50 MB**（快適上限約 120 MB）が最適です。150 MB 超の場合は期間やカテゴリごとに CSV を分割することをおすすめします。","workspace.views_btn":"ビュー","workspace.append_btn":"CSV 追記","workspace.rename_btn":"名前変更","workspace.delete_btn":"削除","workspace.active_meta":"{rows} 行 • {cols} 列 • ±{size}","workspace.tablist_aria":"データセット表示モード","workspace.tab_data":"データ","workspace.tab_observe":"観察・プロファイル","workspace.tab_pivot":"ピボット＆チャート","workspace.tab_sql":"SQL コンソール","search.scope_aria":"検索対象の列","search.placeholder":"データを検索... (Ctrl+F / 正規表現対応)","search.input_aria":"検索キーワード","search.toggles_aria":"詳細検索オプション","search.opt_case_title":"大文字・小文字を区別 (Alt+C)","search.opt_case_aria":"大文字・小文字を区別","search.opt_word_title":"単語全体一致 (Alt+W)","search.opt_word_aria":"単語全体一致","search.opt_exact_title":"セル完全一致 (Alt+E)","search.opt_exact_aria":"完全一致","search.opt_regex_title":"正規表現 (Alt+R)","search.opt_regex_aria":"正規表現","search.filter_btn":"+ 列フィルター","search.columns_btn":"列の管理","search.export_btn":"CSV エクスポート","search.summary_initial":"0 行","search.summary_result":"{matches} / {total} 行 • {ms} ms","search.query_error":"クエリエラー","search.query_failed":"検索の実行に失敗しました。","search.table_caption":"テーブル {name}、{total} 行中 {shown} 行を表示","search.announce":"テーブル {name} の {total} 件中 {shown} 行を表示しています","filter.match_label":"一致条件","filter.logic_aria":"フィルター結合ロジック","filter.logic_and":"すべての条件 (AND)","filter.logic_or":"いずれかの条件 (OR)","filter.add_btn":"+ 条件を追加","filter.reset_btn":"フィルターをリセット","filter.col_aria":"フィルター列を選択","filter.op_aria":"フィルター演算子","filter.val_placeholder":"フィルター値...","filter.remove_title":"フィルターを削除","filter.remove_aria":"フィルター条件を削除","filter.op_contains":"次を含む","filter.op_not_contains":"次を含まない","filter.op_exact":"次に等しい","filter.op_not_exact":"次に等しくない","filter.op_starts_with":"次で始まる","filter.op_ends_with":"次で終わる","filter.op_regex":"正規表現","filter.op_is_empty":"空である","filter.op_not_empty":"空でない","filter.op_gt":"数値 >","filter.op_gte":"数値 >=","filter.op_lt":"数値 \u003c","filter.op_lte":"数値 \u003c=","table.region_caption_default":"テーブル検索結果","table.resizer_title":"ドラッグで列幅を変更、ダブルクリックで縮小/標準を切替","table.empty_hidden_cols":"すべての列が非表示になっています。","table.empty_no_matches":"現在の検索またはフィルターに一致する行がありません。","table.reset_search_btn":"検索とフィルターをクリア","table.show_all_cols_btn":"すべての列を表示","pagination.rows_per_page":"行数 / ページ","pagination.first_aria":"最初のページ","pagination.prev_aria":"前のページ","pagination.prev_btn":"‹ 前へ","pagination.page_label":"ページ","pagination.page_aria":"ページ番号","pagination.next_btn":"次へ ›","pagination.next_aria":"次のページ","pagination.last_aria":"最後のページ","pagination.range":"{start}–{end} / {total} 件","col_mgr.title":"列の表示と幅の管理","col_mgr.close_aria":"列管理パネルを閉じる","col_mgr.search_placeholder":"列名を検索...","col_mgr.search_aria":"列リストを絞り込む","col_mgr.show_all":"すべて表示","col_mgr.hide_all":"すべて非表示","col_mgr.shrink_all":"縮小 (90px)","col_mgr.normal_all":"標準 (180px)","col_mgr.tip":"ヒント: ヘッダーの端をドラッグして幅を調整、ダブルクリックで素早く縮小/拡大できます。","col_mgr.type_aria":"列 {col} のデータ型","col_mgr.width_aria":"列 {col} の幅","col_mgr.move_up":"上へ移動","col_mgr.move_down":"下へ移動","col_mgr.type_text":"テキスト","col_mgr.type_number":"数値","col_mgr.type_date":"日付","col_mgr.type_url":"URL","col_mgr.type_boolean":"真偽値","views.title":"保存済みビュー","views.close_aria":"保存済みビューパネルを閉じる","views.name_placeholder":"ビュー名...","views.name_aria":"保存済みビュー名","views.foot":"列・幅・型・検索・フィルター・並び順を `.sqlite` に保存します。","views.empty":"このテーブルの保存済みビューはまだありません。","views.apply_title":"ビュー \"{name}\" を適用","views.overwrite_title":"現在の表示とフィルターでこのプリセットを上書き","views.delete_title":"ビューを削除","views.delete_aria":"ビュー {name} を削除","views.need_name":"先にビュー名を入力してください。","views.saved":"ビュー \"{name}\" を保存しました。","views.save_err":"ビューの保存に失敗しました: {msg}","views.applied":"ビュー \"{name}\" を適用しました。","views.delete_err":"ビューの削除に失敗しました: {msg}","observe.source":"データ元","observe.scope_filtered":"現在の検索 / フィルター結果","observe.scope_all":"テーブル全体","observe.col_filter_placeholder":"列名で絞り込み...","observe.col_filter_aria":"列プロファイルカードを絞り込む","observe.refresh":"再読み込み","observe.loading":"分析中...","observe.meta":"{rows} 行 • {ms} ms","observe.load_err":"観察データの読み込みに失敗しました: {msg}","observe.kpi_rows":"分析行数","observe.kpi_cols":"列数","observe.kpi_completeness":"入力率","observe.kpi_empty":"空セル数","observe.stat_min":"最小","observe.stat_avg":"平均","observe.stat_max":"最大","observe.stat_median":"中央値","observe.stat_p95":"P95","observe.stat_total":"合計","observe.date_range":"{min} → {max} ({grain}単位)","observe.filter_title":"クリックして {col} = \"{val}\" で絞り込み","observe.all_empty":"すべてのセルが空です。","observe.unique":"ユニーク: {count}","observe.filled":"値あり: {count}","observe.empty":"空: {count}","pivot.source_data":"データソース","pivot.scope_filtered":"検索 / フィルター結果","pivot.scope_all":"テーブル全体","pivot.rows_label":"行 (Rows)","pivot.row_grain":"日付グループ (行)","pivot.cols_label":"列 (任意 2D)","pivot.cols_none":"(なし — 1D)","pivot.col_grain":"日付グループ (列)","pivot.grain_none":"元の値","pivot.grain_day":"日別","pivot.grain_week":"週別","pivot.grain_month":"月別","pivot.grain_year":"年別","pivot.agg_label":"集計方法 (値)","pivot.agg_count":"COUNT (件数)","pivot.agg_count_distinct":"COUNT DISTINCT","pivot.agg_sum":"SUM (合計)","pivot.agg_avg":"AVG (平均)","pivot.agg_min":"MIN (最小)","pivot.agg_max":"MAX (最大)","pivot.val_col":"集計列","pivot.sort_label":"並び順","pivot.sort_total_desc":"大きい順","pivot.sort_total_asc":"小さい順","pivot.sort_label_asc":"ラベル A → Z","pivot.sort_label_desc":"ラベル Z → A","pivot.max_rows":"最大行数","pivot.preset_placeholder":"ピボット設定を保存...","pivot.preset_aria":"ピボットプリセット名","pivot.preset_save_btn":"プリセット保存","pivot.chart_types_aria":"ピボットグラフの種類","pivot.type_bar":"縦棒","pivot.type_hbar":"横棒","pivot.type_line":"折れ線","pivot.type_donut":"ドーナツ","pivot.hide_chart":"グラフを隠す","pivot.show_chart":"グラフを表示","pivot.copy_chart":"グラフをコピー","pivot.copy_chart_title":"グラフを PNG 画像としてクリップボードにコピー","pivot.copied_btn":"コピー済み！","pivot.export_more_title":"PNG / SVG ダウンロードオプション","pivot.export_menu_aria":"グラフ出力オプション","pivot.download_png":"PNG をダウンロード (2×)","pivot.download_svg":"SVG をダウンロード","pivot.copy_svg_code":"SVG コードをコピー","pivot.export_csv":"ピボット CSV 出力","pivot.calculating":"集計中...","pivot.meta":"{groups} グループ • {ms} ms","pivot.run_err":"ピボットの実行に失敗しました: {msg}","pivot.no_chart_to_copy":"コピーできるピボットグラフがありません。","pivot.copied_png_toast":"グラフをクリップボードにコピーしました (PNG)。","pivot.clipboard_blocked_fallback":"ブラウザが画像クリップボードをブロックしたため、代わりに PNG をダウンロードします。","pivot.copy_or_dl_err":"グラフのコピーまたはダウンロードに失敗しました: {msg}","pivot.dl_png_err":"PNG のダウンロードに失敗しました: {msg}","pivot.svg_code_label":"SVG コード","pivot.total_col":"合計","pivot.grand_total":"総計","pivot.exported_toast":"ピボットを出力しました（{rows} 行）。","pivot.export_err":"ピボットの出力に失敗しました: {msg}","pivot.preset_delete_aria":"ピボットプリセット {name} を削除","pivot.preset_need_name":"先にピボットプリセット名を入力してください。","pivot.preset_saved":"ピボットプリセット \"{name}\" を保存しました。","pivot.preset_save_err":"プリセットの保存に失敗しました: {msg}","pivot.preset_delete_err":"プリセットの削除に失敗しました: {msg}","chart.no_data":"グラフに表示するデータがありません。","chart.donut_positive":"ドーナツグラフには正の値が必要です。","chart.grand_total":"総計","chart.el_missing":"グラフ要素が見つかりません。","chart.png_render_err":"PNG のレンダリングに失敗しました。","chart.svg_load_err":"PNG 変換用の SVG 読み込みに失敗しました。","chart.clipboard_unsupported":"このブラウザまたは環境では画像クリップボードがサポートされていません。","sql.template_label":"テンプレート:","sql.tpl_sample":"先頭 100 行","sql.tpl_group":"グループ集計","sql.tpl_dupes":"重複チェック","sql.tpl_tables":"テーブル一覧","sql.export_btn":"結果を CSV 出力","sql.run_btn":"実行 (Ctrl+Enter)","sql.editor_aria":"読み取り専用 SQL エディタ","sql.save_name_placeholder":"お気に入りクエリ名...","sql.save_name_aria":"保存済みクエリ名","sql.empty_hint":"`SELECT` クエリを入力して **実行**（または `Ctrl+Enter`）を押してください。クエリは*読み取り専用*です。","sql.insert_col_title":"エディタに \"{col}\" を挿入","sql.meta_rows":"{rows} 行{truncated} • {ms} ms","sql.truncated":"（上限 1,000）","sql.run_err":"クエリの実行に失敗しました。","sql.exported_toast":"SQL 結果を出力しました（{rows} 行）。","sql.export_err":"SQL 結果の出力に失敗しました: {msg}","sql.saved_empty":"保存されたクエリはまだありません。","sql.delete_query_aria":"クエリ {name} を削除","sql.need_name_and_query":"先にクエリ名と SQL 文を入力してください。","sql.saved_toast":"クエリ \"{name}\" を保存しました。","sql.save_err":"クエリの保存に失敗しました: {msg}","sql.delete_err":"クエリの削除に失敗しました: {msg}","import.title":"CSV ファイルをインポート","import.pick_file":"CSV ファイルを選択...","import.no_file":"ファイルが選択されていません","import.delimiter":"区切り文字","import.delim_auto":"自動判別（推奨）","import.delim_comma":"カンマ (,)","import.delim_semi":"セミコロン (;)","import.delim_tab":"タブ (\\t)","import.delim_pipe":"パイプ (|)","import.size_info_label":"`file:///` サイズ目安","import.size_info_hint":"快適 \u003c 50 MB • 注意 50–120 MB • > 150 MB はメモリ不足の恐れ。","import.mode_legend":"インポートモード","import.mode_new":"新規テーブル","import.mode_new_desc":"`.sqlite` 内に別データセットとして保存","import.mode_append":"テーブルに追記","import.mode_append_desc":"既存データセットに行を追加","import.mode_replace":"置換 (Replace)","import.mode_replace_desc":"列設定を保ったままテーブル内容を置き換え","import.new_table_label":"新しいテーブル名","import.new_table_placeholder":"例: tickets_december","import.target_table_label":"対象テーブル","import.add_missing_cols":"CSV に追加のヘッダーがある場合、新しい列を自動で追加する","import.dedup_label":"行の重複排除（任意）","import.dedup_none":"重複チェックしない（すべて追加）","import.dedup_strategy_label":"キーが既に存在する場合","import.dedup_skip":"重複行をスキップ","import.dedup_update":"既存の行を新しいデータで更新","import.header_legend":"CSV 列ヘッダー","import.hdr_first_row":"1 行目","import.hdr_first_row_desc":"CSV の 1 行目を列名として使用","import.hdr_default":"デフォルト","import.hdr_default_desc":"`col_1, col_2, ...` • 1 行目もデータとして取り込む","import.hdr_custom":"手動指定","import.hdr_custom_desc":"列名を自分で指定する","import.custom_from_row1":"1 行目から入力","import.custom_from_table":"対象テーブルに合わせる","import.custom_reset":"リセット (col_1..)","import.custom_skip_first":"CSV の 1 行目をスキップ（1 行目がデータではなく古いヘッダーの場合にチェック）","import.custom_col_aria":"{index} 列目の名前","import.preview_title":"先頭 5 行プレビュー","import.preview_row1_header":"1 行目 = ヘッダー","import.preview_row1_data":"1 行目 = データ","import.preview_sep_hint":" (sep={sep} より)","import.preview_meta":"{cols} 列 • 区切り: {sep}{hint} • {row1}","import.schema_match":"一致: {count} 列","import.schema_added":" • CSV の新規列: {cols}","import.schema_missing":" • CSV にない列（空で補完）: {cols}","import.preview_err":"CSV プレビューの読み込みに失敗しました: {msg}","import.warn_over_150":"警告: ファイルサイズ {size} が 150 MB を超えています。file:/// モードでは DB 全体がブラウザメモリに載るため、動作低下やタブ終了の恐れがあります。","import.warn_over_50":"注意: ファイルサイズ {size} は大きめです。インポートに数秒かかる場合があります。完了後はすぐに .sqlite を保存することをおすすめします。","import.progress_init":"CSV を処理中...","import.progress_importing":"SQLite にデータをインポート中...","import.progress_rows":"処理中... {rows} 行を取り込み済み","import.summary_rows":"{rows} 行追加","import.summary_updated":"{rows} 行更新","import.summary_skipped":"{rows} 件重複スキップ","import.done_toast":"\"{table}\" へインポート完了: {summary}。","import.high_mem_toast":"DB サイズが 120 MB を超えました。.sqlite の保存やデータ分割をご検討ください。","import.failed_toast":"インポートに失敗しました: {msg}","import.submit_btn":"インポート開始","export.title":"CSV へエクスポート","export.rows_legend":"出力する行","export.rows_filtered_default":"現在の検索 / フィルター結果","export.rows_filtered":"現在の検索 / フィルター結果（{rows} 行）","export.rows_all_default":"テーブル全体","export.rows_all":"テーブル全体（{rows} 行）","export.cols_legend":"列","export.cols_visible":"表示中の列のみ（現在の順序）","export.cols_all":"すべての列","export.include_bom":"UTF-8 BOM を含める（Excel での文字化けを防止）","export.download_btn":"CSV をダウンロード","export.done_toast":"エクスポート完了: {rows} 行、{cols} 列。","export.failed_toast":"CSV エクスポートに失敗しました: {msg}","row_detail.title":"行の詳細","row_detail.title_num":"行の詳細 #{num}","row_detail.subtitle":"{table} • {cols} 列（非表示の列を含む）","row_detail.prev_btn":"← 前へ","row_detail.prev_title":"前の行 (左矢印キー)","row_detail.next_btn":"次へ →","row_detail.next_title":"次の行 (右矢印キー)","row_detail.copy_json":"JSON コピー","row_detail.copy_tsv":"TSV コピー","row_detail.json_label":"行 JSON","row_detail.tsv_label":"行 TSV","row_detail.filter_placeholder":"列名または値を絞り込み...","row_detail.filter_aria":"詳細行の列を絞り込む","row_detail.filter_col_title":"この値でテーブルを絞り込む","row_detail.no_matching_cols":"条件に一致する列がありません。","settings.title":"設定","settings.persist_note":"以下の設定はすべて `.sqlite` ファイル内に直接保存されます（保存・再読み込み時も引き継がれます）。","settings.group_appearance":"表示とテーブル","settings.theme_label":"カラーテーマ","settings.theme_system":"システム","settings.theme_system_val":"システム ({mode})","settings.theme_light":"ライト","settings.theme_dark":"ダーク","settings.page_size":"1 ページあたりの既定行数","settings.highlight":"テーブル結果内の一致語句をハイライト","settings.compact":"コンパクト行モード","settings.search_visible":"「すべての列」モードでは表示中の列のみ検索","settings.group_storage":"保存と書き込み権限 (.sqlite)","settings.auto_save":"変更時に `.sqlite` ファイルへ自動保存（書き込み権限が有効な場合）","settings.save_as_btn":"別名で .sqlite 保存...","settings.group_update":"GitHub 自動更新（公開リポジトリ）","settings.gh_repo_label":"公開リポジトリ (`owner/repo`)","settings.gh_repo_placeholder":"例: username/localsql-search","settings.gh_branch":"ブランチ","settings.gh_asset":"リリース HTML ファイル名","settings.gh_autocheck":"起動時に自動で更新を確認（オンライン時）","settings.build_lang_info":"現在のビルド言語: {name} (`{asset}`)","settings.save_btn":"設定を保存","settings.saved_toast":"設定を SQLite に保存しました。","settings.save_err":"設定の保存に失敗しました: {msg}","rename.title":"テーブル名を変更","rename.label":"新しい表示名","rename.done_toast":"テーブル名を更新しました。","rename.err_toast":"名前変更に失敗しました: {msg}","delete.title":"テーブルを削除しますか？","delete.confirm_default":"このテーブルはメモリ上の SQLite データベースから削除されます。","delete.confirm_named":"メモリ上の SQLite データベースからテーブル \"{name}\"（{rows} 行）を削除しますか？","delete.confirm_btn":"テーブルを削除","delete.done_toast":"テーブル \"{name}\" を削除しました。","delete.err_toast":"テーブルの削除に失敗しました: {msg}","fs.writable_active":"直接書き込み有効: {name}","fs.read_only_linked":"リンク済み（読み取り専用）: {name}。書き込み許可を求めるには保存をクリックしてください。","fs.no_linked":".sqlite ファイルが未リンクです。開く/保存で直接書き込みを有効にできます。","fs.unsupported":"このブラウザは File System Access API に非対応のため、通常のダウンロードで保存されます。","fs.badge_saving":"保存中...","fs.badge_autosave_pending":"自動保存中...","fs.badge_autosave_live":"自動保存","fs.badge_unsaved":"未保存","fs.badge_saved":"保存済み","fs.badge_link_write":"書き込みリンク","fs.badge_autosave_failed":"自動保存失敗","fs.loaded_writable":"DB \"{name}\" を読み込みました（直接書き込み有効）。","fs.loaded_readonly":"DB \"{name}\" を読み込みました（読み取り専用 — 書き込み未許可）。","fs.loaded_rows":"DB \"{name}\" を読み込みました（{rows} 行）。","fs.open_err":"SQLite ファイルを開けませんでした: {msg}","fs.saved_direct":"\"{name}\" に直接保存しました ({size})。","fs.saved_direct_writable":"\"{name}\" に直接保存しました（書き込み有効）。","fs.saved_download":"ファイル \"{name}\" ({size}) を保存しました。","fs.save_err":"SQLite ファイルの保存に失敗しました: {msg}","toast.text_default":"テキスト","toast.copied":"{label}をコピーしました。","toast.copy_failed":"クリップボードへのコピーに失敗しました。","toast.boot_err":"SQLite エンジンの起動に失敗しました: {msg}","toast.col_save_err":"列設定の保存に失敗しました: {msg}","toast.filter_applied":"フィルター適用: {col}"};
+    window.__APP_I18N__ = {"common.all_columns":"すべての列","common.cancel":"キャンセル","common.close":"閉じる","common.close_dialog":"ダイアログを閉じる","common.delete":"削除","common.empty_bucket":"(空)","common.error":"エラー","common.new_memory":"新規メモリDB","common.other_bucket":"(その他)","common.reset":"リセット","common.save":"保存","common.text":"テキスト","header.toggle_sidebar_hide":"サイドバーを隠す","header.toggle_sidebar_show":"サイドバーを表示","header.dirty_title":".sqlite ファイルへの未保存の変更があります","header.import_csv":"CSV インポート","header.open_sqlite":".sqlite を開く","header.save_sqlite":".sqlite を保存","header.save_sqlite_title":".sqlite を保存 (Ctrl+S) • Shift+クリック または Ctrl+Shift+S で名前を付けて保存","header.settings":"設定","header.update_chip":"更新 v{version}","update.available_default":"新しいバージョンがあります","update.available_title":"新バージョン v{version} が利用可能です（現在 v{current}）","update.safe_note":"`.sqlite` ファイルと設定は安全に保持されます。","update.download_btn":"更新をダウンロード (.html)","update.downloading":"ダウンロード中...","update.later_btn":"後で","update.dismiss_aria":"更新通知を閉じる","update.check_now":"今すぐ更新を確認","update.checking":"GitHub を確認中...","update.repo_required":"先に owner/repo 形式で公開リポジトリを入力してください。","update.offline_err":"更新確認に失敗しました（オフラインの可能性があります）: {msg}","update.not_found":"リポジトリにリリースまたは version.json が見つかりません。","update.found_status":"更新が利用可能です: v{version}!","update.up_to_date":"最新バージョンです (v{version})。","update.downloaded_toast":"更新ファイル {file} をダウンロードしました。古い HTML を置き換えて開き直してください。","update.opened_fallback":"最新の HTML をダウンロードするため GitHub リリースページを開いています。","update.download_failed":"更新ファイルの自動ダウンロードに失敗しました。","sidebar.aria":"データセット一覧とメモリ容量","sidebar.datasets_title":"データセット / テーブル","sidebar.add_csv_title":"CSV からテーブルを追加","sidebar.empty":"テーブルがまだありません。CSV をインポートするか `.sqlite` ファイルを開いてください。","sidebar.table_meta":"{rows} 行 • {cols} 列","sidebar.memory_title":"サイズと RAM 上限","sidebar.health_ok":"最適","sidebar.health_warn":"注意","sidebar.health_high":"高負荷","sidebar.db_size":"SQLite サイズ","sidebar.total_rows":"合計行数","sidebar.table_count":"テーブル数","sidebar.memory_meter_aria":"120 MB の快適上限に対する使用率","sidebar.cap_warn":"50 MB (注意)","sidebar.limits_summary":"`file:///` モードの制限について","sidebar.limits_body":"サーバーなしでブラウザの RAM 上で100%動作するため、快適な DB サイズは **\u003c 50 MB**（PC のメモリ次第で最大約 120 MB）です。`file:///` モードではブラウザに自動保存されないため、**.sqlite を保存** しておけば次回 1 秒未満で再開できます。","empty.dropzone_aria":"CSV または SQLite ファイルを選択するかここにドラッグ","empty.title":"`.csv` または `.sqlite` ファイルをここにドロップ","empty.subtitle":"すべて PC 上で100%オフライン処理 — 列構造に依存せず数十 MB でも高速です。","empty.btn_csv":"CSV ファイルを選択","empty.btn_sqlite":".sqlite ファイルを開く","empty.guide1_title":"CSV アップロード（複数テーブル）","empty.guide1_body":"新規テーブル作成、既存テーブルへの追記（新しい列の自動追加も可）、または置換に対応しています。","empty.guide2_title":"コードエディタ風の検索","empty.guide2_body":"全列または指定列を `Aa`、`\\b`、`==`、`.*` 正規表現や `AND/OR` 条件で素早く検索できます。","empty.guide3_title":"保存して 1 秒未満で再開","empty.guide3_body":"すべてのテーブル、設定、列幅・表示状態が 1 つの `.sqlite` ファイルに保存されます。","empty.limit_note":"**サイズの目安:** `file:///` モードはタブのメモリにデータを保持します。**\u003c 50 MB**（快適上限約 120 MB）が最適です。150 MB 超の場合は期間やカテゴリごとに CSV を分割することをおすすめします。","workspace.views_btn":"ビュー","workspace.append_btn":"CSV 追記","workspace.rename_btn":"名前変更","workspace.delete_btn":"削除","workspace.active_meta":"{rows} 行 • {cols} 列 • ±{size}","workspace.tablist_aria":"データセット表示モード","workspace.tab_data":"データ","workspace.tab_observe":"観察・プロファイル","workspace.tab_pivot":"ピボット＆チャート","workspace.tab_sql":"SQL コンソール","search.scope_aria":"検索対象の列","search.placeholder":"データを検索... (Ctrl+F / 正規表現対応)","search.input_aria":"検索キーワード","search.toggles_aria":"詳細検索オプション","search.opt_case_title":"大文字・小文字を区別 (Alt+C)","search.opt_case_aria":"大文字・小文字を区別","search.opt_word_title":"単語全体一致 (Alt+W)","search.opt_word_aria":"単語全体一致","search.opt_exact_title":"セル完全一致 (Alt+E)","search.opt_exact_aria":"完全一致","search.opt_regex_title":"正規表現 (Alt+R)","search.opt_regex_aria":"正規表現","search.filter_btn":"+ 列フィルター","search.columns_btn":"列の管理","search.export_btn":"CSV エクスポート","search.summary_initial":"0 行","search.summary_result":"{matches} / {total} 行 • {ms} ms","search.query_error":"クエリエラー","search.query_failed":"検索の実行に失敗しました。","search.table_caption":"テーブル {name}、{total} 行中 {shown} 行を表示","search.announce":"テーブル {name} の {total} 件中 {shown} 行を表示しています","filter.match_label":"一致条件","filter.logic_aria":"フィルター結合ロジック","filter.logic_and":"すべての条件 (AND)","filter.logic_or":"いずれかの条件 (OR)","filter.add_btn":"+ 条件を追加","filter.reset_btn":"フィルターをリセット","filter.col_aria":"フィルター列を選択","filter.op_aria":"フィルター演算子","filter.val_placeholder":"フィルター値...","filter.remove_title":"フィルターを削除","filter.remove_aria":"フィルター条件を削除","filter.op_contains":"次を含む","filter.op_not_contains":"次を含まない","filter.op_exact":"次に等しい","filter.op_not_exact":"次に等しくない","filter.op_starts_with":"次で始まる","filter.op_ends_with":"次で終わる","filter.op_regex":"正規表現","filter.op_is_empty":"空である","filter.op_not_empty":"空でない","filter.op_gt":"数値 >","filter.op_gte":"数値 >=","filter.op_lt":"数値 \u003c","filter.op_lte":"数値 \u003c=","table.region_caption_default":"テーブル検索結果","table.resizer_title":"ドラッグで列幅を変更、ダブルクリックで縮小/標準を切替","table.empty_hidden_cols":"すべての列が非表示になっています。","table.empty_no_matches":"現在の検索またはフィルターに一致する行がありません。","table.reset_search_btn":"検索とフィルターをクリア","table.show_all_cols_btn":"すべての列を表示","pagination.rows_per_page":"行数 / ページ","pagination.first_aria":"最初のページ","pagination.prev_aria":"前のページ","pagination.prev_btn":"‹ 前へ","pagination.page_label":"ページ","pagination.page_aria":"ページ番号","pagination.next_btn":"次へ ›","pagination.next_aria":"次のページ","pagination.last_aria":"最後のページ","pagination.range":"{start}–{end} / {total} 件","col_mgr.title":"列の表示と幅の管理","col_mgr.close_aria":"列管理パネルを閉じる","col_mgr.search_placeholder":"列名を検索...","col_mgr.search_aria":"列リストを絞り込む","col_mgr.show_all":"すべて表示","col_mgr.hide_all":"すべて非表示","col_mgr.shrink_all":"縮小 (90px)","col_mgr.normal_all":"標準 (180px)","col_mgr.tip":"ヒント: ヘッダーの端をドラッグして幅を調整、ダブルクリックで素早く縮小/拡大できます。","col_mgr.type_aria":"列 {col} のデータ型","col_mgr.width_aria":"列 {col} の幅","col_mgr.move_up":"上へ移動","col_mgr.move_down":"下へ移動","col_mgr.type_text":"テキスト","col_mgr.type_number":"数値","col_mgr.type_date":"日付","col_mgr.type_url":"URL","col_mgr.type_boolean":"真偽値","views.title":"保存済みビュー","views.close_aria":"保存済みビューパネルを閉じる","views.name_placeholder":"ビュー名...","views.name_aria":"保存済みビュー名","views.foot":"列・幅・型・検索・フィルター・並び順を `.sqlite` に保存します。","views.empty":"このテーブルの保存済みビューはまだありません。","views.apply_title":"ビュー \"{name}\" を適用","views.overwrite_title":"現在の表示とフィルターでこのプリセットを上書き","views.delete_title":"ビューを削除","views.delete_aria":"ビュー {name} を削除","views.need_name":"先にビュー名を入力してください。","views.saved":"ビュー \"{name}\" を保存しました。","views.save_err":"ビューの保存に失敗しました: {msg}","views.applied":"ビュー \"{name}\" を適用しました。","views.delete_err":"ビューの削除に失敗しました: {msg}","observe.source":"データ元","observe.scope_filtered":"現在の検索 / フィルター結果","observe.scope_all":"テーブル全体","observe.col_filter_placeholder":"列名で絞り込み...","observe.col_filter_aria":"列プロファイルカードを絞り込む","observe.refresh":"再読み込み","observe.loading":"分析中...","observe.meta":"{rows} 行 • {ms} ms","observe.load_err":"観察データの読み込みに失敗しました: {msg}","observe.kpi_rows":"分析行数","observe.kpi_cols":"列数","observe.kpi_completeness":"入力率","observe.kpi_empty":"空セル数","observe.stat_min":"最小","observe.stat_avg":"平均","observe.stat_max":"最大","observe.stat_median":"中央値","observe.stat_p95":"P95","observe.stat_total":"合計","observe.date_range":"{min} → {max} ({grain}単位)","observe.filter_title":"クリックして {col} = \"{val}\" で絞り込み","observe.all_empty":"すべてのセルが空です。","observe.unique":"ユニーク: {count}","observe.filled":"値あり: {count}","observe.empty":"空: {count}","pivot.source_data":"データソース","pivot.scope_filtered":"検索 / フィルター結果","pivot.scope_all":"テーブル全体","pivot.rows_label":"行 (Rows)","pivot.row_grain":"日付グループ (行)","pivot.cols_label":"列 (任意 2D)","pivot.cols_none":"(なし — 1D)","pivot.col_grain":"日付グループ (列)","pivot.grain_none":"元の値","pivot.grain_day":"日別","pivot.grain_week":"週別","pivot.grain_month":"月別","pivot.grain_year":"年別","pivot.agg_label":"集計方法 (値)","pivot.agg_count":"COUNT (件数)","pivot.agg_count_distinct":"COUNT DISTINCT","pivot.agg_sum":"SUM (合計)","pivot.agg_avg":"AVG (平均)","pivot.agg_min":"MIN (最小)","pivot.agg_max":"MAX (最大)","pivot.val_col":"集計列","pivot.sort_label":"並び順","pivot.sort_total_desc":"大きい順","pivot.sort_total_asc":"小さい順","pivot.sort_label_asc":"ラベル A → Z","pivot.sort_label_desc":"ラベル Z → A","pivot.max_rows":"最大行数","pivot.preset_placeholder":"ピボット設定を保存...","pivot.preset_aria":"ピボットプリセット名","pivot.preset_save_btn":"プリセット保存","pivot.chart_types_aria":"ピボットグラフの種類","pivot.type_bar":"縦棒","pivot.type_hbar":"横棒","pivot.type_line":"折れ線","pivot.type_donut":"ドーナツ","pivot.hide_chart":"グラフを隠す","pivot.show_chart":"グラフを表示","pivot.copy_chart":"グラフをコピー","pivot.copy_chart_title":"グラフを PNG 画像としてクリップボードにコピー","pivot.copied_btn":"コピー済み！","pivot.export_more_title":"PNG / SVG ダウンロードオプション","pivot.export_menu_aria":"グラフ出力オプション","pivot.download_png":"PNG をダウンロード (2×)","pivot.download_svg":"SVG をダウンロード","pivot.copy_svg_code":"SVG コードをコピー","pivot.export_csv":"ピボット CSV 出力","pivot.calculating":"集計中...","pivot.meta":"{groups} グループ • {ms} ms","pivot.run_err":"ピボットの実行に失敗しました: {msg}","pivot.no_chart_to_copy":"コピーできるピボットグラフがありません。","pivot.copied_png_toast":"グラフをクリップボードにコピーしました (PNG)。","pivot.clipboard_blocked_fallback":"ブラウザが画像クリップボードをブロックしたため、代わりに PNG をダウンロードします。","pivot.copy_or_dl_err":"グラフのコピーまたはダウンロードに失敗しました: {msg}","pivot.dl_png_err":"PNG のダウンロードに失敗しました: {msg}","pivot.svg_code_label":"SVG コード","pivot.total_col":"合計","pivot.grand_total":"総計","pivot.exported_toast":"ピボットを出力しました（{rows} 行）。","pivot.export_err":"ピボットの出力に失敗しました: {msg}","pivot.preset_delete_aria":"ピボットプリセット {name} を削除","pivot.preset_need_name":"先にピボットプリセット名を入力してください。","pivot.preset_saved":"ピボットプリセット \"{name}\" を保存しました。","pivot.preset_save_err":"プリセットの保存に失敗しました: {msg}","pivot.preset_delete_err":"プリセットの削除に失敗しました: {msg}","chart.no_data":"グラフに表示するデータがありません。","chart.donut_positive":"ドーナツグラフには正の値が必要です。","chart.grand_total":"総計","chart.el_missing":"グラフ要素が見つかりません。","chart.png_render_err":"PNG のレンダリングに失敗しました。","chart.svg_load_err":"PNG 変換用の SVG 読み込みに失敗しました。","chart.clipboard_unsupported":"このブラウザまたは環境では画像クリップボードがサポートされていません。","sql.template_label":"テンプレート:","sql.tpl_sample":"先頭 100 行","sql.tpl_group":"グループ集計","sql.tpl_dupes":"重複チェック","sql.tpl_tables":"テーブル一覧","sql.export_btn":"結果を CSV 出力","sql.run_btn":"実行 (Ctrl+Enter)","sql.editor_aria":"読み取り専用 SQL エディタ","sql.save_name_placeholder":"お気に入りクエリ名...","sql.save_name_aria":"保存済みクエリ名","sql.empty_hint":"`SELECT` クエリを入力して **実行**（または `Ctrl+Enter`）を押してください。クエリは*読み取り専用*です。","sql.insert_col_title":"エディタに \"{col}\" を挿入","sql.meta_rows":"{rows} 行{truncated} • {ms} ms","sql.truncated":"（上限 1,000）","sql.run_err":"クエリの実行に失敗しました。","sql.exported_toast":"SQL 結果を出力しました（{rows} 行）。","sql.export_err":"SQL 結果の出力に失敗しました: {msg}","sql.saved_empty":"保存されたクエリはまだありません。","sql.delete_query_aria":"クエリ {name} を削除","sql.need_name_and_query":"先にクエリ名と SQL 文を入力してください。","sql.saved_toast":"クエリ \"{name}\" を保存しました。","sql.save_err":"クエリの保存に失敗しました: {msg}","sql.delete_err":"クエリの削除に失敗しました: {msg}","import.title":"CSV ファイルをインポート","import.pick_file":"CSV ファイルを選択...","import.no_file":"ファイルが選択されていません","import.delimiter":"区切り文字","import.delim_auto":"自動判別（推奨）","import.delim_comma":"カンマ (,)","import.delim_semi":"セミコロン (;)","import.delim_tab":"タブ (\\t)","import.delim_pipe":"パイプ (|)","import.size_info_label":"`file:///` サイズ目安","import.size_info_hint":"快適 \u003c 50 MB • 注意 50–120 MB • > 150 MB はメモリ不足の恐れ。","import.mode_legend":"インポートモード","import.mode_new":"新規テーブル","import.mode_new_desc":"`.sqlite` 内に別データセットとして保存","import.mode_append":"テーブルに追記","import.mode_append_desc":"既存データセットに行を追加","import.mode_replace":"置換 (Replace)","import.mode_replace_desc":"列設定を保ったままテーブル内容を置き換え","import.new_table_label":"新しいテーブル名","import.new_table_placeholder":"例: tickets_december","import.target_table_label":"対象テーブル","import.add_missing_cols":"CSV に追加のヘッダーがある場合、新しい列を自動で追加する","import.dedup_label":"行の重複排除（任意）","import.dedup_none":"重複チェックしない（すべて追加）","import.dedup_strategy_label":"キーが既に存在する場合","import.dedup_skip":"重複行をスキップ","import.dedup_update":"既存の行を新しいデータで更新","import.header_legend":"CSV 列ヘッダー","import.hdr_first_row":"1 行目","import.hdr_first_row_desc":"CSV の 1 行目を列名として使用","import.hdr_default":"デフォルト","import.hdr_default_desc":"`col_1, col_2, ...` • 1 行目もデータとして取り込む","import.hdr_custom":"手動指定","import.hdr_custom_desc":"列名を自分で指定する","import.custom_from_row1":"1 行目から入力","import.custom_from_table":"対象テーブルに合わせる","import.custom_reset":"リセット (col_1..)","import.custom_skip_first":"CSV の 1 行目をスキップ（1 行目がデータではなく古いヘッダーの場合にチェック）","import.custom_col_aria":"{index} 列目の名前","import.preview_title":"先頭 5 行プレビュー","import.preview_row1_header":"1 行目 = ヘッダー","import.preview_row1_data":"1 行目 = データ","import.preview_sep_hint":" (sep={sep} より)","import.preview_meta":"{cols} 列 • 区切り: {sep}{hint} • {row1}","import.schema_match":"一致: {count} 列","import.schema_added":" • CSV の新規列: {cols}","import.schema_missing":" • CSV にない列（空で補完）: {cols}","import.preview_err":"CSV プレビューの読み込みに失敗しました: {msg}","import.warn_over_150":"警告: ファイルサイズ {size} が 150 MB を超えています。file:/// モードでは DB 全体がブラウザメモリに載るため、動作低下やタブ終了の恐れがあります。","import.warn_over_50":"注意: ファイルサイズ {size} は大きめです。インポートに数秒かかる場合があります。完了後はすぐに .sqlite を保存することをおすすめします。","import.progress_init":"CSV を処理中...","import.progress_importing":"SQLite にデータをインポート中...","import.progress_rows":"処理中... {rows} 行を取り込み済み","import.summary_rows":"{rows} 行追加","import.summary_updated":"{rows} 行更新","import.summary_skipped":"{rows} 件重複スキップ","import.done_toast":"\"{table}\" へインポート完了: {summary}。","import.high_mem_toast":"DB サイズが 120 MB を超えました。.sqlite の保存やデータ分割をご検討ください。","import.failed_toast":"インポートに失敗しました: {msg}","import.submit_btn":"インポート開始","export.title":"CSV へエクスポート","export.rows_legend":"出力する行","export.rows_filtered_default":"現在の検索 / フィルター結果","export.rows_filtered":"現在の検索 / フィルター結果（{rows} 行）","export.rows_all_default":"テーブル全体","export.rows_all":"テーブル全体（{rows} 行）","export.cols_legend":"列","export.cols_visible":"表示中の列のみ（現在の順序）","export.cols_all":"すべての列","export.include_bom":"UTF-8 BOM を含める（Excel での文字化けを防止）","export.download_btn":"CSV をダウンロード","export.done_toast":"エクスポート完了: {rows} 行、{cols} 列。","export.failed_toast":"CSV エクスポートに失敗しました: {msg}","row_detail.title":"行の詳細","row_detail.title_num":"行の詳細 #{num}","row_detail.subtitle":"{table} • {cols} 列（非表示の列を含む）","row_detail.prev_btn":"← 前へ","row_detail.prev_title":"前の行 (左矢印キー)","row_detail.next_btn":"次へ →","row_detail.next_title":"次の行 (右矢印キー)","row_detail.copy_json":"JSON コピー","row_detail.copy_tsv":"TSV コピー","row_detail.json_label":"行 JSON","row_detail.tsv_label":"行 TSV","row_detail.filter_placeholder":"列名または値を絞り込み...","row_detail.filter_aria":"詳細行の列を絞り込む","row_detail.filter_col_title":"この値でテーブルを絞り込む","row_detail.no_matching_cols":"条件に一致する列がありません。","settings.title":"設定","settings.persist_note":"以下の設定はすべて `.sqlite` ファイル内に直接保存されます（保存・再読み込み時も引き継がれます）。","settings.group_appearance":"表示とテーブル","settings.theme_label":"カラーテーマ","settings.theme_system":"システム","settings.theme_system_val":"システム ({mode})","settings.theme_light":"ライト","settings.theme_dark":"ダーク","settings.page_size":"1 ページあたりの既定行数","settings.highlight":"テーブル結果内の一致語句をハイライト","settings.compact":"コンパクト行モード","settings.search_visible":"「すべての列」モードでは表示中の列のみ検索","settings.group_storage":"保存と書き込み権限 (.sqlite)","settings.auto_save":"変更時に `.sqlite` ファイルへ自動保存（書き込み権限が有効な場合）","settings.save_as_btn":"別名で .sqlite 保存...","settings.group_update":"GitHub 自動更新（公開リポジトリ）","settings.gh_repo_label":"公開リポジトリ (`owner/repo`)","settings.gh_repo_placeholder":"例: username/localsql-search","settings.gh_branch":"ブランチ","settings.gh_asset":"リリース HTML ファイル名","settings.gh_autocheck":"起動時に自動で更新を確認（オンライン時）","settings.build_lang_info":"現在のビルド言語: {name} (`{asset}`)","settings.save_btn":"設定を保存","settings.saved_toast":"設定を SQLite に保存しました。","settings.save_err":"設定の保存に失敗しました: {msg}","rename.title":"テーブル名を変更","rename.label":"新しい表示名","rename.done_toast":"テーブル名を更新しました。","rename.err_toast":"名前変更に失敗しました: {msg}","delete.title":"テーブルを削除しますか？","delete.confirm_default":"このテーブルはメモリ上の SQLite データベースから削除されます。","delete.confirm_named":"メモリ上の SQLite データベースからテーブル \"{name}\"（{rows} 行）を削除しますか？","delete.confirm_btn":"テーブルを削除","delete.done_toast":"テーブル \"{name}\" を削除しました。","delete.err_toast":"テーブルの削除に失敗しました: {msg}","fs.writable_active":"直接書き込み有効: {name}","fs.read_only_linked":"リンク済み（読み取り専用）: {name}。書き込み許可を求めるには保存をクリックしてください。","fs.no_linked":".sqlite ファイルが未リンクです。開く/保存で直接書き込みを有効にできます。","fs.unsupported":"このブラウザは File System Access API に非対応のため、通常のダウンロードで保存されます。","fs.badge_saving":"保存中...","fs.badge_autosave_pending":"自動保存中...","fs.badge_autosave_live":"自動保存","fs.badge_unsaved":"未保存","fs.badge_saved":"保存済み","fs.badge_link_write":"書き込みリンク","fs.badge_autosave_failed":"自動保存失敗","fs.loaded_writable":"DB \"{name}\" を読み込みました（直接書き込み有効）。","fs.loaded_readonly":"DB \"{name}\" を読み込みました（読み取り専用 — 書き込み未許可）。","fs.loaded_rows":"DB \"{name}\" を読み込みました（{rows} 行）。","fs.open_err":"SQLite ファイルを開けませんでした: {msg}","fs.saved_direct":"\"{name}\" に直接保存しました ({size})。","fs.saved_direct_writable":"\"{name}\" に直接保存しました（書き込み有効）。","fs.saved_download":"ファイル \"{name}\" ({size}) を保存しました。","fs.save_err":"SQLite ファイルの保存に失敗しました: {msg}","toast.text_default":"テキスト","toast.copied":"{label}をコピーしました。","toast.copy_failed":"クリップボードへのコピーに失敗しました。","toast.boot_err":"SQLite エンジンの起動に失敗しました: {msg}","toast.col_save_err":"列設定の保存に失敗しました: {msg}","toast.filter_applied":"フィルター適用: {col}","sidebar.join_btn":"結合","sidebar.join_title":"テーブルを結合 (JOIN)","sidebar.origin_join_title":"ビジュアル JOIN ビルダーで作成","sidebar.origin_sql_title":"SQL コンソールのクエリから作成","sidebar.stale_dot_title":"元テーブルが更新されました — 更新をクリック","sidebar.missing_dot_title":"元テーブルが削除されています","workspace.join_btn":"テーブル結合","recipe.refresh_btn":"更新","recipe.edit_join_btn":"結合を編集","recipe.edit_sql_btn":"SQL を編集","recipe.refresh_now_btn":"今すぐ更新","recipe.banner_stale":"このテーブルの作成後に元テーブルが更新されました。最新結果を取得するには更新してください。","recipe.banner_missing":"元テーブルが見つかりません: {sources}。更新は無効です。","recipe.refreshing":"更新中...","recipe.refreshed_toast":"テーブル \"{table}\" を更新しました（{rows} 行）。","recipe.refresh_err":"テーブルの更新に失敗しました: {msg}","join.title":"マルチテーブル結合 (JOIN)","join.title_edit":"マルチテーブル結合を編集","join.subtitle":"2つ以上のテーブルを結合し、いつでも再更新できる新しいデータセットを作成します。","join.output_name_label":"出力テーブル名","join.output_name_placeholder":"例: tickets_enriched","join.base_label":"基準テーブル (t0)","join.base_table_field":"元テーブル","join.prefix_label":"列プレフィックス（任意）","join.prefix_placeholder":"例: base_","join.step_title":"結合 #{num} ({alias})","join.type_left":"LEFT JOIN（左のすべて）","join.type_inner":"INNER JOIN（一致のみ）","join.type_right":"RIGHT JOIN（右のすべて）","join.type_full":"FULL OUTER JOIN（すべて）","join.right_table_label":"右テーブル","join.remove_step_aria":"結合ステップ #{num} を削除","join.keys_label":"結合キー (ON)","join.add_key_btn":"+ キー追加","join.remove_key_aria":"キーペアを削除","join.left_source_aria":"左の元テーブル","join.left_col_aria":"左キー列","join.right_col_aria":"右キー列","join.left_base_tag":"t0","join.opt_trim":"前後の空白を無視 (TRIM)","join.opt_ignore_case":"大文字/小文字を無視","join.opt_ignore_empty":"空キーを無視（空値の総当たり防止）","join.add_step_btn":"+ 結合テーブルを追加","join.cols_summary_default":"出力列を選択","join.cols_summary":"出力列を選択（{selected}/{total} 列）","join.cols_all":"すべて","join.cols_none":"解除","join.key_tag":"KEY","join.preview_idle":"プレビューを準備中...","join.preview_loading":"結合プレビューを計算中...","join.preview_refresh_btn":"プレビュー更新","join.preview_meta":"{rows} 行 • {cols} 列 • ±{size} • {ms} ms","join.preview_meta_capped":"> {rows} 行（上限超過） • {cols} 列 • {ms} ms","join.warn_capped":"結合結果が安全上限 {rows} 行を超えています。結合キーを見直してください。","join.warn_fanout":"行数増加を検出: 出力（{out} 行）が基準テーブル（{base} 行）を超えています（キー重複）。","join.warn_ram_high":"推定サイズ ±{size} は快適な RAM 上限 120 MB を超えています。","join.warn_ram_warn":"推定サイズ ±{size} は大きめです（> 50 MB）。必要な列のみ選択することをおすすめします。","join.warn_empty":"現在のキー条件に一致する行がありません。","join.sql_summary":"生成された SQL を表示","join.open_in_sql_btn":"SQL コンソールで開く","join.submit_create":"結合テーブルを作成","join.submit_update":"結合テーブルを更新","join.submitting":"処理中...","join.done_toast":"結合テーブル \"{table}\" を作成しました（{rows} 行）。","join.updated_toast":"結合テーブル \"{table}\" を更新しました（{rows} 行）。","join.failed_toast":"結合に失敗しました: {msg}","join.need_table":"結合する前に少なくとも1つのテーブルをインポートしてください。","sql.tpl_join":"JOIN テーブル","sql.tables_label":"テーブル:","sql.insert_table_title":"テーブル名 \"{table}\" をエディタに挿入","sql.save_table_btn":"テーブルとして保存","sql.save_table_title":"SQL 結果をテーブルとして保存","sql.save_table_name_label":"新しいテーブル名","sql.save_table_name_placeholder":"例: merged_summary","sql.save_table_limit_note":"このクエリには LIMIT 句が含まれているため、その上限行数のみ保存されます。","sql.save_table_hint":"クエリはレシピとして保存され、元データ更新時にいつでも再更新できます。","sql.save_table_confirm":"テーブルを保存","sql.save_table_done_toast":"SQL 結果をテーブル \"{table}\" に保存しました（{rows} 行）。","sql.save_table_err":"SQL 結果のテーブル保存に失敗しました: {msg}"};
   </script>
   <script>(function (root) {
   'use strict';
@@ -7234,10 +8390,13 @@ License: MIT
     savedQueries: [],
     lastSqlText: '',
     colSearchQuery: '',
-    filterIdCounter: 1
+    filterIdCounter: 1,
+    joinDraft: null,
+    joinPreviewSeq: 0
   };
 
   let searchDebounceTimer = null;
+  let joinPreviewTimer = null;
   let pivotCopyLabelTimer = null;
   let pivotResizeTimer = null;
 
@@ -7389,6 +8548,9 @@ License: MIT
     const list = $('table-list');
     list.textContent = '';
 
+    const joinBtn = $('btn-sidebar-join');
+    if (joinBtn) joinBtn.disabled = state.tables.length === 0;
+
     if (state.tables.length === 0) {
       const p = el('p', { className: 'sidebar-empty' });
       I18N.setRichText(p, t('sidebar.empty'));
@@ -7396,6 +8558,22 @@ License: MIT
     } else {
       for (const tbl of state.tables) {
         const isActive = tbl.tableName === state.activeTable;
+        const badges = [];
+        if (tbl.recipe) {
+          if (tbl.recipe.missingSources && tbl.recipe.missingSources.length > 0) {
+            badges.push(el('span', { className: 'table-missing-dot', title: t('sidebar.missing_dot_title') }));
+          } else if (tbl.recipe.isStale) {
+            badges.push(el('span', { className: 'table-stale-dot', title: t('sidebar.stale_dot_title') }));
+          }
+          const isSql = tbl.recipe.recipeType === 'sql';
+          badges.push(
+            el('span', {
+              className: 'table-origin-badge' + (isSql ? ' is-sql' : ''),
+              textContent: isSql ? 'SQL' : 'JOIN',
+              title: isSql ? t('sidebar.origin_sql_title') : t('sidebar.origin_join_title')
+            })
+          );
+        }
         const btn = el(
           'button',
           {
@@ -7406,7 +8584,10 @@ License: MIT
           },
           [
             el('div', { className: 'table-item-main' }, [
-              el('span', { className: 'table-item-name', textContent: tbl.displayName, title: tbl.displayName }),
+              el('div', { className: 'table-item-top' }, [
+                el('span', { className: 'table-item-name', textContent: tbl.displayName, title: tbl.displayName }),
+                badges.length ? el('span', { className: 'table-item-badges' }, badges) : null
+              ]),
               el('span', {
                 className: 'table-item-meta',
                 textContent: t('sidebar.table_meta', { rows: formatNumber(tbl.rowCount), cols: tbl.columns.length })
@@ -7438,10 +8619,53 @@ License: MIT
       st.health === 'high' ? t('sidebar.health_high') : st.health === 'warn' ? t('sidebar.health_warn') : t('sidebar.health_ok');
   }
 
+  function syncRecipeUI(meta) {
+    const refreshBtn = $('btn-refresh-recipe');
+    const editBtn = $('btn-edit-recipe');
+    const banner = $('recipe-status-banner');
+    const bannerText = $('recipe-status-text');
+    const bannerRefresh = $('btn-banner-refresh');
+    if (!refreshBtn || !editBtn || !banner) return;
+
+    const recipe = meta && meta.recipe;
+    if (!recipe) {
+      refreshBtn.hidden = true;
+      editBtn.hidden = true;
+      banner.hidden = true;
+      return;
+    }
+
+    const hasMissing = Array.isArray(recipe.missingSources) && recipe.missingSources.length > 0;
+    const isStale = Boolean(recipe.isStale);
+    const isSql = recipe.recipeType === 'sql';
+
+    refreshBtn.hidden = false;
+    refreshBtn.disabled = hasMissing;
+    refreshBtn.classList.toggle('btn-warn-soft', !hasMissing && isStale);
+
+    editBtn.hidden = false;
+    editBtn.textContent = isSql ? t('recipe.edit_sql_btn') : t('recipe.edit_join_btn');
+
+    if (hasMissing) {
+      banner.hidden = false;
+      banner.className = 'recipe-banner recipe-danger';
+      bannerText.textContent = t('recipe.banner_missing', { sources: recipe.missingSources.join(', ') });
+      bannerRefresh.hidden = true;
+    } else if (isStale) {
+      banner.hidden = false;
+      banner.className = 'recipe-banner';
+      bannerText.textContent = t('recipe.banner_stale');
+      bannerRefresh.hidden = false;
+    } else {
+      banner.hidden = true;
+    }
+  }
+
   function updateVisibility() {
     const hasActive = Boolean(getActiveTableMeta());
     $('empty-state').hidden = hasActive;
     $('table-workspace').hidden = !hasActive;
+    syncRecipeUI(getActiveTableMeta());
     updateDbIndicator();
   }
 
@@ -9414,6 +10638,21 @@ License: MIT
     });
 
     // Workspace head actions
+    $('btn-sidebar-join').addEventListener('click', () => openJoinDialog({ baseTable: state.activeTable }));
+    $('btn-join-active').addEventListener('click', () => openJoinDialog({ baseTable: state.activeTable }));
+    $('btn-refresh-recipe').addEventListener('click', refreshActiveDerivedTable);
+    $('btn-banner-refresh').addEventListener('click', refreshActiveDerivedTable);
+    $('btn-edit-recipe').addEventListener('click', () => {
+      const meta = getActiveTableMeta();
+      if (!meta || !meta.recipe) return;
+      if (meta.recipe.recipeType === 'join') {
+        openJoinDialog({ editMeta: meta });
+      } else if (meta.recipe.recipeType === 'sql') {
+        switchWorkspaceTab('tab-sql');
+        $('sql-editor').value = (meta.recipe.config && meta.recipe.config.sql) || '';
+        runSqlConsole();
+      }
+    });
     $('btn-append-active').addEventListener('click', () => openImportDialog(null, 'append'));
     $('btn-rename-active').addEventListener('click', () => {
       const meta = getActiveTableMeta();
@@ -9903,6 +11142,67 @@ License: MIT
       }
     });
     $('btn-sql-export').addEventListener('click', exportSqlConsoleCsv);
+    $('btn-sql-save-table').addEventListener('click', openSqlToTableDialog);
+    $('form-sql-to-table').addEventListener('submit', (e) => {
+      $('dialog-sql-to-table').returnValue = e.submitter ? e.submitter.value : '';
+    });
+    $('dialog-sql-to-table').addEventListener('close', () => {
+      const dlg = $('dialog-sql-to-table');
+      const action = dlg.returnValue;
+      dlg.returnValue = '';
+      if (action === 'save') {
+        submitSqlToTable();
+      }
+    });
+
+    // Visual Join Builder events
+    $('join-output-name').addEventListener('input', () => {
+      if (state.joinDraft) state.joinDraft.customNameEdited = true;
+    });
+    $('join-base-table').addEventListener('change', (e) => {
+      if (!state.joinDraft) return;
+      const nextBase = e.target.value;
+      state.joinDraft.baseTable = nextBase;
+      const baseMeta = getTableByName(nextBase);
+      if (baseMeta) {
+        const colSet = new Set(baseMeta.columns.map((c) => c.name));
+        state.joinDraft.joins.forEach((step) => {
+          step.keys.forEach((k) => {
+            if (k.leftSourceIndex === 0 && !colSet.has(k.leftColumn)) {
+              const rMeta = getTableByName(step.rightTable);
+              const sugg = rMeta ? suggestJoinKeyPair(baseMeta, rMeta) : null;
+              k.leftColumn = sugg ? sugg.leftColumn : (baseMeta.columns[0] ? baseMeta.columns[0].name : '');
+            }
+          });
+        });
+      }
+      cleanJoinExcludedCols();
+      updateDefaultJoinOutputName();
+      renderJoinSteps();
+      renderJoinColumnPicker();
+      scheduleJoinPreview(80);
+    });
+    $('join-base-prefix').addEventListener('input', (e) => {
+      if (!state.joinDraft) return;
+      state.joinDraft.basePrefix = e.target.value;
+      renderJoinColumnPicker();
+      scheduleJoinPreview(250);
+    });
+    $('btn-join-add-step').addEventListener('click', addJoinStep);
+    $('btn-join-refresh-preview').addEventListener('click', () => runJoinPreview());
+    $('btn-join-open-sql').addEventListener('click', openGeneratedJoinInSql);
+    $('btn-join-submit').addEventListener('click', submitJoinDialog);
+    $('btn-join-cancel').addEventListener('click', () => {
+      if (!state.joinDraft || !state.joinDraft.submitting) $('dialog-join').close();
+    });
+    $('btn-join-close-x').addEventListener('click', () => {
+      if (!state.joinDraft || !state.joinDraft.submitting) $('dialog-join').close();
+    });
+    $('dialog-join').addEventListener('close', () => {
+      $('dialog-join').returnValue = '';
+      clearTimeout(joinPreviewTimer);
+    });
+
     $('btn-sql-save').addEventListener('click', saveCurrentQuery);
     $('sql-save-name').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); saveCurrentQuery(); }
@@ -10453,10 +11753,821 @@ License: MIT
     }
   }
 
+  // --- Visual Join Builder & Materialized Recipes ---
+  function getTableByName(tableName) {
+    return state.tables.find((t) => t.tableName === tableName) || null;
+  }
+
+  function suggestJoinKeyPair(leftMeta, rightMeta) {
+    const lCols = (leftMeta && leftMeta.columns) || [];
+    const rCols = (rightMeta && rightMeta.columns) || [];
+    if (!lCols.length || !rCols.length) return { leftColumn: '', rightColumn: '' };
+
+    const rByLower = new Map();
+    rCols.forEach((c) => rByLower.set(c.name.toLowerCase(), c.name));
+
+    // 1. Exact case-insensitive column name match (preferring id / *_id / key / code)
+    const exactMatches = [];
+    for (const lc of lCols) {
+      const lower = lc.name.toLowerCase();
+      if (rByLower.has(lower)) {
+        exactMatches.push({ leftColumn: lc.name, rightColumn: rByLower.get(lower), lower });
+      }
+    }
+    if (exactMatches.length > 0) {
+      const keyLike = exactMatches.find((m) => /(^id$|_id$|_key$|_code$|nomor|kode|ticket|tiket)/i.test(m.lower));
+      if (keyLike) return { leftColumn: keyLike.leftColumn, rightColumn: keyLike.rightColumn };
+      return { leftColumn: exactMatches[0].leftColumn, rightColumn: exactMatches[0].rightColumn };
+    }
+
+    return { leftColumn: lCols[0].name, rightColumn: rCols[0].name };
+  }
+
+  function joinColExclusionKey(sourceIndex, colName) {
+    return `${sourceIndex}\0${colName}`;
+  }
+
+  function getJoinSourcesFromDraft(draft) {
+    if (!draft) return [];
+    const baseMeta = getTableByName(draft.baseTable);
+    const sources = [];
+    if (baseMeta) {
+      sources.push({ index: 0, alias: 't0', meta: baseMeta, prefix: draft.basePrefix || '' });
+    }
+    draft.joins.forEach((step, idx) => {
+      const rMeta = getTableByName(step.rightTable);
+      if (rMeta) {
+        sources.push({ index: idx + 1, alias: `t${idx + 1}`, meta: rMeta, prefix: step.prefix || '' });
+      }
+    });
+    return sources;
+  }
+
+  function cleanJoinExcludedCols() {
+    const draft = state.joinDraft;
+    if (!draft) return;
+    const sources = getJoinSourcesFromDraft(draft);
+    const valid = new Set();
+    for (const s of sources) {
+      for (const c of s.meta.columns) {
+        valid.add(joinColExclusionKey(s.index, c.name));
+      }
+    }
+    for (const key of Array.from(draft.excludedCols)) {
+      if (!valid.has(key)) draft.excludedCols.delete(key);
+    }
+  }
+
+  function updateDefaultJoinOutputName() {
+    const draft = state.joinDraft;
+    if (!draft || draft.editingTableName || draft.customNameEdited) return;
+    const sources = getJoinSourcesFromDraft(draft);
+    $('join-output-name').value = sources.map((s) => s.meta.displayName).join(' + ');
+  }
+
+  function openJoinDialog({ baseTable, editMeta } = {}) {
+    if (state.tables.length === 0) {
+      showToast(t('join.need_table'), 'error');
+      return;
+    }
+
+    let draft;
+    if (editMeta && editMeta.recipe && editMeta.recipe.recipeType === 'join') {
+      const cfg = editMeta.recipe.config || {};
+      const joins = Array.isArray(cfg.joins) && cfg.joins.length
+        ? cfg.joins.map((j) => ({
+            joinType: j.joinType || 'LEFT',
+            rightTable: j.rightTable,
+            prefix: j.prefix || '',
+            trimKeys: j.trimKeys !== false,
+            ignoreCase: Boolean(j.ignoreCase),
+            ignoreEmptyKeys: j.ignoreEmptyKeys !== false,
+            keys: Array.isArray(j.keys) && j.keys.length
+              ? j.keys.map((k) => ({
+                  leftSourceIndex: Number.isInteger(k.leftSourceIndex) ? k.leftSourceIndex : 0,
+                  leftColumn: k.leftColumn || '',
+                  rightColumn: k.rightColumn || ''
+                }))
+              : [{ leftSourceIndex: 0, leftColumn: '', rightColumn: '' }]
+          }))
+        : [];
+      draft = {
+        editingTableName: editMeta.tableName,
+        baseTable: cfg.baseTable || state.tables[0].tableName,
+        basePrefix: cfg.basePrefix || '',
+        joins,
+        excludedCols: new Set(),
+        customNameEdited: true,
+        lastPreview: null,
+        submitting: false
+      };
+
+      if (Array.isArray(cfg.selectedColumns) && cfg.selectedColumns.length > 0) {
+        const included = new Set(
+          cfg.selectedColumns.map((sc) => joinColExclusionKey(sc.sourceIndex, sc.column))
+        );
+        const sources = getJoinSourcesFromDraft(draft);
+        for (const s of sources) {
+          for (const c of s.meta.columns) {
+            const k = joinColExclusionKey(s.index, c.name);
+            if (!included.has(k)) draft.excludedCols.add(k);
+          }
+        }
+      }
+      $('join-output-name').value = editMeta.displayName;
+      $('dialog-join-title').textContent = t('join.title_edit');
+      $('btn-join-submit').textContent = t('join.submit_update');
+    } else {
+      const startBase = (baseTable && getTableByName(baseTable))
+        ? baseTable
+        : (state.activeTable && getTableByName(state.activeTable))
+          ? state.activeTable
+          : state.tables[0].tableName;
+      const other = state.tables.find((tbl) => tbl.tableName !== startBase);
+      const rightTable = other ? other.tableName : startBase;
+      const pair = suggestJoinKeyPair(getTableByName(startBase), getTableByName(rightTable));
+
+      draft = {
+        editingTableName: '',
+        baseTable: startBase,
+        basePrefix: '',
+        joins: [
+          {
+            joinType: 'LEFT',
+            rightTable,
+            prefix: '',
+            trimKeys: true,
+            ignoreCase: false,
+            ignoreEmptyKeys: true,
+            keys: [{ leftSourceIndex: 0, leftColumn: pair.leftColumn, rightColumn: pair.rightColumn }]
+          }
+        ],
+        excludedCols: new Set(),
+        customNameEdited: false,
+        lastPreview: null,
+        submitting: false
+      };
+      $('dialog-join-title').textContent = t('join.title');
+      $('btn-join-submit').textContent = t('join.submit_create');
+    }
+
+    state.joinDraft = draft;
+    populateJoinBaseSelect();
+    $('join-base-prefix').value = draft.basePrefix;
+    updateDefaultJoinOutputName();
+    renderJoinSteps();
+    renderJoinColumnPicker();
+
+    $('join-preview-warning').hidden = true;
+    $('join-preview-error').hidden = true;
+    $('join-preview-table').textContent = '';
+    $('join-sql-preview').textContent = '';
+    $('btn-join-submit').disabled = true;
+
+    const dlg = $('dialog-join');
+    if (!dlg.open) dlg.showModal();
+    scheduleJoinPreview(0);
+  }
+
+  function populateJoinBaseSelect() {
+    const draft = state.joinDraft;
+    const sel = $('join-base-table');
+    sel.textContent = '';
+    for (const tbl of state.tables) {
+      if (draft && draft.editingTableName && tbl.tableName === draft.editingTableName) continue;
+      sel.appendChild(
+        el('option', {
+          value: tbl.tableName,
+          textContent: `${tbl.displayName} (${formatNumber(tbl.rowCount)})`
+        })
+      );
+    }
+    if (draft) sel.value = draft.baseTable;
+  }
+
+  function addJoinStep() {
+    const draft = state.joinDraft;
+    if (!draft) return;
+    const allowedTables = state.tables.filter(
+      (tbl) => !draft.editingTableName || tbl.tableName !== draft.editingTableName
+    );
+    const used = new Set([draft.baseTable, ...draft.joins.map((j) => j.rightTable)]);
+    const nextTbl = allowedTables.find((tbl) => !used.has(tbl.tableName)) || allowedTables[0];
+    if (!nextTbl) return;
+    const baseMeta = getTableByName(draft.baseTable);
+    const pair = suggestJoinKeyPair(baseMeta, nextTbl);
+
+    draft.joins.push({
+      joinType: 'LEFT',
+      rightTable: nextTbl.tableName,
+      prefix: '',
+      trimKeys: true,
+      ignoreCase: false,
+      ignoreEmptyKeys: true,
+      keys: [{ leftSourceIndex: 0, leftColumn: pair.leftColumn, rightColumn: pair.rightColumn }]
+    });
+    updateDefaultJoinOutputName();
+    renderJoinSteps();
+    renderJoinColumnPicker();
+    scheduleJoinPreview(80);
+  }
+
+  function renderJoinSteps() {
+    const draft = state.joinDraft;
+    const container = $('join-steps-list');
+    container.textContent = '';
+    if (!draft) return;
+
+    const allowedTables = state.tables.filter(
+      (tbl) => !draft.editingTableName || tbl.tableName !== draft.editingTableName
+    );
+
+    draft.joins.forEach((step, stepIdx) => {
+      const rightMeta = getTableByName(step.rightTable);
+      const rightCols = (rightMeta && rightMeta.columns) || [];
+
+      const typeSel = el(
+        'select',
+        {
+          className: 'field-input field-input-sm',
+          onChange: () => {
+            step.joinType = typeSel.value;
+            scheduleJoinPreview(60);
+          }
+        },
+        [
+          el('option', { value: 'LEFT', textContent: t('join.type_left') }),
+          el('option', { value: 'INNER', textContent: t('join.type_inner') }),
+          el('option', { value: 'RIGHT', textContent: t('join.type_right') }),
+          el('option', { value: 'FULL', textContent: t('join.type_full') })
+        ]
+      );
+      typeSel.value = step.joinType || 'LEFT';
+
+      const rightSel = el(
+        'select',
+        {
+          className: 'field-input field-input-sm',
+          'aria-label': t('join.right_table_label'),
+          onChange: () => {
+            step.rightTable = rightSel.value;
+            const newRightMeta = getTableByName(step.rightTable);
+            const firstLeftSrc = step.keys[0] ? step.keys[0].leftSourceIndex : 0;
+            const leftMeta = firstLeftSrc === 0
+              ? getTableByName(draft.baseTable)
+              : getTableByName(draft.joins[firstLeftSrc - 1] && draft.joins[firstLeftSrc - 1].rightTable);
+            const pair = suggestJoinKeyPair(leftMeta, newRightMeta);
+            step.keys = [{ leftSourceIndex: firstLeftSrc, leftColumn: pair.leftColumn, rightColumn: pair.rightColumn }];
+            cleanJoinExcludedCols();
+            updateDefaultJoinOutputName();
+            renderJoinSteps();
+            renderJoinColumnPicker();
+            scheduleJoinPreview(80);
+          }
+        },
+        allowedTables.map((tbl) =>
+          el('option', { value: tbl.tableName, textContent: `${tbl.displayName} (${formatNumber(tbl.rowCount)})` })
+        )
+      );
+      rightSel.value = step.rightTable;
+
+      const prefixInp = el('input', {
+        type: 'text',
+        className: 'field-input field-input-sm mono',
+        placeholder: t('join.prefix_placeholder'),
+        value: step.prefix || '',
+        onInput: () => {
+          step.prefix = prefixInp.value;
+          renderJoinColumnPicker();
+          scheduleJoinPreview(250);
+        }
+      });
+
+      const removeStepBtn = el('button', {
+        type: 'button',
+        className: 'icon-btn icon-btn-sm icon-btn-close',
+        textContent: '×',
+        'aria-label': t('join.remove_step_aria', { num: stepIdx + 1 }),
+        disabled: draft.joins.length <= 1,
+        onClick: () => {
+          if (draft.joins.length <= 1) return;
+          draft.joins.splice(stepIdx, 1);
+          // Fix any leftSourceIndex references pointing beyond available previous tables
+          draft.joins.forEach((laterStep, li) => {
+            laterStep.keys.forEach((k) => {
+              if (k.leftSourceIndex > li) {
+                k.leftSourceIndex = 0;
+                const bm = getTableByName(draft.baseTable);
+                k.leftColumn = bm && bm.columns[0] ? bm.columns[0].name : '';
+              }
+            });
+          });
+          cleanJoinExcludedCols();
+          updateDefaultJoinOutputName();
+          renderJoinSteps();
+          renderJoinColumnPicker();
+          scheduleJoinPreview(80);
+        }
+      });
+
+      // Key rows
+      const keysList = el('div', { className: 'join-keys-list' });
+      const prevSources = [];
+      const baseMeta = getTableByName(draft.baseTable);
+      if (baseMeta) prevSources.push({ index: 0, alias: 't0', meta: baseMeta });
+      for (let pi = 0; pi < stepIdx; pi++) {
+        const pm = getTableByName(draft.joins[pi].rightTable);
+        if (pm) prevSources.push({ index: pi + 1, alias: `t${pi + 1}`, meta: pm });
+      }
+
+      step.keys.forEach((keyPair, keyIdx) => {
+        if (keyPair.leftSourceIndex > stepIdx) keyPair.leftSourceIndex = 0;
+        const leftSrc = prevSources.find((s) => s.index === keyPair.leftSourceIndex) || prevSources[0];
+        const leftCols = (leftSrc && leftSrc.meta && leftSrc.meta.columns) || [];
+
+        const leftSrcControl = stepIdx > 0
+          ? (() => {
+              const sel = el(
+                'select',
+                {
+                  className: 'field-input field-input-sm',
+                  'aria-label': t('join.left_source_aria'),
+                  onChange: () => {
+                    keyPair.leftSourceIndex = parseInt(sel.value, 10) || 0;
+                    const newLSrc = prevSources.find((s) => s.index === keyPair.leftSourceIndex);
+                    const pair = suggestJoinKeyPair(newLSrc && newLSrc.meta, rightMeta);
+                    keyPair.leftColumn = pair.leftColumn;
+                    renderJoinSteps();
+                    renderJoinColumnPicker();
+                    scheduleJoinPreview(80);
+                  }
+                },
+                prevSources.map((s) =>
+                  el('option', { value: String(s.index), textContent: `${s.alias}: ${s.meta.displayName}` })
+                )
+              );
+              sel.value = String(keyPair.leftSourceIndex);
+              return sel;
+            })()
+          : el('span', { className: 'muted mono', style: { fontSize: '11.5px' }, textContent: t('join.left_base_tag') });
+
+        const leftColSel = el(
+          'select',
+          {
+            className: 'field-input field-input-sm mono',
+            'aria-label': t('join.left_col_aria'),
+            onChange: () => {
+              keyPair.leftColumn = leftColSel.value;
+              renderJoinColumnPicker();
+              scheduleJoinPreview(80);
+            }
+          },
+          leftCols.map((c) => el('option', { value: c.name, textContent: c.name }))
+        );
+        if (leftCols.some((c) => c.name === keyPair.leftColumn)) {
+          leftColSel.value = keyPair.leftColumn;
+        } else if (leftCols[0]) {
+          keyPair.leftColumn = leftCols[0].name;
+          leftColSel.value = keyPair.leftColumn;
+        }
+
+        const rightColSel = el(
+          'select',
+          {
+            className: 'field-input field-input-sm mono',
+            'aria-label': t('join.right_col_aria'),
+            onChange: () => {
+              keyPair.rightColumn = rightColSel.value;
+              renderJoinColumnPicker();
+              scheduleJoinPreview(80);
+            }
+          },
+          rightCols.map((c) => el('option', { value: c.name, textContent: c.name }))
+        );
+        if (rightCols.some((c) => c.name === keyPair.rightColumn)) {
+          rightColSel.value = keyPair.rightColumn;
+        } else if (rightCols[0]) {
+          keyPair.rightColumn = rightCols[0].name;
+          rightColSel.value = keyPair.rightColumn;
+        }
+
+        const rmKeyBtn = el('button', {
+          type: 'button',
+          className: 'icon-btn icon-btn-sm icon-btn-close',
+          textContent: '×',
+          'aria-label': t('join.remove_key_aria'),
+          disabled: step.keys.length <= 1,
+          onClick: () => {
+            if (step.keys.length <= 1) return;
+            step.keys.splice(keyIdx, 1);
+            renderJoinSteps();
+            renderJoinColumnPicker();
+            scheduleJoinPreview(80);
+          }
+        });
+
+        keysList.appendChild(
+          el('div', { className: 'join-key-row' + (stepIdx > 0 ? ' has-left-source' : '') }, [
+            leftSrcControl,
+            leftColSel,
+            el('span', { className: 'join-key-eq', textContent: '=' }),
+            rightColSel,
+            rmKeyBtn
+          ])
+        );
+      });
+
+      const mkOptCheckbox = (checked, labelText, onToggle) => {
+        const cb = el('input', { type: 'checkbox', onChange: () => onToggle(cb.checked) });
+        cb.checked = Boolean(checked);
+        return el('label', { className: 'checkbox-row' }, [cb, el('span', { textContent: labelText })]);
+      };
+
+      container.appendChild(
+        el('div', { className: 'join-step-card' }, [
+          el('div', { className: 'join-step-head' }, [
+            el('div', { className: 'join-step-head-left' }, [
+              el('span', { className: 'join-card-label', textContent: t('join.step_title', { num: stepIdx + 1, alias: `t${stepIdx + 1}` }) }),
+              typeSel
+            ]),
+            removeStepBtn
+          ]),
+          el('div', { className: 'form-grid' }, [
+            el('label', { className: 'field' }, [
+              el('span', { className: 'field-label', textContent: t('join.right_table_label') }),
+              rightSel
+            ]),
+            el('label', { className: 'field' }, [
+              el('span', { className: 'field-label', textContent: t('join.prefix_label') }),
+              prefixInp
+            ])
+          ]),
+          el('div', { className: 'join-step-head' }, [
+            el('span', { className: 'field-label', textContent: t('join.keys_label') }),
+            el('button', {
+              type: 'button',
+              className: 'btn btn-xs',
+              textContent: t('join.add_key_btn'),
+              onClick: () => {
+                step.keys.push({
+                  leftSourceIndex: 0,
+                  leftColumn: baseMeta && baseMeta.columns[0] ? baseMeta.columns[0].name : '',
+                  rightColumn: rightCols[0] ? rightCols[0].name : ''
+                });
+                renderJoinSteps();
+                renderJoinColumnPicker();
+                scheduleJoinPreview(80);
+              }
+            })
+          ]),
+          keysList,
+          el('div', { className: 'join-step-options' }, [
+            mkOptCheckbox(step.trimKeys !== false, t('join.opt_trim'), (v) => { step.trimKeys = v; scheduleJoinPreview(80); }),
+            mkOptCheckbox(Boolean(step.ignoreCase), t('join.opt_ignore_case'), (v) => { step.ignoreCase = v; scheduleJoinPreview(80); }),
+            mkOptCheckbox(step.ignoreEmptyKeys !== false, t('join.opt_ignore_empty'), (v) => { step.ignoreEmptyKeys = v; scheduleJoinPreview(80); })
+          ])
+        ])
+      );
+    });
+  }
+
+  function renderJoinColumnPicker() {
+    const draft = state.joinDraft;
+    const picker = $('join-cols-picker');
+    const summary = $('join-cols-summary');
+    picker.textContent = '';
+    if (!draft) return;
+
+    const sources = getJoinSourcesFromDraft(draft);
+    const keyColSet = new Set();
+    draft.joins.forEach((step, si) => {
+      step.keys.forEach((k) => {
+        keyColSet.add(joinColExclusionKey(k.leftSourceIndex, k.leftColumn));
+        keyColSet.add(joinColExclusionKey(si + 1, k.rightColumn));
+      });
+    });
+
+    let totalCols = 0;
+    let selectedCols = 0;
+
+    for (const s of sources) {
+      const chipsWrap = el('div', { className: 'join-col-chips' });
+      for (const col of s.meta.columns) {
+        totalCols++;
+        const exKey = joinColExclusionKey(s.index, col.name);
+        const isChecked = !draft.excludedCols.has(exKey);
+        if (isChecked) selectedCols++;
+
+        const cb = el('input', {
+          type: 'checkbox',
+          onChange: () => {
+            if (cb.checked) draft.excludedCols.delete(exKey);
+            else draft.excludedCols.add(exKey);
+            renderJoinColumnPicker();
+            scheduleJoinPreview(120);
+          }
+        });
+        cb.checked = isChecked;
+
+        const outPreview = s.prefix ? `${s.prefix}${col.name}` : col.name;
+        chipsWrap.appendChild(
+          el('label', { className: 'join-col-chip', title: outPreview }, [
+            cb,
+            el('span', { className: 'mono', textContent: outPreview }),
+            keyColSet.has(exKey) ? el('span', { className: 'join-key-tag', textContent: t('join.key_tag') }) : null
+          ])
+        );
+      }
+
+      picker.appendChild(
+        el('div', { className: 'join-col-group' }, [
+          el('div', { className: 'join-col-group-head' }, [
+            el('span', { textContent: `${s.alias}: ${s.meta.displayName}` }),
+            el('div', { className: 'join-col-group-actions' }, [
+              el('button', {
+                type: 'button',
+                className: 'btn btn-xs',
+                textContent: t('join.cols_all'),
+                onClick: () => {
+                  s.meta.columns.forEach((c) => draft.excludedCols.delete(joinColExclusionKey(s.index, c.name)));
+                  renderJoinColumnPicker();
+                  scheduleJoinPreview(120);
+                }
+              }),
+              el('button', {
+                type: 'button',
+                className: 'btn btn-xs',
+                textContent: t('join.cols_none'),
+                onClick: () => {
+                  s.meta.columns.forEach((c) => draft.excludedCols.add(joinColExclusionKey(s.index, c.name)));
+                  renderJoinColumnPicker();
+                  scheduleJoinPreview(120);
+                }
+              })
+            ])
+          ]),
+          chipsWrap
+        ])
+      );
+    }
+
+    summary.textContent = t('join.cols_summary', { selected: selectedCols, total: totalCols });
+  }
+
+  function buildJoinConfigFromDraft() {
+    const draft = state.joinDraft;
+    if (!draft) return null;
+    const sources = getJoinSourcesFromDraft(draft);
+    let selectedColumns = null;
+    if (draft.excludedCols.size > 0) {
+      selectedColumns = [];
+      for (const s of sources) {
+        for (const c of s.meta.columns) {
+          if (!draft.excludedCols.has(joinColExclusionKey(s.index, c.name))) {
+            selectedColumns.push({ sourceIndex: s.index, column: c.name });
+          }
+        }
+      }
+    }
+    return {
+      baseTable: draft.baseTable,
+      basePrefix: draft.basePrefix || '',
+      joins: draft.joins.map((j) => ({
+        joinType: j.joinType,
+        rightTable: j.rightTable,
+        prefix: j.prefix || '',
+        trimKeys: j.trimKeys !== false,
+        ignoreCase: Boolean(j.ignoreCase),
+        ignoreEmptyKeys: j.ignoreEmptyKeys !== false,
+        keys: j.keys.map((k) => ({
+          leftSourceIndex: k.leftSourceIndex,
+          leftColumn: k.leftColumn,
+          rightColumn: k.rightColumn
+        }))
+      })),
+      selectedColumns
+    };
+  }
+
+  function scheduleJoinPreview(delay = 220) {
+    clearTimeout(joinPreviewTimer);
+    joinPreviewTimer = setTimeout(() => runJoinPreview(), delay);
+  }
+
+  async function runJoinPreview() {
+    const draft = state.joinDraft;
+    if (!draft) return;
+    const config = buildJoinConfigFromDraft();
+    const seq = ++state.joinPreviewSeq;
+
+    const metaEl = $('join-preview-meta');
+    const warnEl = $('join-preview-warning');
+    const errEl = $('join-preview-error');
+    const tableEl = $('join-preview-table');
+    const submitBtn = $('btn-join-submit');
+
+    errEl.hidden = true;
+    errEl.textContent = '';
+    warnEl.hidden = true;
+    metaEl.textContent = t('join.preview_loading');
+    submitBtn.disabled = true;
+
+    try {
+      const res = await state.worker.call('previewJoin', config);
+      if (seq !== state.joinPreviewSeq || !state.joinDraft) return;
+      draft.lastPreview = res;
+
+      metaEl.textContent = res.outputCountCapped
+        ? t('join.preview_meta_capped', {
+            rows: formatNumber(res.outputRowCount),
+            cols: res.columns.length,
+            ms: res.elapsedMs
+          })
+        : t('join.preview_meta', {
+            rows: formatNumber(res.outputRowCount),
+            cols: res.columns.length,
+            size: formatBytes(res.estimatedBytes),
+            ms: res.elapsedMs
+          });
+
+      const warnings = [];
+      let isDanger = false;
+      if (res.outputCountCapped) {
+        warnings.push(t('join.warn_capped', { rows: formatNumber(res.outputRowCount) }));
+        isDanger = true;
+      } else {
+        if (res.fanoutWarning) {
+          warnings.push(t('join.warn_fanout', {
+            out: formatNumber(res.outputRowCount),
+            base: formatNumber(res.baseRowCount)
+          }));
+        }
+        if (res.estimatedBytes >= HIGH_DB_BYTES) {
+          warnings.push(t('join.warn_ram_high', { size: formatBytes(res.estimatedBytes) }));
+          isDanger = true;
+        } else if (res.estimatedBytes >= WARN_BYTES) {
+          warnings.push(t('join.warn_ram_warn', { size: formatBytes(res.estimatedBytes) }));
+        }
+        if (res.outputRowCount === 0) {
+          warnings.push(t('join.warn_empty'));
+        }
+      }
+      if (warnings.length > 0) {
+        warnEl.hidden = false;
+        warnEl.className = 'alert-box' + (isDanger ? ' alert-danger' : '');
+        warnEl.textContent = warnings.join(' ');
+      }
+
+      tableEl.textContent = '';
+      const thead = el('thead');
+      thead.appendChild(el('tr', null, res.columns.map((h) => el('th', { textContent: h }))));
+      const tbody = el('tbody');
+      res.previewRows.forEach((row) => {
+        tbody.appendChild(el('tr', null, row.map((v) => el('td', { textContent: v == null ? '' : String(v) }))));
+      });
+      tableEl.appendChild(thead);
+      tableEl.appendChild(tbody);
+
+      $('join-sql-preview').textContent = res.sql || '';
+      submitBtn.disabled = res.outputCountCapped || res.columns.length === 0;
+    } catch (err) {
+      if (seq !== state.joinPreviewSeq) return;
+      metaEl.textContent = t('common.error');
+      errEl.hidden = false;
+      errEl.textContent = err.message || String(err);
+      tableEl.textContent = '';
+      $('join-sql-preview').textContent = '';
+    }
+  }
+
+  async function submitJoinDialog() {
+    const draft = state.joinDraft;
+    if (!draft || draft.submitting) return;
+    const joinConfig = buildJoinConfigFromDraft();
+    const displayName = $('join-output-name').value.trim();
+    const submitBtn = $('btn-join-submit');
+    const cancelBtn = $('btn-join-cancel');
+
+    draft.submitting = true;
+    submitBtn.disabled = true;
+    cancelBtn.disabled = true;
+    submitBtn.textContent = t('join.submitting');
+
+    try {
+      const res = await state.worker.call('executeJoin', {
+        joinConfig,
+        displayName,
+        targetTableName: draft.editingTableName || undefined
+      });
+      state.tables = res.tables;
+      state.stats = res.stats;
+      markDirty(true);
+      $('dialog-join').close();
+      await selectTable(res.table.tableName, Boolean(draft.editingTableName));
+      showToast(
+        t(draft.editingTableName ? 'join.updated_toast' : 'join.done_toast', {
+          table: res.table.displayName,
+          rows: formatNumber(res.rowCount)
+        }),
+        'ok'
+      );
+    } catch (err) {
+      showToast(t('join.failed_toast', { msg: err.message }), 'error');
+    } finally {
+      if (state.joinDraft) state.joinDraft.submitting = false;
+      cancelBtn.disabled = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = draft.editingTableName ? t('join.submit_update') : t('join.submit_create');
+    }
+  }
+
+  function openGeneratedJoinInSql() {
+    const preview = state.joinDraft && state.joinDraft.lastPreview;
+    if (!preview || !preview.sql) return;
+    $('dialog-join').close();
+    switchWorkspaceTab('tab-sql');
+    $('sql-editor').value = preview.sql;
+    runSqlConsole();
+  }
+
+  async function refreshActiveDerivedTable() {
+    const meta = getActiveTableMeta();
+    if (!meta || !meta.recipe) return;
+    const btn = $('btn-refresh-recipe');
+    const bannerBtn = $('btn-banner-refresh');
+    const prevLabel = btn.textContent;
+    btn.disabled = true;
+    bannerBtn.disabled = true;
+    btn.textContent = t('recipe.refreshing');
+
+    try {
+      const res = await state.worker.call('refreshDerivedTable', { tableName: meta.tableName });
+      state.tables = res.tables;
+      state.stats = res.stats;
+      markDirty(true);
+      await selectTable(res.table.tableName, true);
+      showToast(t('recipe.refreshed_toast', {
+        table: res.table.displayName,
+        rows: formatNumber(res.rowCount)
+      }), 'ok');
+    } catch (err) {
+      showToast(t('recipe.refresh_err', { msg: err.message }), 'error');
+    } finally {
+      btn.textContent = prevLabel;
+      bannerBtn.disabled = false;
+      syncRecipeUI(getActiveTableMeta());
+    }
+  }
+
+  function openSqlToTableDialog() {
+    const sql = state.lastSqlText || $('sql-editor').value.trim();
+    if (!sql) return;
+    $('sql-to-table-name').value = '';
+    $('sql-to-table-limit-note').hidden = !/\bLIMIT\b/i.test(sql);
+    $('dialog-sql-to-table').showModal();
+  }
+
+  async function submitSqlToTable() {
+    const sql = state.lastSqlText || $('sql-editor').value.trim();
+    const displayName = $('sql-to-table-name').value.trim();
+    if (!sql || !displayName) return;
+
+    try {
+      const res = await state.worker.call('materializeSqlQuery', { sql, displayName });
+      state.tables = res.tables;
+      state.stats = res.stats;
+      markDirty(true);
+      await selectTable(res.table.tableName, false);
+      switchWorkspaceTab('tab-data');
+      showToast(t('sql.save_table_done_toast', {
+        table: res.table.displayName,
+        rows: formatNumber(res.rowCount)
+      }), 'ok');
+    } catch (err) {
+      showToast(t('sql.save_table_err', { msg: err.message }), 'error');
+    }
+  }
+
   // --- SQL Console ---
   function populateSqlHelper(meta) {
     const chips = $('sql-col-chips');
     chips.textContent = '';
+    if (state.tables.length > 1) {
+      chips.appendChild(
+        el('span', { className: 'muted', style: { fontSize: '11px', alignSelf: 'center', flex: 'none' }, textContent: t('sql.tables_label') })
+      );
+      state.tables.forEach((tbl) => {
+        chips.appendChild(
+          el('button', {
+            type: 'button',
+            className: 'sql-table-chip',
+            textContent: tbl.displayName,
+            title: t('sql.insert_table_title', { table: tbl.tableName }),
+            onClick: () => insertIntoSqlEditor(`"${tbl.tableName.replace(/"/g, '""')}"`)
+          })
+        );
+      });
+    }
     meta.columns.forEach((c) => {
       chips.appendChild(
         el('button', {
@@ -10495,6 +12606,13 @@ License: MIT
       $('sql-editor').value = `SELECT ${qc}, COUNT(*) AS jumlah\nFROM ${qt}\nGROUP BY ${qc}\nORDER BY jumlah DESC\nLIMIT 50;`;
     } else if (tpl === 'dupes') {
       $('sql-editor').value = `SELECT ${qc}, COUNT(*) AS duplikat\nFROM ${qt}\nWHERE TRIM(COALESCE(${qc}, '')) <> ''\nGROUP BY ${qc}\nHAVING duplikat > 1\nORDER BY duplikat DESC;`;
+    } else if (tpl === 'join') {
+      const other = state.tables.find((tbl) => tbl.tableName !== meta.tableName) || meta;
+      const pair = suggestJoinKeyPair(meta, other);
+      const lk = `"${(pair.leftColumn || firstCol).replace(/"/g, '""')}"`;
+      const rk = `"${(pair.rightColumn || firstCol).replace(/"/g, '""')}"`;
+      $('sql-editor').value =
+        `SELECT a.*, b.*\nFROM ${qt} AS a\nLEFT JOIN "${other.tableName}" AS b\n  ON NULLIF(TRIM(COALESCE(a.${lk}, '')), '') = NULLIF(TRIM(COALESCE(b.${rk}, '')), '')\nLIMIT 100;`;
     } else if (tpl === 'tables') {
       $('sql-editor').value = `SELECT table_name, display_name, row_count\nFROM "_lsql_tables"\nORDER BY updated_at DESC;`;
     }
@@ -10511,6 +12629,7 @@ License: MIT
       const res = await state.worker.call('runReadOnlySql', { sql, maxRows: 1000 });
       state.lastSqlText = sql;
       $('btn-sql-export').disabled = res.columns.length === 0;
+      $('btn-sql-save-table').disabled = res.columns.length === 0;
       $('sql-meta').textContent = t('sql.meta_rows', {
         rows: formatNumber(res.rowCount),
         truncated: res.truncated ? t('sql.truncated') : '',
@@ -10520,6 +12639,7 @@ License: MIT
     } catch (err) {
       errEl.hidden = false;
       errEl.textContent = err.message || t('sql.run_err');
+      $('btn-sql-save-table').disabled = true;
       $('sql-meta').textContent = t('common.error');
     }
   }

@@ -62,6 +62,12 @@ test('all 7 multi-language dist/*.html files are self-contained classic HTML wit
   );
   assert.ok(html.includes('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,'), 'Inline SVG favicon harus ada di bundle');
   assert.ok(html.includes('showOpenFilePicker') && html.includes('showSaveFilePicker'), 'Dukungan File System Access API harus ada di bundle');
+  assert.ok(
+    html.includes('id="dialog-join"') &&
+      html.includes('id="btn-sql-save-table"') &&
+      html.includes('refreshDerivedTable'),
+    'Fitur Visual Join Builder, simpan hasil SQL jadi tabel, dan refresh resep harus ada di bundle'
+  );
 });
 
 test('embedded worker bundle executes in a single-realm Worker and initializes SQLite', async () => {
@@ -143,6 +149,49 @@ test('embedded worker bundle executes in a single-realm Worker and initializes S
         });
       } else if (msg.id === 3) {
         out.queryResp = msg;
+        w.postMessage({
+          id: 4,
+          action: 'importCsv',
+          payload: {
+            file: 'id,kota\n1,Jakarta\n2,Bandung\n',
+            fileName: 'kota.csv',
+            fileSize: 28,
+            mode: 'new'
+          }
+        });
+      } else if (msg.id === 4) {
+        out.importRightResp = msg;
+        w.postMessage({
+          id: 5,
+          action: 'previewJoin',
+          payload: {
+            baseTable: out.importResp.result.table.tableName,
+            joins: [{
+              joinType: 'LEFT',
+              rightTable: msg.result.table.tableName,
+              keys: [{ leftSourceIndex: 0, leftColumn: 'id', rightColumn: 'id' }]
+            }]
+          }
+        });
+      } else if (msg.id === 5) {
+        out.previewJoinResp = msg;
+        w.postMessage({
+          id: 6,
+          action: 'executeJoin',
+          payload: {
+            displayName: 'Joined Smoke',
+            joinConfig: {
+              baseTable: out.importResp.result.table.tableName,
+              joins: [{
+                joinType: 'LEFT',
+                rightTable: out.importRightResp.result.table.tableName,
+                keys: [{ leftSourceIndex: 0, leftColumn: 'id', rightColumn: 'id' }]
+              }]
+            }
+          }
+        });
+      } else if (msg.id === 6) {
+        out.execJoinResp = msg;
         w.terminate().then(() => resolve(out), reject);
       }
     });
@@ -160,6 +209,11 @@ test('embedded worker bundle executes in a single-realm Worker and initializes S
   assert.ok(results.queryResp.ok, 'queryTable regex di worker harus sukses');
   assert.equal(results.queryResp.result.totalMatches, 1);
   assert.equal(results.queryResp.result.rows[0].nama, 'Budi');
+  assert.ok(results.previewJoinResp.ok, 'previewJoin di worker harus sukses');
+  assert.equal(results.previewJoinResp.result.outputRowCount, 2);
+  assert.ok(results.execJoinResp.ok, 'executeJoin di worker harus sukses');
+  assert.equal(results.execJoinResp.result.rowCount, 2);
+  assert.equal(results.execJoinResp.result.table.recipe.recipeType, 'join');
 });
 
 test('LocalSqlAnalytics palette has 16 unique colors, HSL fallback, and neutral Other color', () => {
