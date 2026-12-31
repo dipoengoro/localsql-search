@@ -891,7 +891,12 @@
     const colName = button.getAttribute('data-col');
     if (!colName) return;
     if (state.sortColumn === colName) {
-      state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+      if (state.sortDir === 'asc') {
+        state.sortDir = 'desc';
+      } else {
+        state.sortColumn = '';
+        state.sortDir = 'asc';
+      }
     } else {
       state.sortColumn = colName;
       state.sortDir = 'asc';
