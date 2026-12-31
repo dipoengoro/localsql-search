@@ -605,6 +605,8 @@
       state.searchColumn = '__all__';
       state.filters = [];
       renderFilterRows();
+      $('filter-panel').hidden = true;
+      $('btn-toggle-filters').setAttribute('aria-expanded', 'false');
     }
     state.settings.active_table = tableName;
     state.worker.call('setSettings', { active_table: tableName }).catch(() => {});

@@ -81,6 +81,10 @@ test('all 7 multi-language dist/*.html files are self-contained classic HTML wit
     html.includes('id="table-actions-menu"') && html.includes('id="btn-table-actions-more"'),
     'Menu overflow aksi tabel harus tersedia di bundle'
   );
+  assert.ok(
+    /#btn-toggle-filters\[aria-expanded="true"\]\s*\{/i.test(html),
+    'Tombol + Filter Kolom harus memiliki visual state aktif saat panel filter terbuka'
+  );
 });
 
 test('embedded worker bundle executes in a single-realm Worker and initializes SQLite', async () => {
