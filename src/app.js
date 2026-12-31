@@ -1236,7 +1236,11 @@
         textContent: '×',
         onClick: () => {
           state.filters = state.filters.filter((x) => x.id !== f.id);
-          renderFilterRows();
+          if (state.filters.length === 0 && !$('filter-panel').hidden) {
+            addFilterRow();
+          } else {
+            renderFilterRows();
+          }
           scheduleQuery();
         }
       });
@@ -2708,7 +2712,11 @@
     $('btn-add-filter-row').addEventListener('click', addFilterRow);
     $('btn-clear-filters').addEventListener('click', () => {
       state.filters = [];
-      renderFilterRows();
+      if (!$('filter-panel').hidden) {
+        addFilterRow();
+      } else {
+        renderFilterRows();
+      }
       state.page = 1;
       runQuery();
     });
@@ -2716,7 +2724,11 @@
       state.search = '';
       $('search-input').value = '';
       state.filters = [];
-      renderFilterRows();
+      if (!$('filter-panel').hidden) {
+        addFilterRow();
+      } else {
+        renderFilterRows();
+      }
       state.page = 1;
       runQuery();
     });
