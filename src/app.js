@@ -1231,6 +1231,10 @@
       caseSensitive: false
     });
     renderFilterRows();
+    const container = $('filter-rows');
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
   }
 
   function scheduleQuery() {

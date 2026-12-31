@@ -1053,6 +1053,10 @@ code {
 
 /* Filter Panel */
 .filter-panel {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  max-block-size: min(32dvh, 230px);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -1065,6 +1069,7 @@ code {
   justify-content: space-between;
   gap: 8px;
   margin-block-end: 8px;
+  flex-shrink: 0;
   flex-wrap: wrap;
 }
 
@@ -1087,6 +1092,10 @@ code {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline-end: 2px;
 }
 
 .filter-row {
@@ -2022,6 +2031,7 @@ dialog::backdrop {
 .custom-headers-grid,
 .preview-table-scroll,
 .join-cols-picker,
+.filter-rows,
 .empty-state {
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -2042,6 +2052,7 @@ dialog::backdrop {
   .custom-headers-grid,
   .preview-table-scroll,
   .join-cols-picker,
+  .filter-rows,
   .empty-state {
     scrollbar-width: auto;
   }
@@ -2053,6 +2064,7 @@ dialog::backdrop {
   .custom-headers-grid::-webkit-scrollbar,
   .preview-table-scroll::-webkit-scrollbar,
   .join-cols-picker::-webkit-scrollbar,
+  .filter-rows::-webkit-scrollbar,
   .empty-state::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -2065,6 +2077,7 @@ dialog::backdrop {
   .custom-headers-grid::-webkit-scrollbar-thumb,
   .preview-table-scroll::-webkit-scrollbar-thumb,
   .join-cols-picker::-webkit-scrollbar-thumb,
+  .filter-rows::-webkit-scrollbar-thumb,
   .empty-state::-webkit-scrollbar-thumb {
     background: var(--scrollbar-thumb);
     border-radius: 999px;
@@ -2077,6 +2090,7 @@ dialog::backdrop {
   .custom-headers-grid::-webkit-scrollbar-track,
   .preview-table-scroll::-webkit-scrollbar-track,
   .join-cols-picker::-webkit-scrollbar-track,
+  .filter-rows::-webkit-scrollbar-track,
   .empty-state::-webkit-scrollbar-track {
     background: var(--scrollbar-track);
   }
@@ -2140,6 +2154,10 @@ dialog::backdrop {
 
 .tab-panel-data {
   overflow: hidden;
+}
+
+.tab-panel-data > .table-wrapper {
+  min-block-size: 120px;
 }
 
 .tab-panel-scroll {
@@ -9329,6 +9347,10 @@ License: MIT
       caseSensitive: false
     });
     renderFilterRows();
+    const container = $('filter-rows');
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
   }
 
   function scheduleQuery() {

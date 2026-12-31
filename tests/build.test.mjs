@@ -68,6 +68,11 @@ test('all 7 multi-language dist/*.html files are self-contained classic HTML wit
       html.includes('refreshDerivedTable'),
     'Fitur Visual Join Builder, simpan hasil SQL jadi tabel, dan refresh resep harus ada di bundle'
   );
+  assert.ok(
+    /\.filter-panel\s*\{[^}]*max-block-size:/i.test(html) &&
+      /\.filter-rows\s*\{[^}]*overflow-y:\s*auto/i.test(html),
+    'Panel filter harus membatasi tinggi dan mengaktifkan scroll internal agar tabel data tetap terlihat'
+  );
 });
 
 test('embedded worker bundle executes in a single-realm Worker and initializes SQLite', async () => {
